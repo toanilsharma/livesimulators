@@ -3431,7 +3431,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
       {/* Top Flagship Simulator Embed Panel (Prompt Requirements 1-3) */}
       {TOP_FLAGSHIP_EMBED_SLUGS.includes(simulator.id as any) && !isEmbedMode && (
-        <div className="px-2 sm:px-3 pt-1.5 pb-0 shrink-0">
+        <div data-nosnippet="" className="px-2 sm:px-3 pt-1.5 pb-0 shrink-0">
           <details className="p-2 sm:px-3 sm:py-2 bg-slate-900/90 border border-purple-500/30 rounded-xl text-xs shadow-sm">
             <summary className="font-mono font-bold text-purple-300 cursor-pointer hover:text-purple-200 select-none flex items-center justify-between">
               <span className="flex items-center gap-1.5">
@@ -4568,6 +4568,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
       {/* LMS & Web Embed Code Modal */}
       {showEmbedModal && (
         <div 
+          data-nosnippet=""
           className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           onClick={() => setShowEmbedModal(false)}
         >

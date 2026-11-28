@@ -679,8 +679,6 @@ export const Footer: React.FC<FooterProps> = ({
               <span>FLOAT64 ENGINE</span>
             </div>
             <span>•</span>
-            <span>GOOGLE TAG: G-WX8V8HH57V</span>
-            <span>•</span>
             <span>OPEN ACADEMIC ACCESS</span>
           </div>
 

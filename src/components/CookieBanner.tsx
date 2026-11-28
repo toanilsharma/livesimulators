@@ -41,25 +41,26 @@ export const CookieBanner: React.FC<CookieBannerProps> = ({ onNavigateToCookiePo
   if (!visible) return null;
 
   return (
-    <aside 
-      aria-label="Cookie consent banner"
-      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in slide-in-from-bottom-5 duration-300"
-    >
-      <div className="rounded-2xl border border-slate-700/80 bg-[#070c16]/95 backdrop-blur-xl p-5 shadow-2xl shadow-black/80 text-xs text-slate-300 font-sans space-y-3.5 relative overflow-hidden">
-        
-        {/* Subtle accent glow */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none" />
+    <div data-nosnippet="">
+      <aside 
+        aria-label="Cookie consent banner"
+        className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in slide-in-from-bottom-5 duration-300"
+      >
+        <div className="rounded-2xl border border-slate-700/80 bg-[#070c16]/95 backdrop-blur-xl p-5 shadow-2xl shadow-black/80 text-xs text-slate-300 font-sans space-y-3.5 relative overflow-hidden">
+          
+          {/* Subtle accent glow */}
+          <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none" />
 
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 flex-shrink-0">
-              <Cookie className="w-4 h-4" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 flex-shrink-0">
+                <Cookie className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="font-display font-bold text-white text-xs">Privacy & Simulation Telemetry</h4>
+                <span className="text-[10px] font-mono text-cyan-400">Google Analytics</span>
+              </div>
             </div>
-            <div>
-              <h4 className="font-display font-bold text-white text-xs">Privacy & Simulation Telemetry</h4>
-              <span className="text-[10px] font-mono text-cyan-400">Google tag (G-WX8V8HH57V)</span>
-            </div>
-          </div>
           <button
             onClick={() => setVisible(false)}
             className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
@@ -100,7 +101,8 @@ export const CookieBanner: React.FC<CookieBannerProps> = ({ onNavigateToCookiePo
           </div>
         </div>
 
-      </div>
-    </aside>
+        </div>
+      </aside>
+    </div>
   );
 };
