@@ -199,3 +199,238 @@ details > summary::-webkit-details-marker {
   }
 }
 
+/* ============================================================================
+   DAYLIGHT ENGINEERING THEME (html[data-theme="light"])
+   High-contrast Lab Notebook / CAD light mode with WCAG AA/AAA text contrast.
+   ============================================================================ */
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .bg-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+}
+
+html[data-theme="light"] .bg-tech-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.14) 1px, transparent 1px);
+}
+
+/* Core Dark Surfaces -> Clean Daylight Surfaces (catches all #0... hex and slate-900/950 opacity variants) */
+html[data-theme="light"] [class*="bg-[#0"]:not(.bg-scope-screen) {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme="light"] [class*="bg-slate-950"],
+html[data-theme="light"] [class*="bg-slate-900"] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] [class*="bg-slate-800"] {
+  background-color: #f1f5f9 !important;
+}
+
+/* Eliminate ALL dark 900/950/#0... gradient bands (fixes dark streaks in Engineering Sections & Cards) */
+html[data-theme="light"] [class*="from-"][class*="-950"],
+html[data-theme="light"] [class*="from-"][class*="-900"],
+html[data-theme="light"] [class*="via-"][class*="-950"],
+html[data-theme="light"] [class*="via-"][class*="-900"],
+html[data-theme="light"] [class*="to-"][class*="-950"],
+html[data-theme="light"] [class*="to-"][class*="-900"],
+html[data-theme="light"] [class*="from-[#0"],
+html[data-theme="light"] [class*="via-[#0"],
+html[data-theme="light"] [class*="to-[#0"] {
+  background-image: none !important;
+  background-color: #f8fafc !important;
+}
+
+/* Subtle semantic daylight tints for key callout cards */
+html[data-theme="light"] [class*="from-cyan-950"],
+html[data-theme="light"] [class*="from-sky-950"] {
+  background-color: #f0f9ff !important;
+}
+
+html[data-theme="light"] [class*="from-rose-950"] {
+  background-color: #fff1f2 !important;
+}
+
+html[data-theme="light"] [class*="from-amber-950"] {
+  background-color: #fffbeb !important;
+}
+
+html[data-theme="light"] [class*="from-emerald-950"] {
+  background-color: #ecfdf5 !important;
+}
+
+/* Crisp Daylight Borders */
+html[data-theme="light"] [class*="border-slate-800"],
+html[data-theme="light"] [class*="border-slate-700"] {
+  border-color: #cbd5e1 !important;
+}
+
+/* High-Contrast Typography */
+html[data-theme="light"] .text-white:not([class*="from-cyan-500"]):not([class*="bg-cyan-600"]):not([class*="bg-emerald-600"]):not([class*="bg-rose-600"]):not([class*="bg-amber-600"]),
+html[data-theme="light"] .text-slate-100,
+html[data-theme="light"] .text-slate-200 {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .text-slate-300 {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .text-slate-400 {
+  color: #475569 !important;
+}
+
+html[data-theme="light"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* WCAG AA/AAA Daylight Accent Inks */
+html[data-theme="light"] .text-cyan-200,
+html[data-theme="light"] .text-cyan-300,
+html[data-theme="light"] .text-cyan-400,
+html[data-theme="light"] .text-sky-200,
+html[data-theme="light"] .text-sky-300,
+html[data-theme="light"] .text-sky-400,
+html[data-theme="light"] .text-blue-200,
+html[data-theme="light"] .text-blue-300,
+html[data-theme="light"] .text-blue-400 {
+  color: #0369a1 !important;
+}
+
+html[data-theme="light"] .text-emerald-200,
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-400,
+html[data-theme="light"] .text-green-300,
+html[data-theme="light"] .text-green-400 {
+  color: #047857 !important;
+}
+
+html[data-theme="light"] .text-amber-200,
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-400,
+html[data-theme="light"] .text-yellow-300,
+html[data-theme="light"] .text-yellow-400 {
+  color: #b45309 !important;
+}
+
+html[data-theme="light"] .text-rose-200,
+html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] .text-rose-400,
+html[data-theme="light"] .text-red-200,
+html[data-theme="light"] .text-red-300,
+html[data-theme="light"] .text-red-400 {
+  color: #be123c !important;
+}
+
+html[data-theme="light"] .text-purple-200,
+html[data-theme="light"] .text-purple-300,
+html[data-theme="light"] .text-purple-400,
+html[data-theme="light"] .text-violet-300,
+html[data-theme="light"] .text-violet-400,
+html[data-theme="light"] .text-indigo-200,
+html[data-theme="light"] .text-indigo-300,
+html[data-theme="light"] .text-indigo-400 {
+  color: #6d28d9 !important;
+}
+
+/* KaTeX Equations in Daylight Mode */
+html[data-theme="light"] .katex {
+  color: #0f172a !important;
+}
+
+/* Preserve white text ONLY on solid/gradient primary CTA buttons (not translucent /15 or /20 tint buttons) */
+html[data-theme="light"] a[class*="from-cyan-500"]:not([class*="from-cyan-500/"]),
+html[data-theme="light"] button[class*="from-cyan-500"]:not([class*="from-cyan-500/"]),
+html[data-theme="light"] a[class*="from-cyan-500"]:not([class*="from-cyan-500/"]) *,
+html[data-theme="light"] button[class*="from-cyan-500"]:not([class*="from-cyan-500/"]) *,
+html[data-theme="light"] [class*="bg-cyan-600"],
+html[data-theme="light"] [class*="bg-cyan-600"] *,
+html[data-theme="light"] [class*="bg-emerald-600"],
+html[data-theme="light"] [class*="bg-emerald-600"] *,
+html[data-theme="light"] [class*="bg-rose-600"],
+html[data-theme="light"] [class*="bg-rose-600"] *,
+html[data-theme="light"] [class*="bg-amber-600"],
+html[data-theme="light"] [class*="bg-amber-600"] * {
+  color: #ffffff !important;
+}
+
+/* Daylight Footer & Scrollbar */
+html[data-theme="light"] footer {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+/* Sticky Header & Translucent Dark Backdrops -> Clean Daylight Glass */
+html[data-theme="light"] header {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+html[data-theme="light"] .bg-\[\#080d16\]\/90,
+html[data-theme="light"] .bg-\[\#080d16\]\/85,
+html[data-theme="light"] .bg-\[\#080d16\]\/80,
+html[data-theme="light"] .bg-slate-950\/70,
+html[data-theme="light"] .bg-slate-900\/70 {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Dark Section Gradients -> Subtle Daylight Gradients */
+html[data-theme="light"] [class*="from-slate-950"],
+html[data-theme="light"] [class*="from-slate-900"],
+html[data-theme="light"] [class*="from-\[\#0"] {
+  --tw-gradient-from: #ffffff !important;
+  --tw-gradient-via: #f8fafc !important;
+  --tw-gradient-to: #f1f5f9 !important;
+}
+
+/* Interactive Hover States (prevent invisible white-on-light hover text) */
+html[data-theme="light"] .hover\:bg-slate-800:hover,
+html[data-theme="light"] .hover\:bg-slate-800\/90:hover,
+html[data-theme="light"] .hover\:bg-slate-800\/80:hover,
+html[data-theme="light"] .hover\:bg-slate-800\/70:hover,
+html[data-theme="light"] .hover\:bg-slate-800\/50:hover,
+html[data-theme="light"] .hover\:bg-slate-900:hover {
+  background-color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .hover\:text-white:hover:not(.bg-gradient-to-r):not([class*="bg-cyan-600"]),
+html[data-theme="light"] .group:hover .group-hover\:text-white {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .hover\:text-cyan-300:hover,
+html[data-theme="light"] .group:hover .group-hover\:text-cyan-300 {
+  color: #0369a1 !important;
+}
+
+/* Inputs, Selects & Textareas in Daylight Mode */
+html[data-theme="light"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color: #64748b !important;
+}
+
+
+

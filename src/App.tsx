@@ -30,6 +30,7 @@ import { parsePathToRoute, routeToPath, navigateTo } from './utils/routes';
 import { applySeoMetadata } from './utils/seo';
 import { trackSimulatorOpen, trackSimulatorLaunch } from './utils/analytics';
 import { JsonLd } from './components/JsonLd';
+import { ThemeProvider } from './contexts/ThemeContext';
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => {
@@ -164,6 +165,7 @@ export default function App() {
       : null;
 
   return (
+    <ThemeProvider>
     <div
       className={`bg-[#080d16] text-slate-100 flex flex-col selection:bg-cyan-500/25 selection:text-cyan-200 w-full max-w-full overflow-x-clip ${
         route.view === 'embed'
@@ -392,5 +394,6 @@ export default function App() {
         <CookieBanner onNavigateToCookiePolicy={handleNavigateToCookiePolicy} />
       )}
     </div>
+    </ThemeProvider>
   );
 }

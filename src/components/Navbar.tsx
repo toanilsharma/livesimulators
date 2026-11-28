@@ -17,8 +17,11 @@ import {
   Building2,
   Atom,
   Layers,
-  Sparkles
+  Sparkles,
+  Sun,
+  Moon
 } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
 import { LABS, trackLabLaunch } from '../config/labs';
 import { navigateTo } from '../utils/routes';
 import { soundEngine } from '../utils/audio';
@@ -139,6 +142,32 @@ const MORE_DEPARTMENTS = [
     simulators: FEATURED_SEMICONDUCTOR_SIMULATORS,
   },
 ];
+
+const NavbarThemeToggle: React.FC = () => {
+  const { isLight, toggleTheme } = useTheme();
+  return (
+    <button
+      onClick={toggleTheme}
+      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border transition-all text-xs font-mono ${
+        isLight
+          ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+          : 'border-slate-800 bg-slate-900/60 text-slate-300 hover:text-amber-300 hover:border-slate-700'
+      }`}
+      title={isLight ? 'Switch to Night / Dark Lab Theme' : 'Switch to Day / Light Engineering Theme'}
+      aria-label={isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme'}
+      id="nav-theme-toggle-btn"
+    >
+      {isLight ? (
+        <Moon className="w-3.5 h-3.5 text-slate-700" />
+      ) : (
+        <Sun className="w-3.5 h-3.5 text-amber-400" />
+      )}
+      <span className="hidden xl:inline text-[11px] font-bold">
+        {isLight ? 'DAY' : 'DARK'}
+      </span>
+    </button>
+  );
+};
 
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenSearch,
@@ -709,8 +738,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </a>
         </nav>
 
-        {/* Right Side: Quick Search, Audio FX Toggle & Primary Navigation CTA */}
+        {/* Right Side: Theme Toggle, Quick Search, Audio FX Toggle & Primary Navigation CTA */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <NavbarThemeToggle />
           
           {/* Audio Synthesizer Toggle */}
           <button

@@ -365,3 +365,62 @@ export function mapCanvasDragToParam(
   // Universal fallback: drag horizontally to scrub primary physical parameter
   return snap(parameters[0], nx);
 }
+
+/**
+ * Day Theme Phase 2: Lightweight Daylight Canvas2D Proxy for compact card preview thumbnails.
+ * Remaps dark background fills & neon strokes to high-contrast daylight inks without altering fonts or line widths.
+ */
+export function createDaylightPreviewContext(realCtx: CanvasRenderingContext2D): CanvasRenderingContext2D {
+  const colorMap: Record<string, string> = {
+    '#00ffff': '#0284c7',
+    '#22d3ee': '#0284c7',
+    '#38bdf8': '#0369a1',
+    '#06b6d4': '#0e7490',
+    '#10b981': '#047857',
+    '#34d399': '#059669',
+    '#4ade80': '#15803d',
+    '#f59e0b': '#b45309',
+    '#fbbf24': '#b45309',
+    '#facc15': '#a16207',
+    '#ef4444': '#b91c1c',
+    '#f43f5e': '#be123c',
+    '#a855f7': '#6d28d9',
+    '#c084fc': '#7c3aed',
+    '#d8b4fe': '#6d28d9',
+    '#ffffff': '#0f172a',
+    '#f8fafc': '#0f172a',
+    '#f1f5f9': '#1e293b',
+    '#e2e8f0': '#1e293b',
+    '#cbd5e1': '#334155',
+    '#94a3b8': '#475569',
+    '#0f172a': '#f1f5f9',
+    '#0b1120': '#f1f5f9',
+    '#090e17': '#f1f5f9',
+    '#060b14': '#f8fafc',
+    '#060b13': '#f8fafc',
+    '#060a12': '#f8fafc',
+    '#050811': '#f8fafc',
+  };
+
+  const transformColor = (c: unknown) => {
+    if (typeof c !== 'string') return c;
+    const lower = c.trim().toLowerCase();
+    return colorMap[lower] || c;
+  };
+
+  return new Proxy(realCtx, {
+    get(target, prop) {
+      const val = Reflect.get(target, prop, target);
+      if (typeof val === 'function') {
+        return (...args: unknown[]) => val.apply(target, args);
+      }
+      return val;
+    },
+    set(target, prop, val) {
+      if (prop === 'strokeStyle' || prop === 'fillStyle') {
+        val = transformColor(val);
+      }
+      return Reflect.set(target, prop, val, target);
+    },
+  });
+}

@@ -1,4 +1,6 @@
 import React, { useRef, useEffect } from 'react';
+import { useTheme } from '../contexts/ThemeContext';
+import { createDaylightPreviewContext } from '../utils/canvasEffects';
 
 interface SimulatorCardPreviewProps {
   type: string;
@@ -17,12 +19,14 @@ export const SimulatorCardPreview: React.FC<SimulatorCardPreviewProps> = ({
   showFps = true,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { isLight } = useTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const rawCtx = canvas.getContext('2d');
+    if (!rawCtx) return;
+    const ctx = isLight ? createDaylightPreviewContext(rawCtx) : rawCtx;
 
     let animId: number;
     let t = 0;
@@ -34,10 +38,10 @@ export const SimulatorCardPreview: React.FC<SimulatorCardPreviewProps> = ({
       ctx.clearRect(0, 0, w, h);
 
       // Tech Grid Background
-      ctx.fillStyle = '#060b14';
-      ctx.fillRect(0, 0, w, h);
+      rawCtx.fillStyle = isLight ? '#f8fafc' : '#060b14';
+      rawCtx.fillRect(0, 0, w, h);
 
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.4)';
+      rawCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(30, 41, 59, 0.4)';
       ctx.lineWidth = 1;
       for (let x = 0; x < w; x += 18) {
         ctx.beginPath();
@@ -5586,11 +5590,11 @@ export const SimulatorCardPreview: React.FC<SimulatorCardPreviewProps> = ({
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [type, accentColor]);
+  }, [type, accentColor, isLight]);
 
   return (
     <div
-      className={`relative w-full rounded-xl overflow-hidden border border-slate-800/90 bg-[#060b14] shadow-inner group/preview ${className}`}
+      className={`relative w-full rounded-xl overflow-hidden border shadow-inner group/preview ${isLight ? 'border-slate-300 bg-slate-50' : 'border-slate-800/90 bg-[#060b14]'} ${className}`}
       style={{ height: `${height}px` }}
     >
       <canvas

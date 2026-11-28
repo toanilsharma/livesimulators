@@ -28,6 +28,8 @@ import {
   Atom
 } from 'lucide-react';
 import { DisciplineId, SimulatorItem } from '../types';
+import { useTheme } from '../contexts/ThemeContext';
+import { createDaylightPreviewContext } from '../utils/canvasEffects';
 import {
   FEATURED_ELECTRICAL_SIMULATORS,
   FEATURED_MECHANICAL_SIMULATORS,
@@ -68,6 +70,7 @@ export const Hero: React.FC<HeroProps> = ({
   const [semiBias, setSemiBias] = useState<number>(0.65);
 
   // Canvas interaction & inspection reticle state
+  const { isLight } = useTheme();
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animRef = useRef<number | null>(null);
@@ -271,8 +274,9 @@ export const Hero: React.FC<HeroProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const rawCtx = canvas.getContext('2d');
+    if (!rawCtx) return;
+    const ctx = isLight ? createDaylightPreviewContext(rawCtx) : rawCtx;
 
     let lastTime = performance.now();
 
@@ -353,19 +357,24 @@ export const Hero: React.FC<HeroProps> = ({
       const w = canvas.width;
       const h = canvas.height;
 
-      // 1. Deep Space Tech Blueprint Backdrop
-      ctx.fillStyle = '#050811';
-      ctx.fillRect(0, 0, w, h);
+      // 1. Tech Blueprint Backdrop (Daylight vs Deep Space)
+      rawCtx.fillStyle = isLight ? '#f8fafc' : '#050811';
+      rawCtx.fillRect(0, 0, w, h);
 
       // Subtle Radial Vignette
-      const grad = ctx.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w * 0.7);
-      grad.addColorStop(0, 'rgba(8, 20, 38, 0.6)');
-      grad.addColorStop(1, 'rgba(2, 4, 10, 0.98)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      const grad = rawCtx.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w * 0.7);
+      if (isLight) {
+        grad.addColorStop(0, 'rgba(241, 245, 249, 0.35)');
+        grad.addColorStop(1, 'rgba(226, 232, 240, 0.55)');
+      } else {
+        grad.addColorStop(0, 'rgba(8, 20, 38, 0.6)');
+        grad.addColorStop(1, 'rgba(2, 4, 10, 0.98)');
+      }
+      rawCtx.fillStyle = grad;
+      rawCtx.fillRect(0, 0, w, h);
 
       // Precision CAD Coordinate Grid
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.4)';
+      rawCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(30, 41, 59, 0.4)';
       ctx.lineWidth = 1;
       const step = 32;
       for (let x = 0; x < w; x += step) {
@@ -2077,7 +2086,7 @@ export const Hero: React.FC<HeroProps> = ({
     return () => {
       if (animRef.current) cancelAnimationFrame(animRef.current);
     };
-  }, [activeDept, scenario, isRunning, simSpeed, elecFreq, mechRpm, civilLoad, pidSetpoint, chemTemp, semiBias, hoverPos]);
+  }, [activeDept, scenario, isRunning, simSpeed, elecFreq, mechRpm, civilLoad, pidSetpoint, chemTemp, semiBias, hoverPos, isLight]);
 
   return (
     <section className="relative overflow-hidden pt-8 pb-14 lg:py-16 border-b border-slate-800/80 bg-gradient-to-b from-[#050912] via-[#070e1c] to-[#080d16]">
@@ -2107,7 +2116,7 @@ export const Hero: React.FC<HeroProps> = ({
                 LiveSimulators • Interactive Engineering Simulations
               </span>
               Don't Just Read <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-300">
+              <span className={`text-transparent bg-clip-text bg-gradient-to-r ${isLight ? 'from-cyan-700 via-sky-700 to-amber-600' : 'from-cyan-400 via-sky-300 to-amber-300'}`}>
                 Engineering.
               </span> <br />
               See It Happen.

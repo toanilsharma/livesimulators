@@ -68,6 +68,7 @@ import { getCrossDisciplineEquivalents } from '../data/crossDisciplineEquivalent
 import { TOP_FLAGSHIP_EMBED_SLUGS } from '../utils/routes';
 import { SimulatorEngineeringSections } from './SimulatorEngineeringSections';
 import { lerpParamsMap, createPhosphorBloomContext, drawGhostOverlay, drawHoverCrosshairHUD, mapCanvasDragToParam } from '../utils/canvasEffects';
+import { useTheme } from '../contexts/ThemeContext';
 
 // Classroom Projector Mode Proxy: Enforces high-contrast lecture hall colors, 3px thick waveforms, and 1.35x fonts
 const createProjectorContext = (realCtx: CanvasRenderingContext2D): CanvasRenderingContext2D => {
@@ -106,6 +107,12 @@ const createProjectorContext = (realCtx: CanvasRenderingContext2D): CanvasRender
     }
     if (lower.startsWith('rgba(6, 182, 212') || lower.startsWith('rgba(56, 189, 248') || lower.startsWith('rgba(0, 255, 255')) {
       return lower.replace(/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+/i, 'rgba(3, 105, 161');
+    }
+    if (lower === '#060b13' || lower === '#060a12' || lower === '#0b1220' || lower === '#0f172a' || lower === '#030712') {
+      return '#f1f5f9';
+    }
+    if (lower.startsWith('rgba(8, 14, 27') || lower.startsWith('rgba(11, 18, 32') || lower.startsWith('rgba(15, 23, 42') || lower.startsWith('rgba(3, 7, 18')) {
+      return 'rgba(241, 245, 249, 0.94)';
     }
     return c;
   };
@@ -404,6 +411,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
   // Dual-Cursor Scope measurement state (T1 & T2 cursors for dt, frequency, and dV analysis)
   const [showDualCursors, setShowDualCursors] = useState<boolean>(false);
   const [cursor1Ratio, setCursor1Ratio] = useState<number>(0.28);
+  const { isLight } = useTheme();
   const [cursor2Ratio, setCursor2Ratio] = useState<number>(0.72);
   const draggingCursorRef = useRef<'c1' | 'c2' | null>(null);
   const isDraggingParamRef = useRef<boolean>(false);
@@ -2074,13 +2082,14 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
       ctx.clearRect(0, 0, w, h);
 
-      // Background & Grid Palette (Classroom Projector High-Contrast vs Dark Neon)
-      if (isProjectorMode) {
+      // Background & Grid Palette (Classroom Projector / Day Theme vs Dark Neon)
+      const useDaylightCanvas = isProjectorMode || (isLight && !isCrtMode);
+      if (useDaylightCanvas) {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, w, h);
 
         if (showGrid) {
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+          ctx.strokeStyle = isProjectorMode ? 'rgba(15, 23, 42, 0.12)' : 'rgba(15, 23, 42, 0.075)';
           ctx.lineWidth = 1;
           const gridSize = 32;
           for (let x = 0; x < w; x += gridSize) {
@@ -2126,7 +2135,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
       if (hasGhostTrace && ghostCanvasRef.current) {
         drawGhostOverlay(ctx, ghostCanvasRef.current, w, h);
       }
-      const activeCtx = isProjectorMode ? createProjectorContext(ctx) : createPhosphorBloomContext(ctx);
+      const activeCtx = useDaylightCanvas ? createProjectorContext(ctx) : createPhosphorBloomContext(ctx);
       const rc = { ctx: activeCtx, w, h, dt, t: localTime };
 
       // Physical Acoustics Audio Engine Synchronization
@@ -3107,7 +3116,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
       // Precision Hover Crosshair & Coordinate HUD Pill
       if (probeCoord && !showDualCursors) {
-        drawHoverCrosshairHUD(ctx, w, h, probeCoord, isProjectorMode);
+        drawHoverCrosshairHUD(ctx, w, h, probeCoord, useDaylightCanvas);
       }
 
       // -----------------------------------------------------------------------
@@ -3257,7 +3266,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
       if (animRef.current) cancelAnimationFrame(animRef.current);
       physicsAudio.stopAll();
     };
-  }, [simulator, isRunning, simSpeed, params, showGrid, isMuted, probeCoord, showDualCursors, cursor1Ratio, cursor2Ratio, isCrtMode, showSoaOverlay, isFaultActive, isProjectorMode, hasGhostTrace]);
+  }, [simulator, isRunning, simSpeed, params, showGrid, isMuted, probeCoord, showDualCursors, cursor1Ratio, cursor2Ratio, isCrtMode, showSoaOverlay, isFaultActive, isProjectorMode, hasGhostTrace, isLight]);
 
   // Peer simulators in same department
   const peerSimulators = ALL_AVAILABLE_SIMULATORS.filter(
