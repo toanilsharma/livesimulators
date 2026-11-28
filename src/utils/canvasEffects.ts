@@ -399,7 +399,9 @@ export function createDaylightPreviewContext(realCtx: CanvasRenderingContext2D):
     '#060b14': '#f8fafc',
     '#060b13': '#f8fafc',
     '#060a12': '#f8fafc',
+    '#050914': '#f8fafc',
     '#050811': '#f8fafc',
+    'rgba(15, 23, 42, 0.85)': 'rgba(241, 245, 249, 0.94)',
   };
 
   const transformColor = (c: unknown) => {

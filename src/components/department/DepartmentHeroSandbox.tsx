@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Play, RotateCcw, Activity, Zap, ExternalLink, Sliders, ArrowRight } from 'lucide-react';
 import { DisciplineId, SimulatorItem } from '../../types';
 import { ALL_AVAILABLE_SIMULATORS } from '../../data/simulators';
+import { useTheme } from '../../contexts/ThemeContext';
+import { createDaylightPreviewContext } from '../../utils/canvasEffects';
 
 interface DepartmentHeroSandboxProps {
   departmentId: DisciplineId;
@@ -15,6 +17,7 @@ export const DepartmentHeroSandbox: React.FC<DepartmentHeroSandboxProps> = ({
   onLaunchSimulator,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { isLight } = useTheme();
 
   // Department-specific parameters
   // Electrical: f (Hz), R (Ohms)
@@ -61,8 +64,9 @@ export const DepartmentHeroSandbox: React.FC<DepartmentHeroSandboxProps> = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const rawCtx = canvas.getContext('2d');
+    if (!rawCtx) return;
+    const ctx = isLight ? createDaylightPreviewContext(rawCtx) : rawCtx;
 
     let isRunning = true;
 
@@ -83,12 +87,12 @@ export const DepartmentHeroSandbox: React.FC<DepartmentHeroSandboxProps> = ({
       const width = rect.width;
       const height = rect.height;
 
-      // Dark background with subtle grid
-      ctx.fillStyle = '#050811';
-      ctx.fillRect(0, 0, width, height);
+      // Background with subtle grid (Daylight vs Dark)
+      rawCtx.fillStyle = isLight ? '#f8fafc' : '#050811';
+      rawCtx.fillRect(0, 0, width, height);
 
       // Grid lines
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+      rawCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.04)';
       ctx.lineWidth = 1;
       const gridSize = 24;
       for (let x = 0; x < width; x += gridSize) {
@@ -512,7 +516,7 @@ export const DepartmentHeroSandbox: React.FC<DepartmentHeroSandboxProps> = ({
       isRunning = false;
       if (animRef.current) cancelAnimationFrame(animRef.current);
     };
-  }, [departmentId, elecFreq, elecR, mechR, mechZeta, civilLoad, civilPos, ctrlKp, ctrlKi, chemTc, chemTau, physVa, physNaLog]);
+  }, [departmentId, elecFreq, elecR, mechR, mechZeta, civilLoad, civilPos, ctrlKp, ctrlKi, chemTc, chemTau, physVa, physNaLog, isLight]);
 
   return (
     <div

@@ -233,18 +233,25 @@ html[data-theme="light"] [class*="bg-slate-800"] {
   background-color: #f1f5f9 !important;
 }
 
-/* Eliminate ALL dark 900/950/#0... gradient bands (fixes dark streaks in Engineering Sections & Cards) */
-html[data-theme="light"] [class*="from-"][class*="-950"],
-html[data-theme="light"] [class*="from-"][class*="-900"],
-html[data-theme="light"] [class*="via-"][class*="-950"],
-html[data-theme="light"] [class*="via-"][class*="-900"],
-html[data-theme="light"] [class*="to-"][class*="-950"],
-html[data-theme="light"] [class*="to-"][class*="-900"],
-html[data-theme="light"] [class*="from-[#0"],
-html[data-theme="light"] [class*="via-[#0"],
-html[data-theme="light"] [class*="to-[#0"] {
+/* Eliminate ALL dark 900/950/#0... gradient bands (NEVER fill transparent image/canvas overlays!) */
+html[data-theme="light"] [class*="from-"][class*="-950"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="from-"][class*="-900"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="via-"][class*="-950"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="via-"][class*="-900"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="to-"][class*="-950"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="to-"][class*="-900"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="from-[#0"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="via-[#0"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none),
+html[data-theme="light"] [class*="to-[#0"]:not([class*="to-transparent"]):not([class*="via-transparent"]):not(.pointer-events-none) {
   background-image: none !important;
   background-color: #f8fafc !important;
+}
+
+/* Keep canvas/image gradient overlays transparent in Daylight Mode */
+html[data-theme="light"] [class*="to-transparent"],
+html[data-theme="light"] [class*="via-transparent"] {
+  background-color: transparent !important;
+  background-image: none !important;
 }
 
 /* Subtle semantic daylight tints for key callout cards */

@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTheme } from '../contexts/ThemeContext';
+import { createDaylightPreviewContext } from '../utils/canvasEffects';
 
 interface IndustrialLabAnimatedSLDProps {
   labId: string;
@@ -14,6 +16,7 @@ export const IndustrialLabAnimatedSLD: React.FC<IndustrialLabAnimatedSLDProps> =
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const [isVisible, setIsVisible] = useState<boolean>(true);
+  const { isLight } = useTheme();
 
   // IntersectionObserver to pause rendering when card is scrolled out of viewport
   useEffect(() => {
@@ -36,8 +39,9 @@ export const IndustrialLabAnimatedSLD: React.FC<IndustrialLabAnimatedSLDProps> =
     const canvas = canvasRef.current;
     if (!canvas || !isVisible) return;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const rawCtx = canvas.getContext('2d');
+    if (!rawCtx) return;
+    const ctx = isLight ? createDaylightPreviewContext(rawCtx) : rawCtx;
 
     let time = 0;
     const particles = Array.from({ length: 28 }, (_, i) => ({
@@ -60,12 +64,12 @@ export const IndustrialLabAnimatedSLD: React.FC<IndustrialLabAnimatedSLDProps> =
       const w = canvas.width;
       const h = canvas.height;
 
-      // Deep clean dark tech backdrop
-      ctx.fillStyle = '#050914';
-      ctx.fillRect(0, 0, w, h);
+      // Deep clean dark tech backdrop vs crisp Daylight CAD backdrop
+      rawCtx.fillStyle = isLight ? '#f8fafc' : '#050914';
+      rawCtx.fillRect(0, 0, w, h);
 
       // Subtle tech background grid
-      ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+      rawCtx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(30, 41, 59, 0.45)';
       ctx.lineWidth = 0.5;
       const gridSize = 24;
       for (let x = 0; x < w; x += gridSize) {
@@ -104,7 +108,7 @@ export const IndustrialLabAnimatedSLD: React.FC<IndustrialLabAnimatedSLDProps> =
         cancelAnimationFrame(animFrameRef.current);
       }
     };
-  }, [labId, isVisible, accentColor, isFaultActive]);
+  }, [labId, isVisible, accentColor, isFaultActive, isLight]);
 
   return (
     <canvas
