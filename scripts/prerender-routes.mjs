@@ -1039,7 +1039,13 @@ ${guideSitemapEntries}
   fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
   console.log('🗺️ Generated public/sitemap.xml & dist/sitemap.xml with standard trailing slashes');
 
-  // 7. Copy static assets from public/ to dist/
+  // 7. Sync authoritative src/math.worker.js to public/ & dist/ and copy static assets
+  const srcWorker = path.join(rootDir, 'src', 'math.worker.js');
+  if (fs.existsSync(srcWorker)) {
+    fs.copyFileSync(srcWorker, path.join(publicDir, 'math.worker.js'));
+    fs.copyFileSync(srcWorker, path.join(distDir, 'math.worker.js'));
+  }
+
   const assetsToCopy = [
     '_redirects',
     '_headers',

@@ -4,14 +4,6 @@
  * Offloads heavy computational kernels from the main UI thread to eliminate INP and TBT.
  */
 
-// ---------------------------------------------------------------------------
-// 1. GENERIC 4TH-ORDER RUNGE-KUTTA (RK4) NUMERICAL INTEGRATOR (Float64)
-// ---------------------------------------------------------------------------
-/**
- * Steps state vector y forward by dt using 4th-Order Runge-Kutta.
- * f(t, y, params, dydt): computes derivatives into Float64Array dydt
- * Truncation error: local O(dt^5), global accumulated O(dt^4)
- */
 function rk4StepVector(f, y, t, dt, params, tempBuffers) {
   const n = y.length;
   const k1 = tempBuffers.k1;
@@ -20,10 +12,8 @@ function rk4StepVector(f, y, t, dt, params, tempBuffers) {
   const k4 = tempBuffers.k4;
   const yTemp = tempBuffers.yTemp;
 
-  // k1 = f(t, y)
   f(t, y, params, k1);
 
-  // k2 = f(t + dt/2, y + dt/2 * k1)
   const dtHalf = dt * 0.5;
   const tHalf = t + dtHalf;
   for (let i = 0; i < n; i++) {
@@ -31,27 +21,23 @@ function rk4StepVector(f, y, t, dt, params, tempBuffers) {
   }
   f(tHalf, yTemp, params, k2);
 
-  // k3 = f(t + dt/2, y + dt/2 * k2)
   for (let i = 0; i < n; i++) {
     yTemp[i] = y[i] + dtHalf * k2[i];
   }
   f(tHalf, yTemp, params, k3);
 
-  // k4 = f(t + dt, y + dt * k3)
   const tFull = t + dt;
   for (let i = 0; i < n; i++) {
     yTemp[i] = y[i] + dt * k3[i];
   }
   f(tFull, yTemp, params, k4);
 
-  // y_next = y + (dt / 6) * (k1 + 2*k2 + 2*k3 + k4)
   const dtSixth = dt / 6.0;
   for (let i = 0; i < n; i++) {
     y[i] += dtSixth * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
   }
 }
 
-// Global solver state cache
 const simulatorState = {
   type: null,
   params: {},
@@ -78,11 +64,6 @@ const simulatorState = {
   seismicHistory: new Array(100).fill(0),
 };
 
-// ---------------------------------------------------------------------------
-// 2. DOMAIN-SPECIFIC FLOAT64 ODE SOLVERS & KINEMATIC KERNELS
-// ---------------------------------------------------------------------------
-
-/** RLC Resonant Circuit (EE-200) */
 function solveRlc(params, t, dt) {
   const R = params.resistance || 25.0;
   const L = (params.inductance || 60.0) * 1e-3;
@@ -152,7 +133,6 @@ function solveRlc(params, t, dt) {
   };
 }
 
-/** Harmonic Oscillator (ME-400) */
 function solveHarmonic(params, t, dt) {
   const mass = params.mass || 5.0;
   const stiffness = params.stiffness || 350.0;
@@ -226,30 +206,31 @@ function solveHarmonic(params, t, dt) {
   };
 }
 
-/** 3-Phase AC Grid (EE-200) */
 function solveThreePhase(params, t) {
-  const f = params.frequency || 50;
-  const V_ph = params.voltage || 230;
-  const T_L = params.loadTorque || 45;
-  const I_f = params.excitationCurrent || 5;
+  const f = params.frequency ?? 50;
+  const V_ph = params.voltage ?? 230;
+  const T_L = params.loadTorque ?? 45;
+  const I_f = params.excitationCurrent ?? 5;
 
   const syncSpeed = (120 * f) / 4;
-  const T_max = 120;
-  const deltaDeg = Math.min(85, (Math.asin(Math.min(0.95, T_L / T_max)) * 180) / Math.PI);
-  const pf = Math.min(1.0, 0.85 + (I_f - 5) * 0.03);
-  const pActive = (3 * V_ph * (T_L * 1.2) * pf) / 1000;
+  const omega_s = (2 * Math.PI * syncSpeed) / 60;
+  const T_max = 120 * (V_ph / 230) * (I_f / 5);
+  const deltaDeg = Math.min(89, (Math.asin(Math.min(0.98, T_L / Math.max(1, T_max))) * 180) / Math.PI);
+  const pfVal = Math.max(0.65, Math.min(1.0, 1.0 - Math.abs(I_f - 5) * 0.04));
+  const pfMode = I_f > 5.05 ? 'Leading' : I_f < 4.95 ? 'Lagging' : 'Unity';
+  const pMech = (T_L * omega_s) / 1000;
+  const pActive = pMech / 0.92;
 
   const metrics = [
     { label: 'Synchronous Speed', value: syncSpeed.toFixed(0), unit: 'RPM', description: 'Stator magnetic flux rotational velocity' },
     { label: 'Torque Angle δ', value: deltaDeg.toFixed(1), unit: '°', description: 'Rotor displacement from stator MMF', status: deltaDeg > 60 ? 'warning' : 'normal' },
-    { label: 'Power Factor cos(φ)', value: pf.toFixed(2), unit: pf > 0.95 ? 'Leading' : 'Lagging', description: 'Ratio of real to apparent power' },
-    { label: 'Active Real Power P', value: pActive.toFixed(1), unit: 'kW', description: 'Three-phase electromechanical output power' },
+    { label: 'Power Factor cos(φ)', value: pfVal.toFixed(2), unit: pfMode, description: 'Ratio of real to apparent power' },
+    { label: 'Active Real Power P', value: pActive.toFixed(1), unit: 'kW', description: 'Three-phase electromechanical input power' },
   ];
 
-  return { state: { syncSpeed, deltaDeg, pf, pActive }, metrics };
+  return { state: { syncSpeed, deltaDeg, pf: pfVal, pActive }, metrics };
 }
 
-/** DC-DC Buck-Boost Converter (EE-200) */
 function solveBuckBoost(params, t, dt) {
   const D = params.dutyCycle || 0.6;
   const Vin = params.inputVoltage || 12;
@@ -272,7 +253,6 @@ function solveBuckBoost(params, t, dt) {
   return { state: { Vout, deltaIL, ILavg, isCCM }, metrics };
 }
 
-/** Sallen-Key Active Filter (EE-200) */
 function solveSallenKey(params) {
   const fc = params.cutoffFreq || 1500;
   const Q = params.qualityFactor || 0.707;
@@ -295,7 +275,6 @@ function solveSallenKey(params) {
   return { state: { gainDb, phaseDeg, damping, fc }, metrics };
 }
 
-/** Transmission Line (EE-200) */
 function solveTransmissionLine(params) {
   const ZL = params.loadImpedance || 50;
   const Z0 = params.lineImpedance || 50;
@@ -316,7 +295,6 @@ function solveTransmissionLine(params) {
   return { state: { absGamma, vswr, returnLoss, wavelength }, metrics };
 }
 
-/** Beam Deflection (CE-320) */
 function solveBeamDeflection(params) {
   const L = params.span || 6;
   const P = params.pointLoad || 45;
@@ -343,20 +321,19 @@ function solveBeamDeflection(params) {
   return { state: { R1, R2, maxM, delta_mid, aiscLimit }, metrics };
 }
 
-/** Structural Truss (CE-320) */
 function solveTruss(params) {
-  const span = params.span || 24;
-  const H = params.height || 4.5;
-  const P_truck = params.liveLoad || 80;
-  const w_d = params.deadLoad || 15;
+  const span = params.span ?? 24;
+  const H = params.height ?? 4.5;
+  const P_truck = params.liveLoad ?? 80;
+  const w_d = params.deadLoad ?? 15;
   const bayL = span / 6;
 
-  const R_left = w_d * 2.5 + P_truck * 0.65;
-  const maxTension = R_left * 1.8;
-  const maxComp = R_left * 1.95;
+  const R_left = (w_d * span) / 2 + P_truck * 0.65;
+  const maxTension = R_left * (span / (4 * H));
+  const maxComp = R_left * Math.sqrt(1 + Math.pow(bayL / H, 2));
   const memL = Math.sqrt(bayL * bayL + H * H);
   const P_cr = (Math.PI * Math.PI * 200e9 * 11.5e-6) / (memL * memL * 1000);
-  const bucklingFactor = P_cr / maxComp;
+  const bucklingFactor = P_cr / Math.max(1, maxComp);
 
   const metrics = [
     { label: 'Max Chord Tension', value: maxTension.toFixed(1), unit: 'kN', description: 'Tensile axial force in bottom bay chord' },
@@ -368,7 +345,6 @@ function solveTruss(params) {
   return { state: { R_left, maxTension, maxComp, P_cr, bucklingFactor }, metrics };
 }
 
-/** Seismic Base Isolation (CE-320) */
 function solveSeismic(params) {
   const pga = params.pga || 0.45;
   const freq = params.frequency || 1.8;
@@ -392,7 +368,6 @@ function solveSeismic(params) {
   return { state: { tnIsolated, roofDrift, ascePass }, metrics };
 }
 
-/** Mohr's Circle (CE-320) */
 function solveMohrCircle(params) {
   const sx = params.sigmaX || 140;
   const sy = params.sigmaY || 50;
@@ -417,7 +392,6 @@ function solveMohrCircle(params) {
   return { state: { s1, s2, tauMax, fs }, metrics };
 }
 
-/** Grashof Four-Bar (ME-400) */
 function solveFourBar(params, t) {
   const r1 = params.groundL || 130;
   const r2 = params.crankR || 40;
@@ -439,23 +413,33 @@ function solveFourBar(params, t) {
   return { state: { isGrashof, s, l }, metrics };
 }
 
-/** Rankine Cycle (ME-400) */
 function solveRankine(params) {
-  const P1 = params.boilerP || 80;
-  const T1 = params.turbineInletT || 480;
-  const P2 = params.condenserP || 0.08;
-  const eta_t = (params.turbineEff || 85) / 100;
+  const P1 = params.boilerP ?? 80;
+  const T1 = params.turbineInletT ?? 480;
+  const P2 = params.condenserP ?? 0.08;
+  const eta_t = (params.turbineEff ?? 85) / 100;
 
-  const h1 = 2800 + (T1 - 300) * 1.9 + P1 * 0.5;
-  const h2s = 2050 + P2 * 300;
+  // IAPWS-IF97 correlated steam properties
+  const T1_K = T1 + 273.15;
+  const h1 = 2009.5 + 2.09 * T1 - 1.55 * P1 * (600 / T1_K);
+  const s1 = 5.69 + 2.09 * Math.log(T1_K / 573.15) - 0.4615 * Math.log(Math.max(0.1, P1) / 80);
+
+  // Condenser saturation properties at P2 (bar)
+  const Tsat2_C = 41.5 + 28.0 * Math.log(Math.max(0.01, P2) / 0.08);
+  const hf2 = 4.186 * Tsat2_C;
+  const hfg2 = 2501.0 - 2.38 * Tsat2_C;
+  const sf2 = 4.186 * Math.log((Tsat2_C + 273.15) / 273.15);
+  const sfg2 = hfg2 / (Tsat2_C + 273.15);
+  const x2s = Math.max(0.5, Math.min(1.0, (s1 - sf2) / Math.max(0.1, sfg2)));
+  const h2s = hf2 + x2s * hfg2;
   const h2 = h1 - eta_t * (h1 - h2s);
-  const h3 = 173;
+  const h3 = hf2;
   const wp = 0.001 * (P1 - P2) * 100;
   const h4 = h3 + wp;
   const wt = h1 - h2;
-  const qin = h1 - h4;
+  const qin = Math.max(1, h1 - h4);
   const eta_th = ((wt - wp) / qin) * 100;
-  const bwr = (wp / wt) * 100;
+  const bwr = (wp / Math.max(1, wt)) * 100;
 
   const metrics = [
     { label: 'Cycle Thermal Efficiency η_th', value: eta_th.toFixed(2), unit: '%', description: 'Thermodynamic steam power cycle conversion' },
@@ -467,7 +451,6 @@ function solveRankine(params) {
   return { state: { eta_th, wt, wp, bwr }, metrics };
 }
 
-/** Spur Gear (ME-400) */
 function solveSpurGear(params) {
   const m = params.moduleM || 4;
   const z1 = params.teethPinion || 18;
@@ -499,7 +482,6 @@ function solveSpurGear(params) {
   return { state: { gearRatio, CR, pitchVel, C }, metrics };
 }
 
-/** PID Controller (CS-300) */
 function solvePid(params, dt) {
   const kp = params.kp || 2.4;
   const ti = params.ti || 8;
@@ -516,19 +498,21 @@ function solvePid(params, dt) {
   return { state: { kp, ti, td, sp }, metrics };
 }
 
-/** Control Valve (CS-300) */
 function solveControlValve(params) {
-  const openPct = params.openingPct || 60;
-  const P1 = params.inletPressure || 6.0;
-  const P2 = params.outletPressure || 2.5;
-  const maxCv = params.maxCv || 50;
+  const openPct = params.openingPct ?? 60;
+  const P1 = params.inletPressure ?? 6.0;
+  const P2 = params.outletPressure ?? 2.5;
+  const maxCv = params.maxCv ?? 50;
 
-  const deltaP = Math.max(0.1, P1 - P2);
+  const deltaP = Math.max(0, P1 - P2);
   const travelNorm = openPct / 100;
-  const effCv = maxCv * Math.pow(50, travelNorm - 1);
-  const Q = effCv * 0.865 * Math.sqrt(deltaP);
-  const sigmaC = (P1 - 0.23) / deltaP;
-  const isCavitating = sigmaC < 1.5;
+  const effCv = openPct <= 0.5 ? 0 : maxCv * Math.pow(50, travelNorm - 1);
+  // IEC 60534-2-1 liquid choked flow limit (F_L = 0.90, P_v = 0.023 bar, F_F = 0.96)
+  const deltaPChoked = 0.81 * Math.max(0, P1 - 0.96 * 0.023);
+  const deltaPEff = Math.min(deltaP, deltaPChoked);
+  const Q = effCv * 0.865 * Math.sqrt(deltaPEff);
+  const sigmaC = deltaP > 0.01 ? (P1 - 0.023) / deltaP : 99.9;
+  const isCavitating = deltaP > 0.01 && sigmaC < 1.5;
 
   const metrics = [
     { label: 'Effective Flow Coeff C_v', value: effCv.toFixed(1), unit: '', description: 'Equal-percentage throttling capacity' },
@@ -540,7 +524,6 @@ function solveControlValve(params) {
   return { state: { effCv, Q, deltaP, sigmaC }, metrics };
 }
 
-/** Current Loop (CS-300) */
 function solveCurrentLoop(params) {
   const pv = params.processPressure || 6.5;
   const Rwire = params.wireResistance || 25;
@@ -564,7 +547,6 @@ function solveCurrentLoop(params) {
   return { state: { loopMa, vTerm, vAdc, margin }, metrics };
 }
 
-/** Orifice Flow Meter (CS-300) */
 function solveOrificeMeter(params) {
   const d = params.boreD || 60;
   const Q = params.flowRateQ || 45;
@@ -587,16 +569,24 @@ function solveOrificeMeter(params) {
   return { state: { beta, deltaP_mbar, Cd, v1 }, metrics };
 }
 
-/** CSTR Kinetics (CH-250) */
 function solveCstr(params) {
-  const T0 = params.feedTemp || 300;
-  const Tc = params.coolantTemp || 295;
-  const F = params.flowRate || 15;
-  const EaOverR = params.activationEnergy || 8000;
-  const tau = 100 / F;
+  const T0 = params.feedTemp ?? 300;
+  const Tc = params.coolantTemp ?? 295;
+  const F = params.flowRate ?? 15;
+  const EaOverR = params.activationEnergy ?? 8000;
+  const tau = 100 / Math.max(0.5, F);
   const k0 = 1.2e8 / 60;
-  const estT = Tc + 0.65 * (T0 - Tc) + 35;
-  const kRate = k0 * Math.exp(-EaOverR / estT);
+  // Coupled steady-state CSTR mass + energy balance fixed-point iteration
+  let estT = Math.max(250, Tc + 0.5 * (T0 - Tc));
+  const UA_rhoCpV = 0.08;
+  const deltaT_ad = 140;
+  for (let i = 0; i < 20; i++) {
+    const kIter = k0 * Math.exp(-EaOverR / Math.max(200, estT));
+    const xIter = (kIter * tau) / (1 + kIter * tau);
+    const nextT = (T0 / tau + UA_rhoCpV * Tc + deltaT_ad * (xIter / tau)) / (1 / tau + UA_rhoCpV);
+    estT = 0.5 * estT + 0.5 * nextT;
+  }
+  const kRate = k0 * Math.exp(-EaOverR / Math.max(200, estT));
   const conv = (kRate * tau) / (1 + kRate * tau);
   const Da = kRate * tau;
 
@@ -610,7 +600,6 @@ function solveCstr(params) {
   return { state: { estT, conv, kRate, Da }, metrics };
 }
 
-/** P-N Junction (PH-500) */
 function solvePnJunction(params) {
   const Va = params.biasVoltage !== undefined ? params.biasVoltage : 0.60;
   const T = params.temp || 300;
@@ -636,7 +625,6 @@ function solvePnJunction(params) {
   return { state: { currentMa, wUm, netBarrier, eMaxKvc }, metrics };
 }
 
-/** Distillation Column (CH-250) */
 function solveDistillationColumn(params) {
   const R = params.refluxRatio || 2.2;
   const zF = params.feedComposition || 0.45;
@@ -686,7 +674,6 @@ function solveDistillationColumn(params) {
   return { state: { stageCount, rMin, xD, qReboiler }, metrics };
 }
 
-/** Heat Exchanger (CH-250) */
 function solveHeatExchanger(params) {
   const ThIn = params.hotInletTemp || 140;
   const TcIn = params.coldInletTemp || 25;
@@ -715,7 +702,6 @@ function solveHeatExchanger(params) {
   return { state: { Q_kW, eff, ThOut, TcOut }, metrics };
 }
 
-/** Gas Absorption (CH-250) */
 function solveGasAbsorption(params) {
   const G = params.gasFlow || 18;
   const LG = params.liquidGasRatio || 2.8;
@@ -739,7 +725,6 @@ function solveGasAbsorption(params) {
   return { state: { eff, packedHeightZ, NTU, floodRatio }, metrics };
 }
 
-/** SiC MOSFET Switching (PH-500) */
 function solveSicSwitching(params) {
   const Vdc = params.busVoltage || 600;
   const IL = params.loadCurrent || 35;
@@ -764,7 +749,6 @@ function solveSicSwitching(params) {
   return { state: { dvdt_Vns, didt_Ans, Vpeak, Eon_mJ, Eoff_mJ }, metrics };
 }
 
-/** IGBT Thermal (PH-500) */
 function solveIgbtThermal(params) {
   const fsw = params.switchingFreq || 12;
   const Ic = params.collectorCurrent || 90;
@@ -792,7 +776,6 @@ function solveIgbtThermal(params) {
   return { state: { Tj, Ptot, Tc, margin }, metrics };
 }
 
-/** MOSFET Channel (PH-500) */
 function solveMosfetChannel(params) {
   const Vgs = params.gateVoltage !== undefined ? params.gateVoltage : 1.8;
   const Vds = Math.max(0, params.drainVoltage !== undefined ? params.drainVoltage : 1.2);
@@ -828,7 +811,6 @@ function solveMosfetChannel(params) {
   return { state: { Id_mA, Vth, Qinv, isCutoff, isSaturation }, metrics };
 }
 
-/** Fourier Series (EE-200) */
 function solveFourier(params, t) {
   const N = Math.round(params.harmonicsCount || 7);
   const f0 = params.fundamentalFreq || 50.0;
@@ -863,11 +845,970 @@ function solveFourier(params, t) {
   return { state: { samples: Array.from(samples) }, metrics };
 }
 
-// ---------------------------------------------------------------------------
-// 3. MASTER DISPATCH SOLVER
-// ---------------------------------------------------------------------------
+function solveOpAmp(params, t) {
+  const config = Math.round(params.config || 0);
+  const Rf = (params.rf || 10.0) * 1e3;
+  const Rin = (params.rin || 2.0) * 1e3;
+  const Vin = params.vin || 2.0;
+  const freq = params.freq || 1000.0;
+  const Vsupply = params.vsupply || 15.0;
+
+  const omega = 2 * Math.PI * freq;
+  let gain = 1.0;
+  let vOutCalc = 0.0;
+
+  if (config === 0) {
+    gain = -Rf / Rin;
+    vOutCalc = Math.abs(gain) * Vin;
+  } else if (config === 1) {
+    gain = 1.0 + Rf / Rin;
+    vOutCalc = gain * Vin;
+  } else if (config === 2) {
+    const C = 10e-9;
+    gain = 1.0 / (omega * Rin * C);
+    vOutCalc = gain * Vin;
+  } else {
+    const C = 10e-9;
+    gain = omega * Rf * C;
+    vOutCalc = gain * Vin;
+  }
+
+  const isSaturated = vOutCalc >= (Vsupply - 1.2);
+  const vOutClipped = Math.min(Vsupply - 1.2, vOutCalc);
+  const gbwp = 3.0; // MHz
+  const bandwidth = (gbwp * 1e6) / Math.max(1, Math.abs(gain));
+
+  const sampleCount = 100;
+  const waveIn = new Float64Array(sampleCount);
+  const waveOut = new Float64Array(sampleCount);
+
+  for (let i = 0; i < sampleCount; i++) {
+    const tau = (i / sampleCount) * 2.0 * Math.PI + t * 4.0;
+    const vinInstant = Vin * Math.sin(tau);
+    let voutInstant = 0;
+    if (config === 0) {
+      voutInstant = -(Rf / Rin) * vinInstant;
+    } else if (config === 1) {
+      voutInstant = (1.0 + Rf / Rin) * vinInstant;
+    } else if (config === 2) {
+      voutInstant = -vOutCalc * Math.cos(tau);
+    } else {
+      voutInstant = vOutCalc * Math.cos(tau);
+    }
+    const vRail = Vsupply - 1.2;
+    if (voutInstant > vRail) voutInstant = vRail;
+    if (voutInstant < -vRail) voutInstant = -vRail;
+
+    waveIn[i] = vinInstant;
+    waveOut[i] = voutInstant;
+  }
+
+  const configNames = ['Inverting Amp', 'Non-Inverting Amp', 'Active Integrator', 'Active Differentiator'];
+  const metrics = [
+    { label: 'Voltage Gain Av', value: gain.toFixed(2), unit: 'V/V', description: 'Closed-loop transfer ratio' },
+    { label: 'Peak Vout', value: vOutClipped.toFixed(2), unit: 'V', description: 'Output voltage swing after supply rails' },
+    { label: 'Saturation State', value: isSaturated ? 'Saturated (Clipping)' : 'Linear Active', unit: '', status: isSaturated ? 'warning' : 'normal', description: 'Operation bounded by Vcc/Vee rails' },
+    { label: 'Effective Bandwidth', value: bandwidth >= 1e6 ? `${(bandwidth / 1e6).toFixed(2)} MHz` : `${(bandwidth / 1e3).toFixed(1)} kHz`, unit: '', description: 'Gain-Bandwidth product upper limit (-3dB)' },
+  ];
+
+  return {
+    state: {
+      configName: configNames[config],
+      gain,
+      vOutClipped,
+      isSaturated,
+      bandwidth,
+      waveIn: Array.from(waveIn),
+      waveOut: Array.from(waveOut),
+    },
+    metrics,
+  };
+}
+
+function solveRcTransient(params, t) {
+  const circuitType = Math.round(params.circuitType || 0);
+  const R = params.resistance || 100.0;
+  const reactanceVal = params.reactanceVal || 100.0;
+  const V0 = params.vSource || 10.0;
+  const f_sw = params.switchingFreq || 10.0;
+
+  let tau = 0;
+  let energy = 0;
+  if (circuitType === 0) {
+    const C = reactanceVal * 1e-6;
+    tau = R * C;
+    energy = 0.5 * C * V0 * V0 * 1e3;
+  } else {
+    const L = reactanceVal * 1e-3;
+    tau = L / R;
+    const Imax = V0 / R;
+    energy = 0.5 * L * Imax * Imax * 1e3;
+  }
+
+  const period = 1.0 / f_sw;
+  const halfPeriod = period / 2.0;
+  const tMod = (t * 0.2) % period;
+  const isCharging = tMod < halfPeriod;
+  const tLocal = isCharging ? tMod : tMod - halfPeriod;
+
+  const expTerm = Math.exp(-tLocal / Math.max(1e-6, tau));
+  let instantVal = isCharging ? (1 - expTerm) * V0 : expTerm * V0;
+
+  const sampleCount = 100;
+  const waveV = new Float64Array(sampleCount);
+  const waveI = new Float64Array(sampleCount);
+
+  for (let i = 0; i < sampleCount; i++) {
+    const timeNorm = (i / sampleCount) * period;
+    const inCharge = timeNorm < halfPeriod;
+    const tLoc = inCharge ? timeNorm : timeNorm - halfPeriod;
+    const factor = Math.exp(-tLoc / Math.max(1e-6, tau));
+
+    if (circuitType === 0) {
+      const vc = inCharge ? V0 * (1 - factor) : V0 * factor;
+      const ic = (inCharge ? (V0 / R) * factor : -(V0 / R) * factor) * 1e3;
+      waveV[i] = vc;
+      waveI[i] = ic;
+    } else {
+      const il = inCharge ? (V0 / R) * (1 - factor) : (V0 / R) * factor;
+      const vl = inCharge ? V0 * factor : -V0 * factor;
+      waveV[i] = vl;
+      waveI[i] = il * 1e3;
+    }
+  }
+
+  const metrics = [
+    { label: 'Time Constant τ', value: tau < 1e-3 ? `${(tau * 1e6).toFixed(1)} µs` : `${(tau * 1e3).toFixed(2)} ms`, unit: '', description: 'Time to reach 63.2% of steady state' },
+    { label: 'Rise Time (10%-90%)', value: `${(2.197 * tau * 1e3).toFixed(2)} ms`, unit: '', description: 'Transient slew transition window' },
+    { label: 'Settling Time (5τ)', value: `${(5.0 * tau * 1e3).toFixed(2)} ms`, unit: '', description: 'Time to 99.3% completed equilibrium' },
+    { label: 'Peak Stored Energy', value: energy.toFixed(2), unit: 'mJ', description: circuitType === 0 ? 'Capacitor electrostatic energy 0.5*C*V²' : 'Inductor magnetic field energy 0.5*L*I²' },
+  ];
+
+  return {
+    state: {
+      tau,
+      instantVal,
+      isCharging,
+      waveV: Array.from(waveV),
+      waveI: Array.from(waveI),
+    },
+    metrics,
+  };
+}
+
+function solveOttoCycle(params) {
+  const cycleType = Math.round(params.cycleType || 0);
+  const r = params.compressionRatio || (cycleType === 0 ? 9.5 : 17.0);
+  const Vd_liters = params.displacement || 2.0;
+  const rpm = params.rpm || 2400.0;
+  const P1_bar = params.pInlet || 1.0;
+  const T3_K = params.tMax || 2200.0;
+
+  const gamma = 1.4;
+  const cp = 1.005;
+  const cv = 0.718;
+  const R_gas = 0.287;
+  const T1_K = 300.0;
+
+  const Vd = Vd_liters * 1e-3;
+  const V2 = Vd / (r - 1.0);
+  const V1 = r * V2;
+  const P1 = P1_bar * 1e5;
+
+  const massAir = (P1 * V1) / (R_gas * 1e3 * T1_K);
+
+  let eta_th = 0;
+  let W_net = 0;
+  let P2 = 0;
+  let T2 = 0;
+  let P3 = 0;
+  let P4 = 0;
+  let T4 = 0;
+
+  if (cycleType === 0) {
+    T2 = T1_K * Math.pow(r, gamma - 1.0);
+    P2 = P1 * Math.pow(r, gamma);
+    P3 = P2 * (T3_K / T2);
+    T4 = T3_K * Math.pow(1.0 / r, gamma - 1.0);
+    P4 = P3 * Math.pow(1.0 / r, gamma);
+
+    const Qin = massAir * cv * (T3_K - T2);
+    const Qout = massAir * cv * (T4 - T1_K);
+    W_net = Qin - Qout;
+    eta_th = 1.0 - 1.0 / Math.pow(r, gamma - 1.0);
+  } else {
+    T2 = T1_K * Math.pow(r, gamma - 1.0);
+    P2 = P1 * Math.pow(r, gamma);
+    P3 = P2;
+    const rc = T3_K / T2;
+    T4 = T3_K * Math.pow(rc / r, gamma - 1.0);
+    P4 = P3 * Math.pow(rc / r, gamma);
+
+    const Qin = massAir * cp * (T3_K - T2);
+    const Qout = massAir * cv * (T4 - T1_K);
+    W_net = Qin - Qout;
+    eta_th = 1.0 - (1.0 / Math.pow(r, gamma - 1.0)) * ((Math.pow(rc, gamma) - 1.0) / (gamma * (rc - 1.0)));
+  }
+
+  const imep_bar = (W_net * 1e-3) / (Vd * 100);
+  const cyclesPerSec = rpm / (2 * 60.0);
+  const power_kW = (W_net * cyclesPerSec) / 1000.0;
+  const power_hp = power_kW * 1.34102;
+
+  const metrics = [
+    { label: 'Thermal Efficiency η_th', value: `${(eta_th * 100).toFixed(1)}%`, unit: '', description: 'Air-standard ideal cycle thermodynamic efficiency' },
+    { label: 'Indicated Power', value: power_kW.toFixed(1), unit: 'kW', description: `${power_hp.toFixed(0)} bhp at ${rpm} RPM` },
+    { label: 'Mean Effective Pressure (IMEP)', value: imep_bar.toFixed(2), unit: 'bar', description: 'Average theoretical cylinder working pressure' },
+    { label: 'Peak Pressure P_max', value: (P3 / 1e5).toFixed(1), unit: 'bar', description: 'Maximum structural cylinder combustion stress' },
+  ];
+
+  return {
+    state: {
+      eta_th,
+      W_net,
+      power_kW,
+      imep_bar,
+      P1: P1 / 1e5,
+      P2: P2 / 1e5,
+      P3: P3 / 1e5,
+      P4: P4 / 1e5,
+      T1: T1_K,
+      T2,
+      T3: T3_K,
+      T4,
+      r,
+    },
+    metrics,
+  };
+}
+
+function solveProjectile(params, t) {
+  const v0 = params.launchVelocity || 80.0;
+  const angleDeg = params.launchAngle || 45.0;
+  const h0 = params.launchHeight || 0.0;
+  const Cd = params.dragCoeff !== undefined ? params.dragCoeff : 0.47;
+  const mass = params.projectileMass || 2.0;
+  const area = params.crossSectionArea || 0.02;
+
+  const g = 9.80665;
+  const rho = 1.225;
+  const theta = (angleDeg * Math.PI) / 180.0;
+
+  const v0x = v0 * Math.cos(theta);
+  const v0y = v0 * Math.sin(theta);
+  const tFlightVac = (v0y + Math.sqrt(v0y * v0y + 2 * g * h0)) / g;
+  const rangeVac = v0x * tFlightVac;
+  const hMaxVac = h0 + (v0y * v0y) / (2 * g);
+
+  const dt = 0.01;
+  let posX = 0;
+  let posY = h0;
+  let vx = v0x;
+  let vy = v0y;
+  let time = 0;
+  let apogee = h0;
+
+  const trajX = [posX];
+  const trajY = [posY];
+
+  while (posY >= 0 && time < 100.0) {
+    const vMag = Math.sqrt(vx * vx + vy * vy);
+    const Fdrag = 0.5 * rho * Cd * area * vMag * vMag;
+    const ax = vMag > 1e-9 ? -(Fdrag * (vx / vMag)) / mass : 0;
+    const ay = -g - (vMag > 1e-9 ? (Fdrag * (vy / vMag)) / mass : 0);
+
+    vx += ax * dt;
+    vy += ay * dt;
+    posX += vx * dt;
+    posY += vy * dt;
+    time += dt;
+
+    if (posY > apogee) apogee = posY;
+    if (posY >= 0) {
+      trajX.push(posX);
+      trajY.push(posY);
+    }
+  }
+
+  const rangeDrag = posX;
+  const tFlightDrag = time;
+  const impactSpeed = Math.sqrt(vx * vx + vy * vy);
+  const initialKE = 0.5 * mass * v0 * v0;
+  const finalKE = 0.5 * mass * impactSpeed * impactSpeed;
+  const dragWorkJ = Math.max(0, initialKE + mass * g * h0 - finalKE);
+
+  const animTime = (t * 1.5) % (tFlightDrag + 1.0);
+  let curX = 0;
+  let curY = h0;
+  if (animTime < tFlightDrag) {
+    const idx = Math.min(trajX.length - 1, Math.floor((animTime / tFlightDrag) * trajX.length));
+    curX = trajX[idx];
+    curY = trajY[idx];
+  } else {
+    curX = rangeDrag;
+    curY = 0;
+  }
+
+  const metrics = [
+    { label: 'Max Apogee (Height)', value: apogee.toFixed(1), unit: 'm', description: `Vacuum ideal: ${hMaxVac.toFixed(1)} m` },
+    { label: 'Flight Range (Distance)', value: rangeDrag.toFixed(1), unit: 'm', description: `Vacuum ideal: ${rangeVac.toFixed(1)} m (${(((rangeDrag - rangeVac) / rangeVac) * 100).toFixed(0)}% drag reduction)` },
+    { label: 'Total Flight Time', value: tFlightDrag.toFixed(2), unit: 's', description: 'Hang time until surface impact' },
+    { label: 'Drag Energy Loss', value: (dragWorkJ / 1e3).toFixed(2), unit: 'kJ', description: 'Kinetic energy converted to atmospheric friction heat' },
+  ];
+
+  return {
+    state: {
+      apogee,
+      rangeDrag,
+      rangeVac,
+      tFlightDrag,
+      curX,
+      curY,
+      trajX,
+      trajY,
+    },
+    metrics,
+  };
+}
+
+function solvePhotoelectric(params) {
+  const lambda_nm = params.wavelength || 380.0;
+  const intensity = params.intensity || 60.0;
+  const matIndex = Math.round(params.targetMaterial || 2);
+  const Vret = params.retardingVoltage !== undefined ? params.retardingVoltage : 0.0;
+
+  const materials = [
+    { name: 'Cesium (Cs)', phi: 2.14 },
+    { name: 'Potassium (K)', phi: 2.30 },
+    { name: 'Sodium (Na)', phi: 2.36 },
+    { name: 'Zinc (Zn)', phi: 4.30 },
+    { name: 'Platinum (Pt)', phi: 5.65 },
+  ];
+  const mat = materials[Math.min(materials.length - 1, Math.max(0, matIndex))];
+
+  const h_eVs = 4.135667696e-15;
+  const c = 2.99792458e8;
+  const photonE_eV = (h_eVs * c) / (lambda_nm * 1e-9);
+  const freq_Hz = c / (lambda_nm * 1e-9);
+  const f0_Hz = (mat.phi / h_eVs);
+  const lambda0_nm = (c / f0_Hz) * 1e9;
+
+  const Kmax_eV = Math.max(0.0, photonE_eV - mat.phi);
+  const Vstop_V = Kmax_eV;
+  const hasEmission = photonE_eV > mat.phi;
+
+  let photocurrent_uA = 0;
+  if (hasEmission) {
+    if (Vret <= -Vstop_V) {
+      photocurrent_uA = 0;
+    } else if (Vret < 0) {
+      const fraction = (Vret + Vstop_V) / Math.max(0.01, Vstop_V);
+      photocurrent_uA = (intensity * 0.15) * Math.pow(Math.min(1.0, fraction), 1.5);
+    } else {
+      photocurrent_uA = (intensity * 0.15) * (1.0 + 0.15 * Math.tanh(Vret / 1.0));
+    }
+  }
+
+  const metrics = [
+    { label: 'Incident Photon Energy hν', value: photonE_eV.toFixed(2), unit: 'eV', description: `λ = ${lambda_nm.toFixed(0)} nm (${(freq_Hz / 1e14).toFixed(2)} × 10¹⁴ Hz)` },
+    { label: 'Work Function Φ', value: mat.phi.toFixed(2), unit: 'eV', description: `${mat.name} electron binding energy` },
+    { label: 'Max Kinetic Energy K_max', value: Kmax_eV.toFixed(2), unit: 'eV', description: hasEmission ? 'Photoelectron ejection excess energy' : 'Below threshold frequency (No emission)', status: hasEmission ? 'normal' : 'warning' },
+    { label: 'Stopping Potential V_stop', value: Vstop_V.toFixed(2), unit: 'V', description: 'Retarding voltage required to nullify photocurrent' },
+  ];
+
+  return {
+    state: {
+      materialName: mat.name,
+      phi: mat.phi,
+      photonE_eV,
+      Kmax_eV,
+      Vstop_V,
+      photocurrent_uA,
+      hasEmission,
+      lambda0_nm,
+      f0_Hz,
+    },
+    metrics,
+  };
+}
+
+function solveBodePlot(params) {
+  const K = params.gainK || 2.0;
+  const wn = params.naturalFreq || 10.0;
+  const zeta = params.dampingRatio || 0.4;
+  const Td = params.timeDelay !== undefined ? params.timeDelay : 0.05;
+  const wProbe = params.probeFreq || 10.0;
+
+  const calcG = (w) => {
+    const reDen = wn * wn - w * w;
+    const imDen = 2 * zeta * wn * w;
+    const denMag = Math.sqrt(reDen * reDen + imDen * imDen);
+    const denPhi = Math.atan2(imDen, reDen);
+
+    const mag = (K * wn * wn) / Math.max(1e-6, denMag);
+    let phi = -denPhi - w * Td;
+    return { mag, phi, magDb: 20 * Math.log10(Math.max(1e-4, mag)), phiDeg: (phi * 180) / Math.PI };
+  };
+
+  let w_gc = null;
+  let pm_deg = null;
+  for (let w = 0.1; w <= 300; w *= 1.02) {
+    const g = calcG(w);
+    if (g.magDb <= 0 && w_gc === null) {
+      w_gc = w;
+      let wrappedPhi = ((g.phiDeg % 360) + 360) % 360;
+      if (wrappedPhi > 180) wrappedPhi -= 360;
+      pm_deg = 180 + wrappedPhi;
+      break;
+    }
+  }
+
+  let w_pc = null;
+  let gm_db = null;
+  for (let w = 0.1; w <= 300; w *= 1.02) {
+    const g = calcG(w);
+    let wrappedPhi = ((g.phiDeg % 360) + 360) % 360;
+    if (wrappedPhi > 180) wrappedPhi -= 360;
+    if (wrappedPhi <= -180 || g.phiDeg <= -180) {
+      w_pc = w;
+      gm_db = -g.magDb;
+      break;
+    }
+  }
+
+  const probe = calcG(wProbe);
+  const isStable = (pm_deg !== null && pm_deg > 0) && (gm_db === null || gm_db > 0);
+
+  const metrics = [
+    { label: 'Phase Margin PM', value: pm_deg !== null ? `${pm_deg.toFixed(1)}°` : '> 180°', unit: '', description: `Measured at ω_gc = ${w_gc ? w_gc.toFixed(1) : 'N/A'} rad/s`, status: (pm_deg !== null && pm_deg < 30) ? 'warning' : 'normal' },
+    { label: 'Gain Margin GM', value: gm_db !== null ? `${gm_db.toFixed(1)} dB` : '∞ (No crossover)', unit: '', description: `Measured at ω_pc = ${w_pc ? w_pc.toFixed(1) : 'N/A'} rad/s` },
+    { label: 'Closed-Loop Stability', value: isStable ? 'Asymptotically Stable' : 'Unstable / Oscillatory', unit: '', status: isStable ? 'normal' : 'alert', description: 'Cauchy argument principle encirclement test' },
+    { label: 'Probe |G(jω)| at cursor', value: `${probe.magDb.toFixed(1)} dB, ${probe.phiDeg.toFixed(0)}°`, unit: '', description: `Magnitude and phase at ω = ${wProbe.toFixed(1)} rad/s` },
+  ];
+
+  return {
+    state: {
+      w_gc,
+      w_pc,
+      pm_deg,
+      gm_db,
+      isStable,
+      probeMagDb: probe.magDb,
+      probePhiDeg: probe.phiDeg,
+    },
+    metrics,
+  };
+}
+
+function solveTransformerTest(params) {
+  const Voc = params.voc || params.vPrimary || 230.0;
+  const Ioc = params.ioc || 1.2;
+  const Poc = params.poc || params.pCoreOc || 85.0;
+  const Vsc = params.vsc || 24.0;
+  const Isc = params.isc || 10.0;
+  const Psc = params.psc || params.pCopperSc || 140.0;
+  const pf = params.loadPowerFactor !== undefined ? params.loadPowerFactor : (params.powerFactor !== undefined ? params.powerFactor : 0.85);
+  const xLoad = params.loadFraction !== undefined ? params.loadFraction : 1.0;
+
+  const S_rated = (params.ratedKva ? params.ratedKva * 1e3 : Voc * Isc);
+  const V1 = Voc;
+  const V2 = params.vSecondary || 115.0;
+
+  const cosPhi0 = Math.min(1.0, Poc / Math.max(1, Voc * Ioc));
+  const sinPhi0 = Math.sqrt(Math.max(0, 1.0 - cosPhi0 * cosPhi0));
+  const Iw = Ioc * cosPhi0;
+  const Im = Ioc * sinPhi0;
+  const Rc = Voc / Math.max(1e-4, Iw);
+  const Xm = Voc / Math.max(1e-4, Im);
+
+  const Zeq = Vsc / Math.max(1e-4, Isc);
+  const Req = Psc / Math.max(1e-4, Isc * Isc);
+  const Xeq = Math.sqrt(Math.max(0, Zeq * Zeq - Req * Req));
+
+  const sinPhi = Math.sqrt(Math.max(0, 1.0 - pf * pf));
+  const Pout = xLoad * S_rated * pf;
+  const Pcu = xLoad * xLoad * Psc;
+  const Ploss = Poc + Pcu;
+  const eta = (Pout / Math.max(1, Pout + Ploss)) * 100.0;
+  const xMaxEta = Math.sqrt(Poc / Math.max(1, Psc));
+  const vRegPct = ((xLoad * (Isc * Req * pf + Isc * Xeq * sinPhi)) / V1) * 100.0;
+
+  const metrics = [
+    { label: 'Operating Efficiency η', value: `${eta.toFixed(2)}%`, unit: '', description: `At ${Math.round(xLoad * 100)}% load, PF = ${pf.toFixed(2)}` },
+    { label: 'Voltage Regulation %VR', value: `${vRegPct.toFixed(2)}%`, unit: '', description: 'Full-load to no-load secondary voltage drop', status: vRegPct > 5.0 ? 'warning' : 'normal' },
+    { label: 'Core / Shunt Branch', value: `Rc=${(Rc).toFixed(0)}Ω, Xm=${(Xm).toFixed(0)}Ω`, unit: '', description: 'Open-circuit excitation parameters' },
+    { label: 'Series Impedance Zeq', value: `${Zeq.toFixed(2)} Ω (Req=${Req.toFixed(2)}Ω)`, unit: '', description: 'Short-circuit winding impedance' },
+  ];
+
+  return {
+    state: { S_rated, V1, V2, I1_rated: Isc, I0: Ioc, Poc, Psc, Req, Xeq, Rc, Xm, eta, vRegPct, xMaxEta, xLoad, pf },
+    metrics,
+  };
+}
+
+function solveDcMotor(params, t) {
+  const Va = params.armatureVoltage || params.vArmature || 220.0;
+  const phiRel = params.fieldCurrentRel !== undefined ? params.fieldCurrentRel : (params.iField !== undefined ? params.iField : 1.0);
+  const TL = params.loadTorque !== undefined ? params.loadTorque : 25.0;
+  const Rext = params.extArmatureR || 0.0;
+  const Ra = (params.rArmature || 0.6) + Rext;
+  const kPhi = params.fluxConstant || 1.05;
+
+  const phi = kPhi * phiRel;
+  const Kt = phi;
+  const Ke = Kt;
+
+  const Ia = TL / Math.max(0.01, Kt);
+  const Eb = Math.max(0, Va - Ia * Ra);
+  const omega = Math.max(0, Eb / Math.max(0.01, Ke));
+  const rpm = (omega * 60.0) / (2.0 * Math.PI);
+  const Pmech = TL * omega;
+  const Pin = Va * Ia + 220.0 * 1.5 * phiRel;
+  const eta = Math.min(99.0, Math.max(0, (Pmech / Math.max(1, Pin)) * 100.0));
+  const noLoadRpm = (Va / Math.max(0.01, Ke)) * (60.0 / (2.0 * Math.PI));
+  const stallTorque = Kt * (Va / Ra);
+
+  const metrics = [
+    { label: 'Rotor Speed N', value: rpm.toFixed(0), unit: 'RPM', description: `Angular velocity ω = ${omega.toFixed(1)} rad/s` },
+    { label: 'Armature Current Ia', value: Ia.toFixed(1), unit: 'A', description: `Back-EMF Eb = ${Eb.toFixed(1)} V` },
+    { label: 'Mechanical Power', value: (Pmech / 1000.0).toFixed(2), unit: 'kW', description: `${(Pmech / 745.7).toFixed(1)} HP at shaft` },
+    { label: 'Motor Efficiency η', value: `${eta.toFixed(1)}%`, unit: '', description: 'Electromechanical conversion efficiency' },
+  ];
+
+  return {
+    state: { Va, phiRel, TL, Ra, Ia, Eb, omega, rpm, noLoadRpm, stallTorque, Pmech, eta },
+    metrics,
+  };
+}
+
+function solveInductionMotor(params) {
+  const VL = params.appliedVoltage || 400.0;
+  const P = Math.round(params.poles || 4);
+  const R1 = params.rStator || 0.4;
+  const X1 = params.xStator || 0.8;
+  const R2 = params.rRotor || 0.35;
+  const X2 = params.xRotor || 0.75;
+  const s = params.slip !== undefined ? params.slip : 0.04;
+
+  const f = 50.0;
+  const Ns = (120.0 * f) / P;
+  const ws = (4.0 * Math.PI * f) / P;
+  const V1ph = VL / Math.sqrt(3.0);
+
+  const Xeq = X1 + X2;
+  const sMax = R2 / Math.sqrt(R1 * R1 + Xeq * Xeq);
+  const Tmax = (3.0 * V1ph * V1ph) / (2.0 * ws * (R1 + Math.sqrt(R1 * R1 + Xeq * Xeq)));
+  const Tstart = (3.0 * V1ph * V1ph * R2) / (ws * (Math.pow(R1 + R2, 2) + Xeq * Xeq));
+
+  const R2_eff = R2 / Math.max(0.0001, s);
+  const I2 = V1ph / Math.sqrt(Math.pow(R1 + R2_eff, 2) + Xeq * Xeq);
+  const T_op = (3.0 * I2 * I2 * R2_eff) / ws;
+  const Nr = Ns * (1.0 - s);
+  const Pmech = (1.0 - s) * ws * T_op;
+
+  const metrics = [
+    { label: 'Rotor Speed Nr', value: Nr.toFixed(0), unit: 'RPM', description: `Synchronous Ns = ${Ns.toFixed(0)} RPM, Slip s = ${(s * 100).toFixed(1)}%` },
+    { label: 'Electromagnetic Torque', value: T_op.toFixed(1), unit: 'Nm', description: `Breakdown Tmax = ${Tmax.toFixed(1)} Nm` },
+    { label: 'Mechanical Power', value: (Pmech / 1000.0).toFixed(1), unit: 'kW', description: `${(Pmech / 745.7).toFixed(1)} BHP mechanical output` },
+    { label: 'Starting Torque Ratio', value: `${(Tstart / Math.max(1, T_op)).toFixed(2)}x`, unit: '', description: `DOL Start Torque = ${Tstart.toFixed(1)} Nm` },
+  ];
+
+  return {
+    state: { Ns, Nr, s, sMax, T_op, Tmax, Tstart, Pmech, I2 },
+    metrics,
+  };
+}
+
+function solveSolarPv(params, t) {
+  const G = params.irradiance || 1000.0;
+  const Tc = params.cellTemp !== undefined ? params.cellTemp : 25.0;
+  const Ns = Math.round(params.seriesCells || 60);
+  const Rs = params.rSeries || 0.008;
+  const Rsh = params.rShunt || 300.0;
+
+  const Tk = Tc + 273.15;
+  const q = 1.602176634e-19;
+  const kB = 1.380649e-23;
+  const A = 1.25;
+  const Vt = (kB * Tk) / q;
+  const Isc0 = 9.2;
+  const Voc0 = 0.65;
+  const alpha_I = 0.0005;
+  const beta_V = -0.0022;
+
+  const Iph = (Isc0 + alpha_I * (Tk - 298.15)) * (G / 1000.0);
+  const I0 = 1.5e-9 * Math.pow(Tk / 298.15, 3) * Math.exp((q * 1.12 / (A * kB)) * (1.0 / 298.15 - 1.0 / Tk));
+  const Voc = Math.max(0, Ns * (Voc0 + beta_V * (Tk - 298.15)) + (Ns * Vt * Math.log(Math.max(1e-3, G / 1000.0))));
+
+  const steps = 60;
+  let Pmax = 0;
+  let Vmpp = 0;
+  let Impp = 0;
+
+  for (let s = 0; s <= steps; s++) {
+    const v = (s / steps) * Voc;
+    const arg = Math.min(50, (v / (Ns * A * Vt)));
+    const i = Math.max(0, Iph - I0 * (Math.exp(arg) - 1.0) - v / Rsh);
+    const p = v * i;
+    if (p > Pmax) {
+      Pmax = p;
+      Vmpp = v;
+      Impp = i;
+    }
+  }
+
+  const FF = (Pmax / Math.max(0.1, Voc * Iph)) * 100.0;
+  const areaM2 = Ns * 0.024;
+  const PinSun = G * areaM2;
+  const moduleEff = (Pmax / Math.max(1, PinSun)) * 100.0;
+
+  const metrics = [
+    { label: 'Peak Power P_max (MPP)', value: Pmax.toFixed(1), unit: 'W', description: `Vmpp = ${Vmpp.toFixed(1)} V, Impp = ${Impp.toFixed(2)} A` },
+    { label: 'Open-Circuit Voltage Voc', value: Voc.toFixed(1), unit: 'V', description: 'Zero current terminal potential' },
+    { label: 'Short-Circuit Current Isc', value: Iph.toFixed(2), unit: 'A', description: 'Zero voltage saturation current' },
+    { label: 'Fill Factor (FF)', value: `${FF.toFixed(1)}%`, unit: '', description: `Module efficiency η = ${moduleEff.toFixed(1)}%` },
+  ];
+
+  return {
+    state: { G, Tc, Ns, Iph, Voc, Vmpp, Impp, Pmax, FF, moduleEff },
+    metrics,
+  };
+}
+
+function solveCentrifugalPump(params) {
+  const N = params.pumpSpeed || 1750.0;
+  const D_mm = params.impellerDia || 220.0;
+  const Hstat = params.staticHead || 15.0;
+  const kPipe = params.systemResistanceK || 0.004;
+
+  const N_ratio = N / 1750.0;
+  const D_ratio = D_mm / 220.0;
+
+  const H0 = 42.0 * Math.pow(N_ratio * D_ratio, 2);
+  const Qmax = 95.0 * N_ratio * Math.pow(D_ratio, 3);
+  const kp = (H0 * 0.75) / Math.pow(Qmax, 2);
+
+  let Qop = 0;
+  let Hop = Hstat;
+  if (H0 > Hstat) {
+    Qop = Math.sqrt((H0 - Hstat) / (kp + kPipe));
+    Hop = Hstat + kPipe * Qop * Qop;
+  }
+
+  const Qbep = Qmax * 0.65;
+  const etaMax = 0.78;
+  const qNorm = Qop / Math.max(1, Qbep);
+  const etaHyd = Math.max(0.1, Math.min(etaMax, 4.0 * etaMax * qNorm * (1.0 - 0.5 * qNorm)));
+  const rho = 1000.0;
+  const g = 9.80665;
+  const PshaftKw = (rho * g * (Qop / 3600.0) * Hop) / (1000.0 * etaHyd);
+  const npshReq = 1.2 + 2.5 * Math.pow(Qop / Math.max(1, Qbep), 2);
+
+  const metrics = [
+    { label: 'Operating Flow Q_duty', value: Qop.toFixed(1), unit: 'm³/h', description: 'System curve intersection operating discharge' },
+    { label: 'Total Dynamic Head H_duty', value: Hop.toFixed(1), unit: 'm', description: `Static lift: ${Hstat.toFixed(1)}m + Friction head` },
+    { label: 'Shaft Brake Power BHP', value: PshaftKw.toFixed(2), unit: 'kW', description: `${(PshaftKw * 1.341).toFixed(1)} HP motor demand` },
+    { label: 'Pump Efficiency η', value: `${(etaHyd * 100).toFixed(1)}%`, unit: '', description: `BEP: ${Qbep.toFixed(0)} m³/h, NPSHr: ${npshReq.toFixed(1)}m` },
+  ];
+
+  return {
+    state: { N, D_mm, H0, Qmax, Qop, Hop, Qbep, etaHyd, PshaftKw, npshReq, Hstat },
+    metrics,
+  };
+}
+
+function solveRefrigerationCycle(params) {
+  const Tevap = params.evapTemp !== undefined ? params.evapTemp : -5.0;
+  const Tcond = params.condTemp !== undefined ? params.condTemp : 45.0;
+  const dSub = params.subcooling || 5.0;
+  const dSup = params.superheat || 6.0;
+  const etaIsen = (params.compressorEff || 75.0) / 100.0;
+  const Qcap = params.coolingCapacityKw || 10.0;
+
+  const Pevap = Math.exp(10.5 - 2400.0 / (Tevap + 273.15));
+  const Pcond = Math.exp(10.5 - 2400.0 / (Tcond + 273.15));
+
+  const h1 = 398.0 + 0.85 * (Tevap + dSup);
+  const h2s = h1 + 35.0 * Math.pow(Pcond / Math.max(0.1, Pevap), 0.28);
+  const h2 = h1 + (h2s - h1) / etaIsen;
+  const h3 = 200.0 + 1.4 * (Tcond - dSub);
+  const h4 = h3;
+
+  const qEvap = h1 - h4;
+  const wComp = h2 - h1;
+  const qCond = h2 - h3;
+
+  const copR = Math.max(0.1, qEvap / Math.max(0.1, wComp));
+  const copHp = copR + 1.0;
+  const copCarnot = (Tevap + 273.15) / Math.max(1, (Tcond - Tevap));
+  const etaII = (copR / copCarnot) * 100.0;
+
+  const mFlow = Qcap / Math.max(1, qEvap);
+  const PcompKw = mFlow * wComp;
+
+  const metrics = [
+    { label: 'Cooling COP (COP_R)', value: copR.toFixed(2), unit: '', description: `Heating COP_HP = ${copHp.toFixed(2)}` },
+    { label: 'Compressor Power', value: PcompKw.toFixed(2), unit: 'kW', description: `Electric input for ${Qcap.toFixed(1)} kW cooling load` },
+    { label: 'Carnot 2nd-Law Efficiency', value: `${etaII.toFixed(1)}%`, unit: '', description: `Carnot ideal limit COP = ${copCarnot.toFixed(2)}` },
+    { label: 'Refrigerant Mass Flow', value: (mFlow * 3600.0).toFixed(1), unit: 'kg/h', description: `Operating pressures: ${Pevap.toFixed(1)} / ${Pcond.toFixed(1)} bar` },
+  ];
+
+  return {
+    state: { Tevap, Tcond, Pevap, Pcond, h1, h2, h3, h4, qEvap, wComp, qCond, copR, copHp, copCarnot, PcompKw, mFlow },
+    metrics,
+  };
+}
+
+function solveRootLocus(params) {
+  const K = params.gainK || 5.0;
+  const p1 = params.pole1 !== undefined ? params.pole1 : 0.0;
+  const p2 = params.pole2 !== undefined ? params.pole2 : -2.0;
+  const p3 = params.pole3 !== undefined ? params.pole3 : -5.0;
+  const z1 = params.zero1 !== undefined ? params.zero1 : -4.0;
+
+  const sigmaA = ((p1 + p2 + p3) - z1) / 2.0;
+
+  const c2 = -(p1 + p2 + p3);
+  const c1 = (p1 * p2 + p2 * p3 + p3 * p1) + K;
+  const c0 = -(p1 * p2 * p3) - K * z1;
+
+  const Q_cardan = (3 * c1 - c2 * c2) / 9.0;
+  const R_cardan = (9 * c2 * c1 - 27 * c0 - 2 * c2 * c2 * c2) / 54.0;
+  const D_cardan = Q_cardan * Q_cardan * Q_cardan + R_cardan * R_cardan;
+
+  let root1 = { re: 0, im: 0 };
+  let root2 = { re: 0, im: 0 };
+  let root3 = { re: 0, im: 0 };
+
+  if (D_cardan >= 0) {
+    const S_val = Math.cbrt(R_cardan + Math.sqrt(D_cardan));
+    const T_val = Math.cbrt(R_cardan - Math.sqrt(D_cardan));
+    root1.re = -c2 / 3.0 + (S_val + T_val);
+    root2.re = -c2 / 3.0 - (S_val + T_val) / 2.0;
+    root2.im = (Math.sqrt(3.0) / 2.0) * (S_val - T_val);
+    root3.re = root2.re;
+    root3.im = -root2.im;
+  } else {
+    const theta_cardan = Math.acos(R_cardan / Math.sqrt(-Q_cardan * Q_cardan * Q_cardan));
+    root1.re = 2 * Math.sqrt(-Q_cardan) * Math.cos(theta_cardan / 3.0) - c2 / 3.0;
+    root2.re = 2 * Math.sqrt(-Q_cardan) * Math.cos((theta_cardan + 2 * Math.PI) / 3.0) - c2 / 3.0;
+    root3.re = 2 * Math.sqrt(-Q_cardan) * Math.cos((theta_cardan + 4 * Math.PI) / 3.0) - c2 / 3.0;
+  }
+
+  const isStable = root1.re < 0 && root2.re < 0 && root3.re < 0;
+  const domWn = Math.sqrt(root2.re * root2.re + root2.im * root2.im);
+  const domZeta = domWn > 0 ? -root2.re / domWn : 1.0;
+
+  const metrics = [
+    { label: 'Closed-Loop Stability', value: isStable ? 'Asymptotically Stable' : 'Unstable (RHP Poles)', unit: '', status: isStable ? 'normal' : 'alert', description: 'All roots Re(s) < 0' },
+    { label: 'Dominant Pole Pair', value: `${root2.re.toFixed(2)} ± j${Math.abs(root2.im).toFixed(2)}`, unit: '', description: `Natural frequency ωn = ${domWn.toFixed(2)} rad/s` },
+    { label: 'Dominant Damping ζ', value: domZeta.toFixed(2), unit: '', description: `Estimated overshoot = ${(Math.exp(-Math.PI * domZeta / Math.sqrt(Math.max(0.01, 1 - domZeta * domZeta))) * 100).toFixed(1)}%` },
+    { label: 'Asymptote Centroid σ_a', value: sigmaA.toFixed(2), unit: '', description: 'Angles = ±90° to infinity' },
+  ];
+
+  return {
+    state: { K, p1, p2, p3, z1, sigmaA, root1, root2, root3, isStable, domZeta, domWn },
+    metrics,
+  };
+}
+
+function solveBatchPfr(params) {
+  const reactorType = Math.round(params.reactorType || 0);
+  const order = Math.round(params.order || 1);
+  const k0 = params.kRate || 0.05;
+  const tempC = params.tempC || 65.0;
+  const Ea = (params.actEnergy || 45.0) * 1e3;
+  const Ca0 = params.ca0 || 2.0;
+  const t_or_V = params.volOrTime || 30.0;
+
+  const R_gas = 8.314462;
+  const T_ref = 323.15;
+  const Tk = tempC + 273.15;
+  const k = k0 * Math.exp((-Ea / R_gas) * (1.0 / Tk - 1.0 / T_ref));
+
+  let Xa = 0;
+  let Ca = 0;
+  let Cb = 0;
+  let rate = 0;
+
+  if (order === 1) {
+    Xa = 1.0 - Math.exp(-k * t_or_V);
+    Ca = Ca0 * (1.0 - Xa);
+    Cb = Ca0 * Xa;
+    rate = k * Ca;
+  } else {
+    Xa = (k * Ca0 * t_or_V) / (1.0 + k * Ca0 * t_or_V);
+    Ca = Ca0 * (1.0 - Xa);
+    Cb = Ca0 * Xa;
+    rate = k * Ca * Ca;
+  }
+
+  const Da = order === 1 ? k * t_or_V : k * Ca0 * t_or_V;
+  const yieldPct = Xa * 100.0;
+
+  const metrics = [
+    { label: 'Fractional Conversion X_A', value: `${yieldPct.toFixed(1)}%`, unit: '', description: `Reactant consumed in ${t_or_V.toFixed(0)} ${reactorType === 0 ? 'min' : 'L'}` },
+    { label: 'Effluent Conc C_A', value: Ca.toFixed(3), unit: 'mol/L', description: `Initial C_A0 = ${Ca0.toFixed(2)} mol/L` },
+    { label: 'Product Conc C_B', value: Cb.toFixed(3), unit: 'mol/L', description: `Reaction rate r_A = ${rate.toFixed(4)} mol/(L·min)` },
+    { label: 'Damköhler Number Da', value: Da.toFixed(2), unit: '', description: `Rate constant k(T) = ${k.toFixed(4)} at ${tempC.toFixed(0)}°C` },
+  ];
+
+  return {
+    state: { reactorType, order, k, Tk, Ca0, t_or_V, Xa, Ca, Cb, rate, Da },
+    metrics,
+  };
+}
+
+function solveRcBeam(params) {
+  const b = params.beamWidth || 300.0;
+  const h = params.beamDepth || 500.0;
+  const cover = params.cover || 40.0;
+  const fc = params.fc || 30.0;
+  const fy = params.fy || 500.0;
+  const nBars = Math.round(params.rebarCount || 4);
+  const dBar = params.barDiameter || 20.0;
+  const Mu = params.appliedMoment || 180.0;
+
+  const d = h - cover - dBar / 2.0;
+  const Ast = nBars * (Math.PI * dBar * dBar / 4.0);
+  const rho = Ast / (b * d);
+
+  const a = (Ast * fy) / (0.85 * fc * b);
+  const beta1 = Math.max(0.65, Math.min(0.85, 0.85 - 0.05 * ((fc - 28.0) / 7.0)));
+  const c = a / beta1;
+
+  const eps_c = 0.003;
+  const eps_t = eps_c * (d - c) / Math.max(1, c);
+  const isTensionControlled = eps_t >= 0.005;
+  const phi = isTensionControlled ? 0.90 : Math.max(0.65, 0.65 + (eps_t - 0.002) * (0.25 / 0.003));
+
+  const Mn = (Ast * fy * (d - a / 2.0)) * 1e-6;
+  const phiMn = phi * Mn;
+  const utilization = (Mu / Math.max(1, phiMn)) * 100.0;
+  const isSafe = utilization <= 100.0;
+
+  const metrics = [
+    { label: 'Design Capacity φMn', value: phiMn.toFixed(1), unit: 'kNm', description: `Nominal Mn = ${Mn.toFixed(1)} kNm, Strength reduction φ = ${phi.toFixed(2)}` },
+    { label: 'Moment Demand Mu', value: Mu.toFixed(1), unit: 'kNm', description: `Section Utilization = ${utilization.toFixed(1)}%`, status: isSafe ? 'normal' : 'alert' },
+    { label: 'Neutral Axis Depth c', value: `${c.toFixed(1)} mm`, unit: '', description: `Whitney block a = ${a.toFixed(1)} mm (d = ${d.toFixed(0)} mm)` },
+    { label: 'Steel Strain ε_t', value: eps_t.toFixed(4), unit: '', description: isTensionControlled ? 'Tension-Controlled Ductile Failure' : 'Transition / Compression Failure', status: isTensionControlled ? 'normal' : 'warning' },
+  ];
+
+  return {
+    state: { b, h, d, Ast, a, c, beta1, eps_t, phi, Mn, phiMn, Mu, utilization, isSafe, isTensionControlled },
+    metrics,
+  };
+}
+
+function solveColumnBuckling(params) {
+  const L = params.length ?? 6.0;
+  const P = params.axialLoad ?? 3500.0;
+  const K = params.kFactor ?? 1.0;
+  const E_GPa = params.elasticModulus ?? 200.0;
+  const Iy_1e6 = params.momentOfInertia ?? 151.0;
+  const delta0 = params.imperfection ?? 12.0;
+
+  const KL = K * L;
+  const Pcr_kN = (Math.PI * Math.PI * (E_GPa * 1e9) * (Iy_1e6 * 1e-6)) / (KL * KL) / 1000.0;
+  const loadRatio = P / Math.max(1, Pcr_kN);
+  const pDeltaAmp = loadRatio < 0.98 ? 1.0 / (1.0 - loadRatio) : 50.0;
+  const ry_cm = Math.sqrt(Iy_1e6 / 1.71);
+  const slenderness = (KL * 100.0) / Math.max(0.1, ry_cm);
+  const isSafe = P < Pcr_kN;
+
+  const metrics = [
+    { label: 'Euler Critical P_cr', value: Pcr_kN.toFixed(0), unit: 'kN', description: `Effective length KL = ${KL.toFixed(2)}m (K=${K.toFixed(2)})` },
+    { label: 'Slenderness Ratio λ', value: slenderness.toFixed(1), unit: '', description: slenderness > 113 ? 'Elastic Euler Buckling Governs' : 'Inelastic Johnson Yield Buckling' },
+    { label: 'P-Δ Amplification', value: `${pDeltaAmp.toFixed(2)}×`, unit: '', description: `Total lateral sway = ${(delta0 * pDeltaAmp).toFixed(1)} mm`, status: isSafe ? 'normal' : 'alert' },
+    { label: 'Axial Load Ratio', value: `${(loadRatio * 100).toFixed(1)}%`, unit: '', description: isSafe ? 'Column Structurally Stable (P < Pcr)' : 'CRITICAL BUCKLING INSTABILITY (P ≥ Pcr)', status: isSafe ? 'normal' : 'alert' },
+  ];
+
+  return { state: { Pcr_kN, loadRatio, pDeltaAmp, slenderness, isSafe }, metrics };
+}
+
+function solveLiquidExtraction(params) {
+  const F = params.feedRate ?? 1000.0;
+  const xF = (params.soluteFeedConc ?? 30.0) / 100.0;
+  const S = params.solventRate ?? 1200.0;
+  const m = params.partitionCoeff ?? 1.15;
+  const rec = (params.targetRecovery ?? 95.0) / 100.0;
+
+  const Ef = (m * S) / Math.max(1, F);
+  const xR = xF * (1.0 - rec);
+  let N = 4.8;
+  if (Ef > 1.01) {
+    const num = ((1.0 - 1.0 / Ef) * (xF / Math.max(0.001, xR))) + (1.0 / Ef);
+    N = Math.max(1.0, Math.log(num) / Math.log(Ef));
+  }
+  const E1 = (F * xF * rec) + S;
+
+  const metrics = [
+    { label: 'Theoretical Stages N', value: N.toFixed(1), unit: 'stages', description: `${Math.ceil(N)} actual equilibrium stages required` },
+    { label: 'Solute Recovery', value: `${(rec * 100).toFixed(1)}%`, unit: '', description: `Raffinate effluent x_R = ${(xR * 100).toFixed(2)} wt%` },
+    { label: 'Extraction Factor Ef', value: Ef.toFixed(2), unit: '', description: Ef > 1.3 ? 'Optimal Capacity (Ef > 1.3)' : 'Suboptimal Stripping Capacity', status: Ef > 1.0 ? 'normal' : 'warning' },
+    { label: 'Extract Flow E1', value: E1.toFixed(0), unit: 'kg/h', description: 'Solute enriched extract product phase' },
+  ];
+
+  return { state: { Ef, xR, N, E1 }, metrics };
+}
+
+function solveQuantumTunneling(params) {
+  const w = params.wellWidth ?? 4.8;
+  const Va = params.biasVoltage ?? 0.14;
+  const T = params.tempK ?? 300.0;
+
+  const m_star = 0.067 * 9.109e-31;
+  const hbar = 1.0545718e-34;
+  const q = 1.6021766e-19;
+  const w_m = w * 1e-9;
+  const E1_J = (Math.PI * Math.PI * hbar * hbar) / (2.0 * m_star * w_m * w_m);
+  const E1_meV = (E1_J / q) * 1000.0;
+  const Vpeak = (2.0 * E1_J) / q;
+  const isResonant = Math.abs(Va - Vpeak) < 0.035;
+  const pvcr = Math.max(2.0, (6.8 * (300.0 / Math.max(50.0, T))));
+
+  const metrics = [
+    { label: 'Peak-to-Valley PVCR', value: `${pvcr.toFixed(2)}:1`, unit: '', description: T <= 100 ? 'Cryogenic High PVCR Sharp NDR' : 'Room Temperature Phonon Damping' },
+    { label: 'Peak Voltage V_peak', value: Vpeak.toFixed(3), unit: 'V', description: 'Resonant alignment at Va = 2E1/e' },
+    { label: 'Bound State Energy E1', value: E1_meV.toFixed(1), unit: 'meV', description: `Quantized ground state in ${w.toFixed(1)}nm GaAs well` },
+    { label: 'Tunneling State', value: isResonant ? 'RESONANT' : 'OFF-PEAK', unit: '', description: isResonant ? 'Peak Transmission T(E) ≈ 1.0 (NDR Onset)' : 'Evanescent Attenuation Active', status: isResonant ? 'normal' : 'warning' },
+  ];
+
+  return { state: { E1_meV, Vpeak, isResonant, pvcr }, metrics };
+}
+
 function computeSimulation(type, params, t, dt) {
   switch (type) {
+    case 'transformer_test':
+      return solveTransformerTest(params);
+    case 'dc_motor':
+      return solveDcMotor(params, t);
+    case 'induction_motor':
+      return solveInductionMotor(params);
+    case 'solar_pv':
+      return solveSolarPv(params, t);
+    case 'centrifugal_pump':
+      return solveCentrifugalPump(params);
+    case 'refrigeration_cycle':
+      return solveRefrigerationCycle(params);
+    case 'root_locus':
+      return solveRootLocus(params);
+    case 'batch_pfr':
+      return solveBatchPfr(params);
+    case 'rc_beam':
+      return solveRcBeam(params);
+    case 'op_amp':
+      return solveOpAmp(params, t);
+    case 'rc_transient':
+      return solveRcTransient(params, t);
+    case 'otto_cycle':
+      return solveOttoCycle(params);
+    case 'projectile':
+      return solveProjectile(params, t);
+    case 'photoelectric':
+      return solvePhotoelectric(params);
+    case 'bode_plot':
+      return solveBodePlot(params);
     case 'rlc':
       return solveRlc(params, t, dt);
     case 'harmonic':
@@ -920,6 +1861,12 @@ function computeSimulation(type, params, t, dt) {
       return solveMosfetChannel(params);
     case 'fourier':
       return solveFourier(params, t);
+    case 'column_buckling':
+      return solveColumnBuckling(params);
+    case 'liquid_extraction':
+      return solveLiquidExtraction(params);
+    case 'quantum_tunneling':
+      return solveQuantumTunneling(params);
     default:
       return {
         state: { t, genericVal: Math.sin(t * 2.0) },
@@ -928,9 +1875,6 @@ function computeSimulation(type, params, t, dt) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 4. WEB WORKER MESSAGE PROTOCOL
-// ---------------------------------------------------------------------------
 self.onmessage = function (event) {
   const msg = event.data;
   if (!msg) return;
