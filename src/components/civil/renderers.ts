@@ -1633,3 +1633,212 @@ export function renderColumnBuckling(
   ctx.fillStyle = isBuckled ? '#f43f5e' : '#10b981';
   ctx.fillText(isBuckled ? 'CRITICAL BUCKLING FAILURE (P ≥ Pcr)' : 'STABLE COMPRESSIVE EQUILIBRIUM (PASS)', w - 380, 31);
 }
+
+// ---------------------------------------------------------------------------
+// 7. OPEN-CHANNEL HYDRAULICS & HYDRAULIC JUMP RENDERER (USBR / Manning)
+// ---------------------------------------------------------------------------
+export function renderOpenChannel(
+  rc: RenderContext,
+  p: {
+    dischargeQ: number;
+    channelWidthB: number;
+    flowDepthY1: number;
+    bedSlopeS0: number;
+    manningN: number;
+  }
+) {
+  const { ctx, w, h, t } = rc;
+  const g = 9.80665;
+  const Q = Math.max(0.1, p.dischargeQ);
+  const b = Math.max(0.2, p.channelWidthB);
+  const y1 = Math.max(0.05, p.flowDepthY1);
+  const S0 = Math.max(0.0001, p.bedSlopeS0);
+  const n = Math.max(0.005, p.manningN);
+
+  const q = Q / b;
+  const V1 = q / y1;
+  const Fr1 = V1 / Math.sqrt(g * y1);
+  const yCrit = Math.pow((q * q) / g, 1 / 3);
+  const E1 = y1 + (V1 * V1) / (2 * g);
+  const isJump = Fr1 > 1.02;
+  const y2 = isJump ? (y1 / 2) * (Math.sqrt(1 + 8 * Fr1 * Fr1) - 1) : y1;
+  const E2 = y2 + Math.pow(q / y2, 2) / (2 * g);
+  const deltaE = Math.max(0, E1 - E2);
+
+  // Left Panel: Longitudinal Channel Profile & Hydraulic Jump
+  const leftW = w * 0.56;
+  const chLeft = 36;
+  const chRight = leftW - 20;
+  const chW = chRight - chLeft;
+  const bedBaseY = h - 42;
+  const maxDepthVis = Math.max(yCrit * 1.8, y2 * 1.25, y1 * 1.4, 1.5);
+  const yScale = (h - 125) / maxDepthVis;
+
+  // Channel Bed
+  const slopeDrop = Math.min(28, S0 * 1400);
+  const bedY1 = bedBaseY - slopeDrop;
+  const bedY2 = bedBaseY;
+  const bedAt = (frac: number) => bedY1 + (bedY2 - bedY1) * frac;
+
+  // Water Surface Profile
+  const jumpStart = 0.36;
+  const jumpEnd = isJump ? 0.54 : 0.36;
+  ctx.beginPath();
+  ctx.moveTo(chLeft, bedAt(0));
+  ctx.lineTo(chLeft, bedAt(0) - y1 * yScale);
+  ctx.lineTo(chLeft + chW * jumpStart, bedAt(jumpStart) - y1 * yScale);
+  if (isJump) {
+    const midFrac = 0.5 * (jumpStart + jumpEnd);
+    const wave = Math.sin(t * 7) * 3;
+    ctx.bezierCurveTo(
+      chLeft + chW * (jumpStart + 0.06), bedAt(midFrac) - y1 * yScale + wave,
+      chLeft + chW * (jumpEnd - 0.06), bedAt(midFrac) - y2 * yScale - wave,
+      chLeft + chW * jumpEnd, bedAt(jumpEnd) - y2 * yScale
+    );
+  }
+  ctx.lineTo(chRight, bedAt(1) - y2 * yScale);
+  ctx.lineTo(chRight, bedAt(1));
+  ctx.closePath();
+
+  const waterGrad = ctx.createLinearGradient(0, bedBaseY - y2 * yScale, 0, bedBaseY);
+  waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+  waterGrad.addColorStop(1, 'rgba(14, 116, 144, 0.72)');
+  ctx.fillStyle = waterGrad;
+  ctx.fill();
+
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(chLeft, bedAt(0) - y1 * yScale);
+  ctx.lineTo(chLeft + chW * jumpStart, bedAt(jumpStart) - y1 * yScale);
+  if (isJump) {
+    const midFrac = 0.5 * (jumpStart + jumpEnd);
+    ctx.bezierCurveTo(
+      chLeft + chW * (jumpStart + 0.06), bedAt(midFrac) - y1 * yScale,
+      chLeft + chW * (jumpEnd - 0.06), bedAt(midFrac) - y2 * yScale,
+      chLeft + chW * jumpEnd, bedAt(jumpEnd) - y2 * yScale
+    );
+  }
+  ctx.lineTo(chRight, bedAt(1) - y2 * yScale);
+  ctx.stroke();
+
+  // Animated Flow Particles
+  ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+  for (let i = 0; i < 14; i++) {
+    const frac = ((i / 14) + t * Math.min(0.45, 0.08 * V1)) % 1;
+    const px = chLeft + chW * frac;
+    const localDepth = frac < jumpStart ? y1 : frac > jumpEnd ? y2 : y1 + ((frac - jumpStart) / Math.max(0.01, jumpEnd - jumpStart)) * (y2 - y1);
+    const py = bedAt(frac) - localDepth * yScale * (0.25 + ((i * 37) % 60) / 100);
+    ctx.beginPath();
+    ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Critical Depth Dashed Reference Line
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(chLeft, bedAt(0) - yCrit * yScale);
+  ctx.lineTo(chRight, bedAt(1) - yCrit * yScale);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillText(`y_c = ${yCrit.toFixed(2)}m`, chLeft + 8, bedAt(0) - yCrit * yScale - 5);
+
+  // Concrete Channel Bed Hatch
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(chLeft, bedY1);
+  ctx.lineTo(chRight, bedY2);
+  ctx.stroke();
+
+  // Depth Callouts
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText(`y₁=${y1.toFixed(2)}m (Fr₁=${Fr1.toFixed(2)})`, chLeft + 10, bedAt(0.15) - y1 * yScale - 8);
+  if (isJump) {
+    ctx.fillStyle = '#34d399';
+    ctx.fillText(`y₂=${y2.toFixed(2)}m`, chLeft + chW * 0.65, bedAt(0.7) - y2 * yScale - 8);
+  }
+
+  // Right Panel: Specific Energy Curve E(y) = y + q^2 / (2gy^2)
+  const plotLeft = leftW + 30;
+  const plotRight = w - 24;
+  const plotW = plotRight - plotLeft;
+  const plotTop = 58;
+  const plotBot = h - 42;
+  const plotH = plotBot - plotTop;
+  const eMax = Math.max(E1 * 1.25, yCrit * 3.0, 2.5);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, plotTop);
+  ctx.lineTo(plotLeft, plotBot);
+  ctx.lineTo(plotRight, plotBot);
+  ctx.stroke();
+
+  const mapE = (E: number) => plotLeft + Math.min(1, E / eMax) * plotW;
+  const mapY = (y: number) => plotBot - Math.min(1, y / maxDepthVis) * plotH;
+
+  // 45-deg E = y asymptote
+  const lim = Math.min(eMax, maxDepthVis);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(mapE(0), mapY(0));
+  ctx.lineTo(mapE(lim), mapY(lim));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // E(y) Curve
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  let started = false;
+  for (let i = 1; i <= 100; i++) {
+    const yy = (i / 100) * maxDepthVis;
+    const ee = yy + (q * q) / (2 * g * yy * yy);
+    if (ee <= eMax) {
+      const px = mapE(ee);
+      const py = mapY(yy);
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+  }
+  ctx.stroke();
+
+  // Critical Point & State Points
+  const eCrit = 1.5 * yCrit;
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.arc(mapE(eCrit), mapY(yCrit), 4.5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#f43f5e';
+  ctx.beginPath(); ctx.arc(mapE(E1), mapY(y1), 5, 0, Math.PI * 2); ctx.fill();
+  if (isJump) {
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath(); ctx.arc(mapE(E2), mapY(y2), 5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillText('Specific Energy E (m) →', plotLeft + plotW * 0.32, plotBot + 18);
+  ctx.fillText('E(y) Curve', plotLeft + 10, plotTop + 14);
+
+  // Top HUD Bar
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+  ctx.fillRect(20, 10, w - 40, 32);
+  ctx.strokeStyle = isJump ? '#06b6d4' : '#10b981';
+  ctx.strokeRect(20, 10, w - 40, 32);
+  ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(`Fr₁: ${Fr1.toFixed(2)} (${Fr1 > 1.02 ? 'SUPERCRITICAL' : Fr1 < 0.98 ? 'SUBCRITICAL' : 'CRITICAL'})`, 32, 30);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`y_c: ${yCrit.toFixed(2)} m`, 270, 30);
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`y₂: ${y2.toFixed(2)} m`, 375, 30);
+  ctx.fillStyle = '#f43f5e';
+  ctx.fillText(`ΔE Loss: ${deltaE.toFixed(3)} m`, w - 165, 30);
+}

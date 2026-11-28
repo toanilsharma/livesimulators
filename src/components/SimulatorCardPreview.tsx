@@ -5476,6 +5476,98 @@ export const SimulatorCardPreview: React.FC<SimulatorCardPreviewProps> = ({
         ctx.fillStyle = '#10b981'; ctx.fillText('PVCR: 6.76', gLeft, 10);
         ctx.fillStyle = '#ef4444'; ctx.fillText('Vpk: 0.14V', gRight - 46, 10);
         ctx.fillStyle = '#38bdf8'; ctx.fillText('T(E)≈1.0 | NDR ACTIVE', gLeft, h - 3);
+      } else if (type === 'power_factor') {
+        // 3-Phase Power Factor Correction: Phasor Power Triangle (P, Q1 -> Q2, S1 -> S2)
+        const ox = 20, oy = h - 18, px = w * 0.48, q1y = 18, q2y = oy - 24;
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(px, oy); ctx.stroke();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.8; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(px, q1y); ctx.lineTo(px, oy); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(px, q2y); ctx.stroke();
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#22d3ee'; ctx.fillText('Qc: 168 kVAR', w * 0.56, 22);
+        ctx.fillStyle = '#10b981'; ctx.fillText('PF: 0.72 -> 0.96', w * 0.56, 36);
+        ctx.fillStyle = '#fbbf24'; ctx.fillText('-25% I_line', w * 0.56, 50);
+      } else if (type === 'pipe_flow') {
+        // Pipe Flow & Moody Diagram: Animated fluid stream + velocity profile
+        const py1 = 18, py2 = h - 22, pMid = (py1 + py2) / 2;
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.08)'; ctx.fillRect(14, py1, w * 0.52, py2 - py1);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(14, py1); ctx.lineTo(14 + w * 0.52, py1); ctx.moveTo(14, py2); ctx.lineTo(14 + w * 0.52, py2); ctx.stroke();
+        for (let r = -2; r <= 2; r++) {
+          const y = pMid + r * 7;
+          const px = 14 + ((t * 50 * (1 - Math.abs(r) * 0.15) + (r + 2) * 28) % (w * 0.52));
+          ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.arc(px, y, 2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#38bdf8'; ctx.fillText('Re: 159k', w * 0.72, 22);
+        ctx.fillStyle = '#f59e0b'; ctx.fillText('f = 0.0193', w * 0.72, 36);
+        ctx.fillStyle = '#10b981'; ctx.fillText('TURBULENT', w * 0.72, 50);
+      } else if (type === 'relay_tcc') {
+        // IDMT Time-Current Characteristic Curves (R1 vs R2 + Fault Cursor)
+        ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(22, 18); ctx.quadraticCurveTo(50, h * 0.65, w * 0.65, h - 18); ctx.stroke();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(48, 14); ctx.quadraticCurveTo(85, h * 0.45, w * 0.85, h - 28); ctx.stroke();
+        ctx.strokeStyle = '#f43f5e'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(w * 0.45, 12); ctx.lineTo(w * 0.45, h - 14); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#10b981'; ctx.fillText('Δt = 1.12s', w * 0.62, 22);
+        ctx.fillStyle = '#22d3ee'; ctx.fillText('IEC 60255', w * 0.62, 36);
+      } else if (type === 'brayton_cycle') {
+        // Brayton T-s Cycle Preview
+        ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(30, h - 22); ctx.lineTo(44, h * 0.48); ctx.stroke();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.beginPath(); ctx.moveTo(44, h * 0.48); ctx.lineTo(130, 18); ctx.stroke();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.beginPath(); ctx.moveTo(130, 18); ctx.lineTo(140, h * 0.56); ctx.stroke();
+        ctx.strokeStyle = '#10b981'; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(140, h * 0.56); ctx.lineTo(30, h - 22); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#fbbf24'; ctx.fillText('η_th: 35.6%', w * 0.58, 24);
+        ctx.fillStyle = '#22d3ee'; ctx.fillText('r_p: 12:1', w * 0.58, 38);
+      } else if (type === 'battery_bms') {
+        // Li-Ion Battery OCV vs Loaded V_t Preview
+        ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 1.8; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(20, h - 18); ctx.quadraticCurveTo(w * 0.3, 24, w * 0.58, 16); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(20, h - 14); ctx.quadraticCurveTo(w * 0.3, 30, w * 0.58, 24); ctx.stroke();
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#10b981'; ctx.fillText('V_t: 44.8V', w * 0.63, 22);
+        ctx.fillStyle = '#22d3ee'; ctx.fillText('T: 39.3°C', w * 0.63, 36);
+      } else if (type === 'cmos_inverter') {
+        // CMOS VTC & Crowbar Current Preview
+        ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(20, 16); ctx.lineTo(w * 0.25, 16); ctx.lineTo(w * 0.36, h - 16); ctx.lineTo(w * 0.58, h - 16); ctx.stroke();
+        ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(20, h - 16); ctx.quadraticCurveTo(w * 0.30, 18, w * 0.44, h - 16); ctx.stroke();
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#d8b4fe'; ctx.fillText('V_M: 1.65V', w * 0.62, 22);
+        ctx.fillStyle = '#fbbf24'; ctx.fillText('54.5 µW', w * 0.62, 36);
+      } else if (type === 'open_channel') {
+        // Hydraulic Jump Profile Preview
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(14, h - 14); ctx.lineTo(14, h * 0.64); ctx.lineTo(w * 0.34, h * 0.64);
+        ctx.bezierCurveTo(w * 0.38, h * 0.64, w * 0.42, h * 0.32, w * 0.48, h * 0.32);
+        ctx.lineTo(w * 0.62, h * 0.32); ctx.lineTo(w * 0.62, h - 14); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#38bdf8'; ctx.fillText('Fr₁: 2.12', w * 0.66, 22);
+        ctx.fillStyle = '#10b981'; ctx.fillText('y₂: 1.14m', w * 0.66, 36);
+      } else if (type === 'wheatstone_bridge') {
+        // Wheatstone Diamond + Transfer Preview
+        const cx = w * 0.25, cy = h * 0.5, r = 18;
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.stroke();
+        ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(w * 0.46, h - 16); ctx.lineTo(w * 0.64, 18); ctx.stroke();
+        ctx.font = 'bold 7px monospace';
+        ctx.fillStyle = '#38bdf8'; ctx.fillText('2.62 mV', w * 0.68, 22);
+        ctx.fillStyle = '#10b981'; ctx.fillText('0.52 V', w * 0.68, 36);
       } else {
         // Fallback for custom or newly added physics engine types
         ctx.strokeStyle = accentColor;

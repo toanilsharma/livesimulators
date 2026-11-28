@@ -52,12 +52,12 @@ import { SIMULATOR_EXPERIMENTS, getDynamicPhysicsExplanation, GuidedExperiment, 
 import { getWorkedCalculation } from '../utils/workedCalculations';
 import { WorkedCalculationDrawer } from './WorkedCalculationDrawer';
 import { getSimulatorFaultPreset, renderSoaOverlay, isSimulatorInFaultZone } from '../utils/faultInjection';
-import { renderFourBar, renderHarmonicOscillator, renderSpurGear, renderRankineCycle, renderOttoCycle, renderProjectile, renderCentrifugalPump, renderRefrigerationCycle } from './mechanical/renderers';
-import { renderRlcCircuit, renderThreePhase, renderBuckBoost, renderSallenKey, renderTransmissionLine, renderOpAmp, renderRcTransient, renderTransformerTest, renderDcMotor, renderInductionMotor, renderSolarPv } from './electrical/renderers';
-import { renderBeamBending, renderTrussAnalysis, renderSeismicIsolation, renderMohrCircle, renderRcBeam, renderColumnBuckling } from './civil/renderers';
-import { renderCurrentLoop, renderControlValve, renderOrificeFlow, renderPidLoop, renderRtd, renderBodePlot, renderRootLocus } from './instrumentation/renderers';
+import { renderFourBar, renderHarmonicOscillator, renderSpurGear, renderRankineCycle, renderOttoCycle, renderProjectile, renderCentrifugalPump, renderRefrigerationCycle, renderPipeFlow, renderBraytonCycle } from './mechanical/renderers';
+import { renderRlcCircuit, renderThreePhase, renderBuckBoost, renderSallenKey, renderTransmissionLine, renderOpAmp, renderRcTransient, renderTransformerTest, renderDcMotor, renderInductionMotor, renderSolarPv, renderPowerFactor, renderRelayTcc, renderBatteryBms } from './electrical/renderers';
+import { renderBeamBending, renderTrussAnalysis, renderSeismicIsolation, renderMohrCircle, renderRcBeam, renderColumnBuckling, renderOpenChannel } from './civil/renderers';
+import { renderCurrentLoop, renderControlValve, renderOrificeFlow, renderPidLoop, renderRtd, renderBodePlot, renderRootLocus, renderWheatstoneBridge } from './instrumentation/renderers';
 import { renderDistillationColumn, renderHeatExchanger, renderGasAbsorption, renderBatchPfr, renderLiquidExtraction } from './process/renderers';
-import { renderSicSwitching, renderIgbtThermal, renderMosfetChannel, renderPhotoelectric, renderQuantumTunneling } from './semiconductor/renderers';
+import { renderSicSwitching, renderIgbtThermal, renderMosfetChannel, renderPhotoelectric, renderQuantumTunneling, renderCmosInverter } from './semiconductor/renderers';
 import { trackSimulatorOpen, trackSimulatorRun, trackParameterChange, trackShare, trackEmbedCopy, trackWorksheetDownload } from '../utils/analytics';
 import { WhyItHappenedCard } from './WhyItHappenedCard';
 import { EngineeringTheoryFormulas } from './EngineeringTheoryFormulas';
@@ -1662,6 +1662,159 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Peak Voltage V_peak', value: Vpeak.toFixed(3), unit: 'V', description: `Resonant alignment at Va = 2E1/e` });
     metrics.push({ label: 'Bound State Energy E1', value: E1_meV.toFixed(1), unit: 'meV', description: `Quantized ground state in ${w.toFixed(1)}nm GaAs well` });
     metrics.push({ label: 'Tunneling State', value: isResonant ? 'RESONANT' : 'OFF-PEAK', unit: '', description: isResonant ? 'Peak Transmission T(E) ≈ 1.0 (NDR Onset)' : 'Evanescent Attenuation Active', status: isResonant ? 'normal' : 'warning' });
+  } else if (simulator.type === 'power_factor') {
+    const P = params['activePowerKw'] ?? 250.0;
+    const pf1 = Math.min(0.999, Math.max(0.3, params['initialPf'] ?? 0.72));
+    const pf2 = Math.min(1.0, Math.max(pf1, params['targetPf'] ?? 0.96));
+    const VL = params['lineVoltage'] ?? 400.0;
+    const f = params['frequency'] ?? 50.0;
+    const Q1 = P * Math.tan(Math.acos(pf1));
+    const Q2 = P * Math.tan(Math.acos(pf2));
+    const Qc = Math.max(0, Q1 - Q2);
+    const S1 = P / pf1;
+    const S2 = P / pf2;
+    const I1 = (S1 * 1000) / (Math.sqrt(3) * VL);
+    const I2 = (S2 * 1000) / (Math.sqrt(3) * VL);
+    const iSavePct = I1 > 0 ? ((I1 - I2) / I1) * 100 : 0;
+    const cDeltaUf = ((Qc * 1000) / (3 * 2 * Math.PI * f * VL * VL)) * 1e6;
+
+    metrics.push({ label: 'Required Cap Bank Q_C', value: Qc.toFixed(1), unit: 'kVAR', description: `Reduces Q from ${Q1.toFixed(1)} to ${Q2.toFixed(1)} kVAR` });
+    metrics.push({ label: 'Compensated Apparent S₂', value: S2.toFixed(1), unit: 'kVA', description: `Reduced from ${S1.toFixed(1)} kVA` });
+    metrics.push({ label: 'Line Current Reduction', value: iSavePct.toFixed(1), unit: '%', description: `${I1.toFixed(1)} A -> ${I2.toFixed(1)} A at ${VL} V`, status: pf2 < 0.90 ? 'warning' : 'normal' });
+    metrics.push({ label: 'Delta Capacitance C_Δ', value: cDeltaUf.toFixed(1), unit: 'µF', description: `Per-phase Δ bank rating at ${f} Hz` });
+  } else if (simulator.type === 'pipe_flow') {
+    const Q_m3h = params['flowRateM3h'] ?? 45.0;
+    const D_mm = params['pipeDiaMm'] ?? 100.0;
+    const L_m = params['pipeLengthM'] ?? 100.0;
+    const eps_mm = params['roughnessMm'] ?? 0.045;
+    const mu_cp = params['viscosityCp'] ?? 1.0;
+    const rho = 998.2, g = 9.80665, D = D_mm / 1000.0, eps = eps_mm / 1000.0, mu = mu_cp * 1e-3;
+    const vel = (Q_m3h / 3600.0) / Math.max(1e-9, (Math.PI * D * D) / 4.0);
+    const Re = (rho * vel * D) / Math.max(1e-9, mu);
+    const relRough = eps / D;
+    let f = 0.02, regime = 'Turbulent';
+    if (Re < 2300) {
+      f = 64.0 / Math.max(1.0, Re);
+      regime = 'Laminar';
+    } else {
+      if (Re < 4000) regime = 'Transitional';
+      let x = Math.max(1.0, -1.8 * Math.log10(Math.pow(relRough / 3.7, 1.11) + 6.9 / Re));
+      for (let i = 0; i < 4; i++) {
+        const arg = relRough / 3.7 + (2.51 * x) / Re;
+        x = x - (x + 2.0 * Math.log10(arg)) / (1.0 + (2.0 * 2.51) / (Re * Math.LN10 * arg));
+      }
+      f = 1.0 / (x * x);
+    }
+    const hf = f * (L_m / D) * ((vel * vel) / (2.0 * g));
+    const deltaP_kPa = (rho * g * hf) / 1000.0;
+
+    metrics.push({ label: 'Reynolds Number Re', value: Re >= 10000 ? `${(Re / 1000).toFixed(1)}k` : Re.toFixed(0), unit: regime, description: `Mean velocity v = ${vel.toFixed(2)} m/s`, status: regime === 'Transitional' ? 'warning' : 'normal' });
+    metrics.push({ label: 'Darcy Friction Factor f', value: f.toFixed(4), unit: '', description: `Relative roughness ε/D = ${relRough.toExponential(2)}` });
+    metrics.push({ label: 'Pressure Drop ΔP', value: deltaP_kPa.toFixed(2), unit: 'kPa', description: `${(deltaP_kPa / 100).toFixed(3)} bar over ${L_m} m` });
+    metrics.push({ label: 'Head Loss h_f', value: hf.toFixed(2), unit: 'm', description: 'Darcy-Weisbach frictional head loss' });
+  } else if (simulator.type === 'relay_tcc') {
+    const If = params['faultCurrentA'] ?? 2400;
+    const Ip1 = params['pickupDownA'] ?? 200;
+    const tms1 = params['tmsDown'] ?? 0.15;
+    const Ip2 = params['pickupUpA'] ?? 400;
+    const tms2 = params['tmsUp'] ?? 0.40;
+    const tripTime = (I: number, Ip: number, tms: number) => (I <= Ip * 1.03 ? 999.0 : tms * (0.14 / (Math.pow(I / Ip, 0.02) - 1)));
+    const t1 = tripTime(If, Ip1, tms1);
+    const t2 = tripTime(If, Ip2, tms2);
+    const margin = t2 - t1;
+    const isCoordinated = t1 < 500 && margin >= 0.30;
+
+    metrics.push({ label: 'Downstream Trip t₁', value: t1 >= 500 ? 'NO TRIP' : t1.toFixed(3), unit: t1 >= 500 ? '' : 's', description: `Feeder R1 (Ip=${Ip1}A, TMS=${tms1})` });
+    metrics.push({ label: 'Upstream Trip t₂', value: t2 >= 500 ? 'NO TRIP' : t2.toFixed(3), unit: t2 >= 500 ? '' : 's', description: `Incomer R2 (Ip=${Ip2}A, TMS=${tms2})` });
+    metrics.push({ label: 'Grading Margin Δt', value: (t1 >= 500 || t2 >= 500) ? 'N/A' : margin.toFixed(3), unit: (t1 >= 500 || t2 >= 500) ? '' : 's', description: 'IEC 60255 requires Δt ≥ 0.30 s', status: isCoordinated ? 'normal' : 'alert' });
+    metrics.push({ label: 'Coordination Status', value: isCoordinated ? 'SELECTIVE PASS' : 'MISCOORDINATION', unit: '', description: isCoordinated ? 'Downstream clears before upstream trips' : 'Breaker race / blackout risk', status: isCoordinated ? 'normal' : 'alert' });
+  } else if (simulator.type === 'brayton_cycle') {
+    const rp = params['pressureRatio'] ?? 12;
+    const T1_C = params['compInletTempC'] ?? 15;
+    const T3_C = params['turbineInletTempC'] ?? 1150;
+    const etaC = (params['compEff'] ?? 85) / 100;
+    const etaT = (params['turbEff'] ?? 88) / 100;
+    const exp = 0.4 / 1.4, cp = 1.005;
+    const T1 = T1_C + 273.15, T3 = T3_C + 273.15;
+    const T2 = T1 + (T1 * Math.pow(rp, exp) - T1) / etaC;
+    const T4 = T3 - etaT * (T3 - T3 * Math.pow(rp, -exp));
+    const wc = cp * (T2 - T1), wt = cp * (T3 - T4), wNet = wt - wc;
+    const etaTh = (wNet / Math.max(1, cp * (T3 - T2))) * 100;
+    const bwr = (wc / Math.max(1, wt)) * 100;
+
+    metrics.push({ label: 'Thermal Efficiency η_th', value: etaTh.toFixed(1), unit: '%', description: `Ideal limit: ${((1 - Math.pow(rp, -exp)) * 100).toFixed(1)}%` });
+    metrics.push({ label: 'Net Specific Work w_net', value: wNet.toFixed(1), unit: 'kJ/kg', description: `Turbine ${wt.toFixed(0)} - Comp ${wc.toFixed(0)} kJ/kg` });
+    metrics.push({ label: 'Back Work Ratio (BWR)', value: bwr.toFixed(1), unit: '%', description: 'Compressor share of turbine power', status: bwr > 65 ? 'warning' : 'normal' });
+    metrics.push({ label: 'Exhaust Temp T₄', value: (T4 - 273.15).toFixed(0), unit: '°C', description: `Compressor exit T₂ = ${(T2 - 273.15).toFixed(0)} °C` });
+  } else if (simulator.type === 'battery_bms') {
+    const soc = Math.min(100, Math.max(5, params['socPct'] ?? 75)) / 100;
+    const cRate = params['cRate'] ?? 1.5;
+    const Ns = Math.round(params['seriesCells'] ?? 12);
+    const rIntMohm = params['cellRintMohm'] ?? 25;
+    const T_amb = params['ambientTempC'] ?? 25;
+    const iPack = 5.0 * cRate;
+    const vOcvPack = Ns * (3.05 + 1.12 * soc - 0.35 * soc * soc + 0.32 * soc * soc * soc + 0.08 * Math.log(soc + 0.05));
+    const rPack = Ns * (rIntMohm * 1e-3);
+    const vTerm = Math.max(0, vOcvPack - iPack * rPack);
+    const pLoss = iPack * iPack * rPack;
+    const tCell = T_amb + pLoss * (0.85 * (12 / Math.max(1, Ns)));
+
+    metrics.push({ label: 'Terminal Voltage V_t', value: vTerm.toFixed(2), unit: 'V', description: `OCV = ${vOcvPack.toFixed(2)} V (Sag = ${(vOcvPack - vTerm).toFixed(2)} V)` });
+    metrics.push({ label: 'Pack Current I_pack', value: iPack.toFixed(1), unit: 'A', description: `${cRate.toFixed(1)}C discharge (${((vTerm * iPack) / 1000).toFixed(2)} kW)` });
+    metrics.push({ label: 'Cell Temp T_cell', value: tCell.toFixed(1), unit: '°C', description: 'UL 2580 trip limit: 60.0°C', status: tCell >= 60 ? 'alert' : tCell >= 45 ? 'warning' : 'normal' });
+    metrics.push({ label: 'Joule Heat Loss P_loss', value: pLoss.toFixed(1), unit: 'W', description: `I²R dissipation across ${Ns}S (${(rPack * 1000).toFixed(0)} mΩ)` });
+  } else if (simulator.type === 'cmos_inverter') {
+    const Vdd = params['vdd'] ?? 3.3;
+    const Vin = Math.min(Vdd, Math.max(0, params['vin'] ?? 1.65));
+    const betaRatio = params['betaRatio'] ?? 1.0;
+    const Vth = Math.min(Vdd * 0.42, params['vthAbs'] ?? 0.70);
+    const fMhz = params['switchFreqMhz'] ?? 100;
+    const sqrtB = Math.sqrt(Math.max(0.1, betaRatio));
+    const Vm = (Vdd - Vth + Vth * sqrtB) / (1 + sqrtB);
+    const vOut = Vdd / (1 + Math.exp(12.0 * (Vin - Vm)));
+    const nmL = Math.max(0, Vm - 0.12 * Vdd);
+    const nmH = Math.max(0, Vdd - Vm - 0.12 * Vdd);
+    const pDynUw = 50e-15 * Vdd * Vdd * (fMhz * 1e6) * 1e6;
+
+    metrics.push({ label: 'Output Voltage V_out', value: vOut.toFixed(2), unit: 'V', description: `At V_in = ${Vin.toFixed(2)} V (V_DD = ${Vdd.toFixed(1)} V)` });
+    metrics.push({ label: 'Switching Threshold V_M', value: Vm.toFixed(2), unit: 'V', description: `Ideal V_DD/2 = ${(Vdd / 2).toFixed(2)} V` });
+    metrics.push({ label: 'Noise Margin (NM_L / NM_H)', value: `${nmL.toFixed(2)} / ${nmH.toFixed(2)}`, unit: 'V', description: 'JEDEC logic immunity headroom', status: Math.min(nmL, nmH) < 0.25 ? 'warning' : 'normal' });
+    metrics.push({ label: 'Dynamic Power P_dyn', value: pDynUw.toFixed(2), unit: 'µW', description: `C_L=50 fF @ ${fMhz} MHz` });
+  } else if (simulator.type === 'open_channel') {
+    const g = 9.80665;
+    const Q = Math.max(0.1, params['dischargeQ'] ?? 6.0);
+    const b = Math.max(0.2, params['channelWidthB'] ?? 3.0);
+    const y1 = Math.max(0.05, params['flowDepthY1'] ?? 0.45);
+    const q = Q / b;
+    const V1 = q / y1;
+    const Fr1 = V1 / Math.sqrt(g * y1);
+    const yCrit = Math.pow((q * q) / g, 1 / 3);
+    const isJump = Fr1 > 1.02;
+    const y2 = isJump ? (y1 / 2) * (Math.sqrt(1 + 8 * Fr1 * Fr1) - 1) : y1;
+    const deltaE = isJump ? Math.pow(y2 - y1, 3) / (4 * y1 * y2) : 0;
+
+    metrics.push({ label: 'Froude Number Fr₁', value: Fr1.toFixed(2), unit: '', description: isJump ? `Supercritical (V₁=${V1.toFixed(2)} m/s)` : `Subcritical (V₁=${V1.toFixed(2)} m/s)`, status: Fr1 > 4.5 ? 'warning' : 'normal' });
+    metrics.push({ label: 'Critical Depth y_c', value: yCrit.toFixed(3), unit: 'm', description: `Unit discharge q = ${q.toFixed(2)} m²/s` });
+    metrics.push({ label: 'Sequent Depth y₂', value: y2.toFixed(3), unit: 'm', description: isJump ? `Jump height Δy = ${(y2 - y1).toFixed(2)} m` : 'No hydraulic jump (Fr₁ ≤ 1)' });
+    metrics.push({ label: 'Jump Energy Loss ΔE', value: deltaE.toFixed(3), unit: 'm', description: 'Belanger momentum dissipation' });
+  } else if (simulator.type === 'wheatstone_bridge') {
+    const Vexc = Math.max(0.5, params['excitationV'] ?? 5.0);
+    const microstrain = params['microstrain'] ?? 1000;
+    const GF = Math.max(0.5, params['gaugeFactor'] ?? 2.1);
+    const N = Math.min(4, Math.max(1, Math.round(params['bridgeConfig'] ?? 1)));
+    const G = Math.max(1, params['inaGain'] ?? 200);
+    const gfEps = GF * microstrain * 1e-6;
+    const vBridge = N === 1 ? Vexc * (gfEps / (4 + 2 * gfEps)) : N === 2 ? Vexc * (gfEps / 2) : N === 3 ? Vexc * ((3 * gfEps) / (4 + gfEps)) : Vexc * gfEps;
+    const vLinear = Vexc * ((N * gfEps) / 4);
+    const nonlinPct = Math.abs(vLinear) > 1e-12 ? (Math.abs(vBridge - vLinear) / Math.abs(vLinear)) * 100 : 0;
+    const rawOut = G * vBridge;
+    const isSat = Math.abs(rawOut) > 10.5;
+    const vOut = Math.max(-10.5, Math.min(10.5, rawOut));
+
+    metrics.push({ label: 'Bridge Output V_br', value: (vBridge * 1000).toFixed(3), unit: 'mV', description: `${N}-arm active bridge` });
+    metrics.push({ label: 'INA Output V_out', value: vOut.toFixed(2), unit: 'V', description: isSat ? 'SATURATED at ±10.5 V rail!' : `Gain G = ${G} V/V`, status: isSat ? 'alert' : 'normal' });
+    metrics.push({ label: 'Nonlinearity Error', value: nonlinPct.toFixed(3), unit: '%', description: N === 1 ? 'Quarter-bridge nonlinearity' : 'Balanced bridge cancellation', status: nonlinPct > 0.5 ? 'warning' : 'normal' });
+    metrics.push({ label: 'Steel Stress σ', value: (0.2 * microstrain).toFixed(1), unit: 'MPa', description: 'Hooke’s law (E = 200 GPa)' });
   } else {
     simulator.parameters.slice(0, 4).forEach((p) => {
       metrics.push({ label: p.name, value: (params[p.id] || p.default).toString(), unit: p.unit, description: p.description });
@@ -2752,6 +2905,70 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
           biasVoltageVa: params['biasVoltage'] || 0.14,
           tempK: params['tempK'] || 300,
           timeSec: localTime,
+        });
+      } else if (simulator.type === 'power_factor') {
+        renderPowerFactor(rc, {
+          activePowerKw: params['activePowerKw'] ?? 250,
+          initialPf: params['initialPf'] ?? 0.72,
+          targetPf: params['targetPf'] ?? 0.96,
+          lineVoltage: params['lineVoltage'] ?? 400,
+          frequency: params['frequency'] ?? 50,
+        });
+      } else if (simulator.type === 'pipe_flow') {
+        renderPipeFlow(rc, {
+          flowRateM3h: params['flowRateM3h'] ?? 45,
+          pipeDiaMm: params['pipeDiaMm'] ?? 100,
+          pipeLengthM: params['pipeLengthM'] ?? 100,
+          roughnessMm: params['roughnessMm'] ?? 0.045,
+          viscosityCp: params['viscosityCp'] ?? 1.0,
+        });
+      } else if (simulator.type === 'relay_tcc') {
+        renderRelayTcc(rc, {
+          faultCurrentA: params['faultCurrentA'] ?? 2400,
+          pickupDownA: params['pickupDownA'] ?? 200,
+          tmsDown: params['tmsDown'] ?? 0.15,
+          pickupUpA: params['pickupUpA'] ?? 400,
+          tmsUp: params['tmsUp'] ?? 0.40,
+        });
+      } else if (simulator.type === 'brayton_cycle') {
+        renderBraytonCycle(rc, {
+          pressureRatio: params['pressureRatio'] ?? 12,
+          compInletTempC: params['compInletTempC'] ?? 15,
+          turbineInletTempC: params['turbineInletTempC'] ?? 1150,
+          compEff: params['compEff'] ?? 85,
+          turbEff: params['turbEff'] ?? 88,
+        });
+      } else if (simulator.type === 'battery_bms') {
+        renderBatteryBms(rc, {
+          socPct: params['socPct'] ?? 75,
+          cRate: params['cRate'] ?? 1.5,
+          seriesCells: Math.round(params['seriesCells'] ?? 12),
+          cellRintMohm: params['cellRintMohm'] ?? 25,
+          ambientTempC: params['ambientTempC'] ?? 25,
+        });
+      } else if (simulator.type === 'cmos_inverter') {
+        renderCmosInverter(rc, {
+          vdd: params['vdd'] ?? 3.3,
+          vin: params['vin'] ?? 1.65,
+          betaRatio: params['betaRatio'] ?? 1.0,
+          vthAbs: params['vthAbs'] ?? 0.70,
+          switchFreqMhz: params['switchFreqMhz'] ?? 100,
+        });
+      } else if (simulator.type === 'open_channel') {
+        renderOpenChannel(rc, {
+          dischargeQ: params['dischargeQ'] ?? 6.0,
+          channelWidthB: params['channelWidthB'] ?? 3.0,
+          flowDepthY1: params['flowDepthY1'] ?? 0.45,
+          bedSlopeS0: params['bedSlopeS0'] ?? 0.003,
+          manningN: params['manningN'] ?? 0.013,
+        });
+      } else if (simulator.type === 'wheatstone_bridge') {
+        renderWheatstoneBridge(rc, {
+          excitationV: params['excitationV'] ?? 5.0,
+          microstrain: params['microstrain'] ?? 1000,
+          gaugeFactor: params['gaugeFactor'] ?? 2.1,
+          bridgeConfig: params['bridgeConfig'] ?? 1,
+          inaGain: params['inaGain'] ?? 200,
         });
       } else {
         const midY = h * 0.5;

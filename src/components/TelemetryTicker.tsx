@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ALL_AVAILABLE_SIMULATORS } from '../data/simulators';
 import { 
   Activity, 
   Cpu, 
@@ -122,7 +123,7 @@ export const TelemetryTicker: React.FC = () => {
           {/* Right: Quick Spec Inspect Button & Active Modules Count */}
           <div className="flex items-center gap-3 shrink-0 text-[10.5px]">
             <span className="hidden sm:inline text-slate-500">
-              <span className="text-cyan-400 font-semibold">44</span> WORKBENCHES LOADED
+              <span className="text-cyan-400 font-semibold">{ALL_AVAILABLE_SIMULATORS.length}</span> WORKBENCHES LOADED
             </span>
 
             <button

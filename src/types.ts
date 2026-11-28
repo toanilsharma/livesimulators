@@ -50,7 +50,15 @@ export type SimulatorType =
   | 'rc_beam'
   | 'column_buckling'
   | 'liquid_extraction'
-  | 'quantum_tunneling';
+  | 'quantum_tunneling'
+  | 'power_factor'
+  | 'pipe_flow'
+  | 'relay_tcc'
+  | 'brayton_cycle'
+  | 'battery_bms'
+  | 'cmos_inverter'
+  | 'open_channel'
+  | 'wheatstone_bridge';
 
 export interface ParameterDef {
   id: string;

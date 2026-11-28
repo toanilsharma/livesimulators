@@ -2273,4 +2273,184 @@ export function renderRootLocus(rc: RenderContext, p: RootLocusParams) {
   ctx.fillText(`ωn: ${domWn.toFixed(2)} rad/s`, plotLeft + plotW - 130, 30);
 }
 
+// ---------------------------------------------------------------------------
+// 11. WHEATSTONE BRIDGE & INA SIGNAL CONDITIONING RENDERER (ASTM E251)
+// ---------------------------------------------------------------------------
+export function renderWheatstoneBridge(
+  rc: RenderContext,
+  p: {
+    excitationV: number;
+    microstrain: number;
+    gaugeFactor: number;
+    bridgeConfig: number;
+    inaGain: number;
+  }
+) {
+  const { ctx, w, h } = rc;
+  const Vexc = Math.max(0.5, p.excitationV);
+  const microstrain = p.microstrain;
+  const GF = Math.max(0.5, p.gaugeFactor);
+  const N = Math.min(4, Math.max(1, Math.round(p.bridgeConfig)));
+  const G = Math.max(1, p.inaGain);
+
+  const calcBridge = (epsUe: number) => {
+    const gfEps = GF * epsUe * 1e-6;
+    if (N === 1) return Vexc * (gfEps / (4 + 2 * gfEps));
+    if (N === 2) return Vexc * (gfEps / 2);
+    if (N === 3) return Vexc * ((3 * gfEps) / (4 + gfEps));
+    return Vexc * gfEps;
+  };
+
+  const vBridge = calcBridge(microstrain);
+  const vBridgeMv = vBridge * 1000;
+  const vLinear = Vexc * ((N * GF * microstrain * 1e-6) / 4);
+  const nonlinPct = Math.abs(vLinear) > 1e-12 ? (Math.abs(vBridge - vLinear) / Math.abs(vLinear)) * 100 : 0;
+  const rawOut = G * vBridge;
+  const railLimit = 10.5;
+  const isSat = Math.abs(rawOut) > railLimit;
+  const vOut = Math.max(-railLimit, Math.min(railLimit, rawOut));
+  const stressMpa = 200.0 * microstrain * 1e-3;
+
+  // Left Panel: Wheatstone Bridge Diamond + INA Amplifier
+  const cx = w * 0.24;
+  const cy = h * 0.52;
+  const rArm = Math.min(w * 0.14, h * 0.25);
+
+  const topPt = { x: cx, y: cy - rArm };
+  const botPt = { x: cx, y: cy + rArm };
+  const leftPt = { x: cx - rArm, y: cy };
+  const rightPt = { x: cx + rArm, y: cy };
+
+  const arms = [
+    { a: topPt, b: rightPt, active: true, label: 'R1 (Active)' },
+    { a: rightPt, b: botPt, active: N >= 2, label: N >= 2 ? 'R2 (Active)' : 'R2 (350Ω)' },
+    { a: topPt, b: leftPt, active: N >= 3, label: N >= 3 ? 'R3 (Active)' : 'R3 (350Ω)' },
+    { a: leftPt, b: botPt, active: N >= 4, label: N >= 4 ? 'R4 (Active)' : 'R4 (350Ω)' },
+  ];
+
+  arms.forEach((arm) => {
+    ctx.strokeStyle = arm.active ? '#f59e0b' : '#475569';
+    ctx.lineWidth = arm.active ? 3 : 2;
+    ctx.beginPath();
+    ctx.moveTo(arm.a.x, arm.a.y);
+    ctx.lineTo(arm.b.x, arm.b.y);
+    ctx.stroke();
+
+    const mx = 0.5 * (arm.a.x + arm.b.x);
+    const my = 0.5 * (arm.a.y + arm.b.y);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(mx - 14, my - 8, 28, 16);
+    ctx.strokeStyle = arm.active ? '#fbbf24' : '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(mx - 14, my - 8, 28, 16);
+  });
+
+  // Nodes & Labels
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+  ctx.fillText(`+V_exc (${Vexc.toFixed(1)}V)`, topPt.x - 36, topPt.y - 10);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('GND (0V)', botPt.x - 24, botPt.y + 18);
+
+  // Differential taps to INA
+  const inaX = cx + rArm + 42;
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(rightPt.x, rightPt.y);
+  ctx.lineTo(inaX, cy - 12);
+  ctx.moveTo(leftPt.x, leftPt.y);
+  ctx.lineTo(leftPt.x, cy + rArm + 22);
+  ctx.lineTo(inaX - 10, cy + rArm + 22);
+  ctx.lineTo(inaX - 10, cy + 12);
+  ctx.lineTo(inaX, cy + 12);
+  ctx.stroke();
+
+  // INA Op-Amp Triangle
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+  ctx.strokeStyle = isSat ? '#f43f5e' : '#10b981';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(inaX, cy - 26);
+  ctx.lineTo(inaX, cy + 26);
+  ctx.lineTo(inaX + 44, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 9px "IBM Plex Mono", monospace';
+  ctx.fillText(`G=${G}`, inaX + 4, cy + 3);
+  ctx.fillStyle = isSat ? '#f43f5e' : '#10b981';
+  ctx.fillText(`${vOut.toFixed(2)}V`, inaX + 48, cy + 4);
+
+  // Right Panel: V_out vs Microstrain Transfer Curve
+  const plotLeft = w * 0.56;
+  const plotRight = w - 24;
+  const plotW = plotRight - plotLeft;
+  const plotTop = 58;
+  const plotBot = h - 40;
+  const plotH = plotBot - plotTop;
+  const midY = 0.5 * (plotTop + plotBot);
+  const midX = 0.5 * (plotLeft + plotRight);
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, midY); ctx.lineTo(plotRight, midY);
+  ctx.moveTo(midX, plotTop); ctx.lineTo(midX, plotBot);
+  ctx.stroke();
+
+  const mapX = (ue: number) => plotLeft + ((ue + 2000) / 4000) * plotW;
+  const mapY = (v: number) => midY - (v / 12.0) * (plotH * 0.48);
+
+  // Rail Limits (±10.5V)
+  ctx.strokeStyle = 'rgba(244, 63, 94, 0.5)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, mapY(railLimit)); ctx.lineTo(plotRight, mapY(railLimit));
+  ctx.moveTo(plotLeft, mapY(-railLimit)); ctx.lineTo(plotRight, mapY(-railLimit));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Clamped Transfer Curve
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const ue = -2000 + (i / 80) * 4000;
+    const vo = Math.max(-railLimit, Math.min(railLimit, G * calcBridge(ue)));
+    const px = mapX(ue);
+    const py = mapY(vo);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Operating Point
+  ctx.fillStyle = isSat ? '#f43f5e' : '#10b981';
+  ctx.beginPath();
+  ctx.arc(mapX(microstrain), mapY(vOut), 5.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillText('Strain ε (-2000 to +2000 µε)', plotLeft + plotW * 0.18, plotBot + 18);
+
+  // Top HUD Bar
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+  ctx.fillRect(20, 10, w - 40, 32);
+  ctx.strokeStyle = isSat ? '#f43f5e' : '#06b6d4';
+  ctx.strokeRect(20, 10, w - 40, 32);
+  ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText(`V_br: ${vBridgeMv.toFixed(3)} mV`, 32, 30);
+  ctx.fillStyle = isSat ? '#f43f5e' : '#10b981';
+  ctx.fillText(`V_out: ${vOut.toFixed(2)} V ${isSat ? '(RAIL SAT)' : ''}`, 175, 30);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`Nonlin: ${nonlinPct.toFixed(3)}%`, 355, 30);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillText(`σ: ${stressMpa.toFixed(1)} MPa`, w - 135, 30);
+}
+
 

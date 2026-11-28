@@ -117,6 +117,24 @@ Simulators:
   - International Standards: IEC 60904-1 / IEC 60891 / IEEE 1547 (Photovoltaic Devices - Measurement of Current-Voltage Characteristics)
   - Direct Answer Summary: Photovoltaic solar cell current follows Shockley diode physics $I = I_{\text{ph}} - I_0\left[\exp\left(\frac{q(V + I R_s)}{n k T}\right) - 1\right] - \frac{V + I R_s}{R_{\text{sh}}}$ with dynamic Maximum Power Point Tracking (MPPT). Operating irradiance spans $100 \le G \le 1200\text{ W/m}^2$ and cell temp $-20 \le T \le 85^\circ\text{C}$. Governed by **IEC 60904** and **IEEE 1547-2018**.
   - Physical Law: Shockley Semiconductor Diode Equation & Photovoltaic Effect | Difficulty: Intermediate Level
+- [3-Phase Power Factor Correction & Capacitor Bank Sizing](https://livesimulators.com/simulator/power-factor-correction/): Size shunt capacitor banks (kVAR), reduce apparent kVA demand, and visualize live phasor power triangles.
+  - Direct URL: https://livesimulators.com/simulator/power-factor-correction/
+  - Governing Formulation: `Q_C = P (tanθ_1 - tanθ_2), S = (P / cosφ), C_Δ = (Q_C / 3 ω V_L^2)`
+  - International Standards: IEEE Std 18 / IEEE Std 519 / IEC 60831 (Shunt Power Capacitors & Harmonic Limits)
+  - Direct Answer Summary: Three-phase reactive compensation sizes shunt capacitor banks via $Q_C = P(\tan\theta_1 - \tan\theta_2)$ and delta capacitance $C_{\Delta} = \frac{Q_C}{3\omega V_L^2}$. Maintaining $\cos\phi_2 \ge 0.95$ minimizes line current $I = \frac{P}{\sqrt{3} V_L \cos\phi}$ and $I^2 R$ feeder losses. Governed by **IEEE Std 18**, **IEEE Std 519**, and **IEC 60831**.
+  - Physical Law: AC Phasor Power Triangle & Reactive Energy Balance | Difficulty: Intermediate Level
+- [Protection Relay Coordination & IDMT Time-Current Curves](https://livesimulators.com/simulator/protection-relay-tcc/): Coordinate upstream/downstream IEC 60255 inverse-time overcurrent relays and verify grading margins.
+  - Direct URL: https://livesimulators.com/simulator/protection-relay-tcc/
+  - Governing Formulation: `t(I) = TMS · (0.14 / (I / I_p)^0.02 - 1), Δ t = t_2(I_f) - t_1(I_f) ≥ 0.30 s`
+  - International Standards: IEC 60255-151 / IEEE Std C37.112 (Inverse-Time Overcurrent Protection)
+  - Direct Answer Summary: IEC Standard Inverse (SI) overcurrent protection follows $t(I) = \text{TMS} \cdot \frac{0.14}{(I/I_p)^{0.02} - 1}$. Selective feeder coordination mandates a grading margin $\Delta t = t_2(I_f) - t_1(I_f) \ge 0.30\text{ s}$ across the fault spectrum. Governed by **IEC 60255-151** and **IEEE Std C37.112**.
+  - Physical Law: Inverse-Time Overcurrent Thermal Integral & Selective Coordination | Difficulty: Advanced Level
+- [Lithium-Ion Battery Pack & BMS Thermal / SOC Simulator](https://livesimulators.com/simulator/lithium-battery-bms/): Model NMC open-circuit voltage, internal resistance sag, C-rate Joule heating, and BMS thermal limits.
+  - Direct URL: https://livesimulators.com/simulator/lithium-battery-bms/
+  - Governing Formulation: `V_t = N_s V_ OCV ( SOC ) - I R_ pack , T_ cell = T_ amb + I^2 R_ pack R_ th`
+  - International Standards: IEC 62660-1 / UL 2580 / IEEE 1625 (Lithium-Ion Battery Systems & BMS)
+  - Direct Answer Summary: Lithium-Ion battery pack terminal voltage under load follows $V_t = N_s V_{\text{OCV}}(\text{SOC}) - I R_{\text{pack}}$, while internal Joule heating dissipates $P_{\text{loss}} = I^2 R_{\text{pack}}$ and drives cell temperature $T_{\text{cell}} = T_{\text{amb}} + P_{\text{loss}} R_{\text{th}}$. Governed by **IEC 62660-1** and **UL 2580**.
+  - Physical Law: Electrochemical OCV-Rint Equivalent Circuit & Joule Thermal Dissipation | Difficulty: Intermediate Level
 
 ### Control Systems & Robotics (CS-300)
 - **Department Hub**: https://livesimulators.com/departments/control/
@@ -160,6 +178,12 @@ Simulators:
   - International Standards: IEEE Control Systems Society Guidelines / Evans Root-Locus Method / ANSI/IEEE Std 260
   - Direct Answer Summary: Evans Root Locus tracks closed-loop pole trajectories satisfying $1 + K G(s)H(s) = 0$ via angle criteria $\sum \theta_z - \sum \theta_p = \pm 180^\circ(2k + 1)$. Closed-loop stability requires all poles in the Left-Half-Plane (LHP) with damping ratio $\zeta \ge 0.5$. Compliant with **IEEE Std 100** control criteria.
   - Physical Law: Cauchy Argument Principle & Evans Closed-Loop Characteristic Stability | Difficulty: Advanced Level
+- [Wheatstone Bridge, Strain Gauge & INA Signal Conditioning](https://livesimulators.com/simulator/wheatstone-strain-bridge/): Model quarter, half, and full-bridge 350 Ω strain gauges, nonlinearity error, and INA rail saturation.
+  - Direct URL: https://livesimulators.com/simulator/wheatstone-strain-bridge/
+  - Governing Formulation: `V_br,qtr = V_exc(GF·ε / 4 + 2 GF·ε), V_out = G · V_br`
+  - International Standards: ASTM E251 / IEEE Std 1451 (Metallic Bonded Resistance Strain Gages)
+  - Direct Answer Summary: A Wheatstone bridge converts tiny piezoresistive strain changes $\Delta R/R = GF \cdot \varepsilon$ into a differential millivolt signal $V_{br}$ amplified by a high-CMRR Instrumentation Amplifier ($V_{out} = G \cdot V_{br}$). Quarter-bridge circuits exhibit inherent nonlinearity while half/full bridges cancel nonlinearity and thermal drift per **ASTM E251** and **IEEE Std 1451**.
+  - Physical Law: Wheatstone Resistive Bridge Balance & Piezoresistive Strain Gauge Factor | Difficulty: Intermediate Level
 
 ### Mechanical & Thermal Dynamics (ME-400)
 - **Department Hub**: https://livesimulators.com/departments/mechanical/
@@ -215,6 +239,18 @@ Simulators:
   - International Standards: ASHRAE Standard 15 / ISO 5149 / AHRI 550/590 (Safety Standard for Refrigeration Systems & Heat Pumps)
   - Direct Answer Summary: Vapor-compression thermodynamic refrigeration cycles operate with cooling performance $\text{COP}_{\text{cooling}} = \frac{h_1 - h_4}{h_2 - h_1}$ and heating performance $\text{COP}_{\text{heating}} = \frac{h_2 - h_3}{h_2 - h_1}$. Suction superheat enforces $\Delta T_{\text{sh}} \ge 5.0\text{ K}$ to prevent liquid refrigerant slugging and compressor cylinder damage. Governed by **ASHRAE Standard 15** and **EN 378**.
   - Physical Law: First & Second Laws of Thermodynamics & Clausius-Clapeyron Vapor-Liquid Equilibrium | Difficulty: Intermediate Level
+- [Pipe Flow, Moody Friction Factor & Darcy-Weisbach ΔP](https://livesimulators.com/simulator/pipe-flow-moody/): Solve Colebrook-White friction factor, Reynolds flow regime, and Darcy-Weisbach head loss.
+  - Direct URL: https://livesimulators.com/simulator/pipe-flow-moody/
+  - Governing Formulation: `h_f = f (L / D) (v^2 / 2g), (1 / √(f)) = -2log_10((ε/D / 3.7) + (2.51 / Re√(f)))`
+  - International Standards: Crane TP-410 / ASME MFC-3M / Moody (1944) Pipe Hydraulics
+  - Direct Answer Summary: Incompressible pipe head loss follows the **Darcy-Weisbach** equation $h_f = f \frac{L}{D} \frac{v^2}{2g}$, where friction factor $f = 64/Re$ in laminar flow ($Re < 2300$) and solves the **Colebrook-White** equation $\frac{1}{\sqrt{f}} = -2\log_{10}\left(\frac{\varepsilon/D}{3.7} + \frac{2.51}{Re\sqrt{f}}\right)$ in turbulent flow ($Re \ge 2300$). Governed by **Crane TP-410** and **ASME MFC-3M**.
+  - Physical Law: Conservation of Momentum & Viscous Pipe Boundary Layer | Difficulty: Intermediate Level
+- [Brayton Gas Turbine & Jet Propulsion Power Cycle](https://livesimulators.com/simulator/brayton-gas-turbine/): Analyze compressor pressure ratio, turbine inlet temperature, back-work ratio, and T-s cycle efficiency.
+  - Direct URL: https://livesimulators.com/simulator/brayton-gas-turbine/
+  - Governing Formulation: `η_ th,ideal = 1 - (1 / r_p^(γ-1)/γ), w_ net = c_p[(T_3 - T_4) - (T_2 - T_1)]`
+  - International Standards: ASME PTC 22 / ISO 2314 (Gas Turbine Power Plants)
+  - Direct Answer Summary: The air-standard Brayton cycle achieves ideal efficiency $\eta_{\text{th,ideal}} = 1 - r_p^{-(\gamma-1)/\gamma}$ and real net specific work $w_{\text{net}} = c_p[(T_3 - T_4) - (T_2 - T_1)]$. Compressor and turbine irreversibilities strongly impact Back-Work Ratio ($\text{BWR} = w_c / w_t$). Governed by **ASME PTC 22** and **ISO 2314**.
+  - Physical Law: First & Second Laws of Thermodynamics (Open Gas Power Cycle) | Difficulty: Intermediate Level
 
 ### Chemical & Process Engineering (CH-250)
 - **Department Hub**: https://livesimulators.com/departments/chemical/
@@ -301,6 +337,12 @@ Simulators:
   - International Standards: AISC 360-16 Section E3 / Eurocode 3 (EN 1993-1-1) / ASTM E9 (Compressive Testing & Column Instability)
   - Direct Answer Summary: Slender structural column stability obeys Euler critical buckling load $P_{\text{cr}} = \frac{\pi^2 E I}{(K L)^2}$ and critical buckling stress $\sigma_{\text{cr}} = \frac{\pi^2 E}{(K L / r)^2}$. Boundary conditions mandate effective length factors $K = 1.0$ (pinned-pinned), $K = 0.5$ (fixed-fixed), and $K = 2.0$ (fixed-free). Governed by **AISC 360-16 Chapter E** and **Eurocode 3**.
   - Physical Law: Euler's Buckling Theory & Geometric Non-Linearity (P-Δ Effect) | Difficulty: Intermediate Level
+- [Open-Channel Hydraulics, Specific Energy & Hydraulic Jump](https://livesimulators.com/simulator/open-channel-hydraulics/): Analyze Manning’s uniform flow, Froude number regimes, Specific Energy E(y), and Belanger hydraulic jumps.
+  - Direct URL: https://livesimulators.com/simulator/open-channel-hydraulics/
+  - Governing Formulation: `Fr = (V / √(g y)), E = y + (q^2 / 2g y^2), y_2 = (y_1 / 2)(√(1 + 8 Fr_1^2) - 1)`
+  - International Standards: USBR Monograph 25 / HEC-RAS / Manning Open-Channel Hydraulics
+  - Direct Answer Summary: Rectangular open-channel flow transitions across critical depth $y_c = (q^2/g)^{1/3}$ where Froude number $Fr = V/\sqrt{gy} = 1$. When supercritical flow ($Fr_1 > 1$) meets subcritical tailwater, a hydraulic jump forms with sequent depth $y_2 = \frac{y_1}{2}(\sqrt{1+8Fr_1^2}-1)$ per **USBR Monograph 25** and **Manning’s Equation**.
+  - Physical Law: Specific Energy Conservation & Momentum Balance (Belanger Equation) | Difficulty: Intermediate Level
 
 ### Quantum & Semiconductor Physics (PH-500)
 - **Department Hub**: https://livesimulators.com/departments/physics/
@@ -344,6 +386,12 @@ Simulators:
   - International Standards: IEEE Electron Devices Society (EDS) / NIST Quantum Devices Benchmark / ISO/IEC 80000-10 (Quantum & Solid-State Physics)
   - Direct Answer Summary: Quantum mechanical barrier tunneling follows the WKB transmission formulation $T(E) \approx 16 \frac{E}{V_0}\left(1 - \frac{E}{V_0}\right) e^{-2\kappa a}$ with wave decay parameter $\kappa = \frac{\sqrt{2m(V_0 - E)}}{\hbar}$. Applicable across barrier thicknesses $a \le 5.0\text{ nm}$. Governed by **IEEE Nanotechnology Council** and **ISO 80000-10** quantum standards.
   - Physical Law: Time-Independent Schrödinger Equation & WKB Wavepacket Tunneling | Difficulty: Advanced Level
+- [CMOS Inverter VTC, Noise Margins & Switching Power](https://livesimulators.com/simulator/cmos-inverter-vtc/): Explore Voltage Transfer Characteristics, noise margins (NM_H, NM_L), crowbar current, and dynamic power.
+  - Direct URL: https://livesimulators.com/simulator/cmos-inverter-vtc/
+  - Governing Formulation: `V_M = (V_DD - |V_thp| + V_thn√(β_n/β_p) / 1 + √(β_n/β_p)), P_ dyn = C_L V_DD^2 f_ clk`
+  - International Standards: JEDEC JESD8 / IEEE Std 162 (CMOS Digital Logic & Submicron VLSI)
+  - Direct Answer Summary: A complementary CMOS inverter switches at $V_M = \frac{V_{DD} - |V_{thp}| + V_{thn}\sqrt{\beta_n/\beta_p}}{1 + \sqrt{\beta_n/\beta_p}}$ and consumes dynamic switching power $P_{\text{dyn}} = C_L V_{DD}^2 f_{\text{clk}}$. Symmetric sizing ($\beta_n = \beta_p$) maximizes noise margins $NM_H$ and $NM_L$. Governed by **JEDEC JESD8** and **IEEE Std 162**.
+  - Physical Law: Complementary MOSFET Current Balance & Capacitive Switching Energy | Difficulty: Intermediate Level
 
 ## Industrial Engineering Labs Workbench
 - [Power Electronics Lab](https://livesimulators.com/lab/power-electronics-lab/): High-frequency switching converters, resonant inverters, and PWM gate driver dynamics.. Discipline: electrical | 8 Interactive Modules | Reference: IEEE 1547 / IEC 62040-3. Direct URL: https://livesimulators.com/lab/power-electronics-lab/
@@ -363,7 +411,7 @@ Full-fidelity mechanical turbomachinery simulators at https://mech.livesimulator
 - [Four-Bar Mechanism Kinematics](https://livesimulators.com/guides/four-bar-mechanism-kinematics.html): Complete kinematic guide to planar 4-bar link inversions, Grashof mobility, transmission angle limits, and coupler curves.
 
 ## Verification Methodology & Quality Assurance
-- [Numerical Methodology & Standards Reference](https://livesimulators.com/about/methodology.html): Complete documentation of 4th-Order Runge-Kutta (RK4) numerical integrator verification, Butcher tableau, and analytical benchmark proofs across 44 engineering simulators.
+- [Numerical Methodology & Standards Reference](https://livesimulators.com/about/methodology.html): Complete documentation of 4th-Order Runge-Kutta (RK4) numerical integrator verification, Butcher tableau, and analytical benchmark proofs across 52 engineering simulators.
 
 ## Companion Engineering Portals
 - [DesignCalculators.co.in](https://designcalculators.co.in): Free multi-disciplinary engineering calculators (Electrical, Mechanical, Instrumentation) referencing published standards (IEEE, IEC, ASME, API, ISA).

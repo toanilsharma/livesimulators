@@ -552,8 +552,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                             </a>
                           </div>
 
-                          <div className="space-y-1.5">
-                            {dept.simulators.slice(0, 5).map((sim) => (
+                          <div className="space-y-1.5 max-h-[300px] overflow-y-auto pr-1">
+                            {dept.simulators.map((sim) => (
                               <a
                                 key={sim.id}
                                 href={`/simulator/${sim.id}/`}

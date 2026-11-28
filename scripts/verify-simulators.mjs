@@ -39,7 +39,7 @@ for (const s of ALL_AVAILABLE_SIMULATORS) {
 }
 
 assert.strictEqual(structuralErrors.length, 0, `Structural errors:\n${structuralErrors.join('\n')}`);
-console.log('1. Structural & Parameter Integrity: PASSED (0 errors across 44 simulators)');
+console.log(`1. Structural & Parameter Integrity: PASSED (0 errors across ${ALL_AVAILABLE_SIMULATORS.length} simulators)`);
 
 // 2. Sandbox math.worker.js & Run Physics/Standards Benchmarks
 const sandbox = {
@@ -99,7 +99,49 @@ assert(rkHigh.state.eta_th > rkLow.state.eta_th, 'Higher superheat T1 must incre
 const tp = compute('three_phase', { frequency: 60, voltage: 230, loadTorque: 45, excitationCurrent: 5 }, 0, 0.016);
 assert.strictEqual(tp.state.syncSpeed, 1800, `60 Hz 4-pole syncSpeed expected 1800 RPM, got ${tp.state.syncSpeed}`);
 
-// Verify all 44 simulators execute cleanly without NaN metrics at default params
+// Benchmark 10: Power Factor Correction (IEEE Std 18)
+const pf = compute('power_factor', { activePowerKw: 250, initialPf: 0.72, targetPf: 0.96, lineVoltage: 400, frequency: 50 }, 0, 0.016);
+assert(Math.abs(pf.state.Qc - 168.05) < 0.5, `Power Factor Q_C expected ~168.05 kVAR, got ${pf.state.Qc}`);
+assert(Math.abs(pf.state.iSavePct - 25.0) < 0.2, `Power Factor current reduction expected ~25%, got ${pf.state.iSavePct}`);
+
+// Benchmark 11: Pipe Flow & Colebrook-White Friction (Crane TP-410)
+const pfPipe = compute('pipe_flow', { flowRateM3h: 45, pipeDiaMm: 100, pipeLengthM: 100, roughnessMm: 0.045, viscosityCp: 1.0 }, 0, 0.016);
+assert(pfPipe.state.Re > 150000 && pfPipe.state.Re < 165000, `Pipe Re expected ~158,868, got ${pfPipe.state.Re}`);
+assert(Math.abs(pfPipe.state.f - 0.0193) < 0.0005, `Colebrook f expected ~0.0193, got ${pfPipe.state.f}`);
+const pfLam = compute('pipe_flow', { flowRateM3h: 5, pipeDiaMm: 50, pipeLengthM: 100, roughnessMm: 0.045, viscosityCp: 40.0 }, 0, 0.016);
+assert.strictEqual(pfLam.state.regime, 'Laminar', 'High-viscosity slow pipe flow must be Laminar');
+
+// Benchmark 12: Protection Relay Coordination (IEC 60255 SI)
+const rccOk = compute('relay_tcc', { faultCurrentA: 2400, pickupDownA: 200, tmsDown: 0.15, pickupUpA: 400, tmsUp: 0.40 }, 0, 0.016);
+assert.strictEqual(rccOk.state.isCoordinated, true, 'Standard selective relay settings must pass');
+assert(rccOk.state.margin > 1.0, `Expected grading margin > 1.0s, got ${rccOk.state.margin}`);
+
+// Benchmark 13: Brayton Gas Turbine Cycle (ASME PTC 22)
+const br = compute('brayton_cycle', { pressureRatio: 12, compInletTempC: 15, turbineInletTempC: 1150, compEff: 85, turbEff: 88 }, 0, 0.016);
+assert(Math.abs(br.state.etaTh - 36.47) < 0.2, `Brayton ISO etaTh expected ~36.47%, got ${br.state.etaTh}`);
+assert(Math.abs(br.state.bwr - 55.06) < 0.2, `Brayton ISO BWR expected ~55.06%, got ${br.state.bwr}`);
+
+// Benchmark 14: Lithium-Ion Battery Pack & BMS (IEC 62660-1 / UL 2580)
+const bms = compute('battery_bms', { socPct: 75, cRate: 1.5, seriesCells: 12, cellRintMohm: 25, ambientTempC: 25 }, 0, 0.016);
+assert(bms.state.vTerm < bms.state.vOcvPack, 'Loaded battery terminal voltage must sag below OCV');
+assert(bms.state.tCell > 25 && bms.state.tCell < 60, `Nominal 1.5C cell temp expected 25..60°C, got ${bms.state.tCell}`);
+
+// Benchmark 15: CMOS Inverter VTC & Dynamic Power (JEDEC JESD8)
+const cmos = compute('cmos_inverter', { vdd: 3.3, vin: 1.65, betaRatio: 1.0, vthAbs: 0.70, switchFreqMhz: 100 }, 0, 0.016);
+assert(Math.abs(cmos.state.Vm - 1.65) < 0.01, `Matched CMOS V_M expected 1.65V, got ${cmos.state.Vm}`);
+assert(Math.abs(cmos.state.pDynUw - 54.45) < 0.1, `CMOS P_dyn expected 54.45 uW, got ${cmos.state.pDynUw}`);
+
+// Benchmark 16: Open-Channel Hydraulics & Hydraulic Jump (USBR / Manning)
+const och = compute('open_channel', { dischargeQ: 6.0, channelWidthB: 3.0, flowDepthY1: 0.45, bedSlopeS0: 0.003, manningN: 0.013 }, 0, 0.016);
+assert(Math.abs(och.state.Fr1 - 2.116) < 0.02, `Open-channel Fr1 expected ~2.116, got ${och.state.Fr1}`);
+assert(Math.abs(och.state.y2 - 1.140) < 0.02, `Open-channel sequent depth y2 expected ~1.140m, got ${och.state.y2}`);
+
+// Benchmark 17: Wheatstone Bridge & INA Signal Conditioning (ASTM E251)
+const wb = compute('wheatstone_bridge', { excitationV: 5.0, microstrain: 1000, gaugeFactor: 2.1, bridgeConfig: 1, inaGain: 200 }, 0, 0.016);
+assert(Math.abs(wb.state.vBridgeMv - 2.622) < 0.01, `Quarter-bridge V_br expected ~2.622 mV, got ${wb.state.vBridgeMv}`);
+assert(Math.abs(wb.state.vOut - 0.5244) < 0.01, `INA V_out expected ~0.5244 V, got ${wb.state.vOut}`);
+
+// Verify all simulators execute cleanly without NaN metrics at default params
 for (const s of ALL_AVAILABLE_SIMULATORS) {
   const defaults = {};
   for (const p of s.parameters) defaults[p.id] = p.default;
@@ -110,4 +152,4 @@ for (const s of ALL_AVAILABLE_SIMULATORS) {
   }
 }
 
-console.log('2. Physics & International Standards Benchmarks: PASSED (9/9 benchmarks + 44/44 NaN-free defaults)');
+console.log(`2. Physics & International Standards Benchmarks: PASSED (17/17 benchmarks + ${ALL_AVAILABLE_SIMULATORS.length}/${ALL_AVAILABLE_SIMULATORS.length} NaN-free defaults)`);

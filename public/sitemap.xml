@@ -242,6 +242,27 @@
   </url>
 
   <url>
+    <loc>https://livesimulators.com/simulator/power-factor-correction/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://livesimulators.com/simulator/protection-relay-tcc/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://livesimulators.com/simulator/lithium-battery-bms/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
     <loc>https://livesimulators.com/simulator/four-bar-mechanism/</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
@@ -298,6 +319,20 @@
   </url>
 
   <url>
+    <loc>https://livesimulators.com/simulator/pipe-flow-moody/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://livesimulators.com/simulator/brayton-gas-turbine/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
     <loc>https://livesimulators.com/simulator/pid-tuning/</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
@@ -340,6 +375,13 @@
   </url>
 
   <url>
+    <loc>https://livesimulators.com/simulator/wheatstone-strain-bridge/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
     <loc>https://livesimulators.com/simulator/beam-bending/</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
@@ -376,6 +418,13 @@
 
   <url>
     <loc>https://livesimulators.com/simulator/column-buckling/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://livesimulators.com/simulator/open-channel-hydraulics/</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
@@ -460,6 +509,13 @@
 
   <url>
     <loc>https://livesimulators.com/simulator/quantum-tunneling/</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://livesimulators.com/simulator/cmos-inverter-vtc/</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>

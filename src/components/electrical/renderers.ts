@@ -2543,4 +2543,508 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
   ctx.fillText(': Usable Electrical Power (Watts = Volts × Amps). Peaks at the Maximum Power Point (MPP).', plotLeft + 320, legY + 54);
 }
 
+// ---------------------------------------------------------------------------
+// 12. 3-PHASE POWER FACTOR CORRECTION & CAPACITOR BANK RENDERER
+// ---------------------------------------------------------------------------
+export interface PowerFactorParams {
+  activePowerKw: number;
+  initialPf: number;
+  targetPf: number;
+  lineVoltage: number;
+  frequency: number;
+}
+
+export function renderPowerFactor(rc: RenderContext, p: PowerFactorParams) {
+  const { ctx, w, h, t } = rc;
+  const P = p.activePowerKw;
+  const pf1 = Math.min(0.999, Math.max(0.3, p.initialPf));
+  const pf2 = Math.min(1.0, Math.max(pf1, p.targetPf));
+  const VL = p.lineVoltage;
+  const f = p.frequency;
+
+  const theta1 = Math.acos(pf1);
+  const theta2 = Math.acos(pf2);
+  const Q1 = P * Math.tan(theta1);
+  const Q2 = P * Math.tan(theta2);
+  const Qc = Math.max(0, Q1 - Q2);
+  const S1 = P / pf1;
+  const S2 = P / pf2;
+  const I1 = (S1 * 1000) / (Math.sqrt(3) * VL);
+  const I2 = (S2 * 1000) / (Math.sqrt(3) * VL);
+  const iSavePct = I1 > 0 ? ((I1 - I2) / I1) * 100 : 0;
+  const cDeltaUf = ((Qc * 1000) / (3 * 2 * Math.PI * f * VL * VL)) * 1e6;
+
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('IEEE Std 18 / IEEE 519 • 3-PHASE POWER FACTOR CORRECTION & PHASOR TRIANGLE', 20, 24);
+
+  const hasSplit = w >= 620;
+  const leftW = hasSplit ? Math.round(w * 0.52) : w - 40;
+
+  // --- LEFT PANEL: PHASOR POWER TRIANGLE (P, Q1, Q2, Qc, S1, S2) ---
+  const triX = 20;
+  const triY = 42;
+  const triH = h - 94;
+  ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(triX, triY, leftW, triH, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('PHASOR POWER TRIANGLE (kW / kVAR / kVA)', triX + 14, triY + 20);
+
+  const originX = triX + 44;
+  const originY = triY + triH - 38;
+  const maxSpanX = leftW - 96;
+  const maxSpanY = triH - 86;
+  const scale = Math.min(maxSpanX / Math.max(1, P), maxSpanY / Math.max(1, Q1, P * 0.6));
+
+  const pEndX = originX + P * scale;
+  const q1TopY = originY - Q1 * scale;
+  const q2TopY = originY - Q2 * scale;
+
+  // Active Power P vector (Emerald)
+  ctx.strokeStyle = '#10b981';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(originX, originY);
+  ctx.lineTo(pEndX, originY);
+  ctx.stroke();
+
+  // Uncorrected S1 vector (Amber dashed)
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(originX, originY);
+  ctx.lineTo(pEndX, q1TopY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Initial Reactive Q1 vertical (Amber)
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(pEndX, originY);
+  ctx.lineTo(pEndX, q1TopY);
+  ctx.stroke();
+
+  // Capacitor Compensation Qc downward arrow (Cyan)
+  if (Qc > 0.5) {
+    ctx.strokeStyle = '#06b6d4';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(pEndX + 10, q1TopY);
+    ctx.lineTo(pEndX + 10, q2TopY);
+    ctx.stroke();
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillText(`-Qc=${Qc.toFixed(0)}`, pEndX + 14, (q1TopY + q2TopY) / 2 + 4);
+  }
+
+  // Compensated Apparent S2 vector (Cyan solid)
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 3.5;
+  ctx.shadowColor = '#06b6d4';
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  ctx.moveTo(originX, originY);
+  ctx.lineTo(pEndX, q2TopY);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Labels on Triangle
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`P = ${P.toFixed(0)} kW`, originX + (pEndX - originX) * 0.35, originY + 18);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText(`S₁ = ${S1.toFixed(0)} kVA (${pf1.toFixed(2)})`, originX + 12, q1TopY + 14);
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText(`S₂ = ${S2.toFixed(0)} kVA (${pf2.toFixed(2)})`, originX + 12, Math.max(triY + 42, q2TopY - 8));
+
+  // --- RIGHT PANEL: V vs I PHASE SHIFT SCOPE ---
+  if (hasSplit) {
+    const scX = triX + leftW + 14;
+    const scY = triY;
+    const scW = w - scX - 20;
+    const scH = triH;
+
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+    ctx.strokeStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(scX, scY, scW, scH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`LINE CURRENT PHASE & REDUCTION (-${iSavePct.toFixed(1)}%)`, scX + 14, scY + 20);
+
+    const midY = scY + scH * 0.52;
+    const waveLeft = scX + 16;
+    const waveW = scW - 32;
+    const ampV = scH * 0.28;
+    const ampI1 = ampV * 0.9;
+    const ampI2 = ampI1 * (I2 / Math.max(0.1, I1));
+
+    // Zero line
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(waveLeft, midY);
+    ctx.lineTo(waveLeft + waveW, midY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const omegaAnim = (f / 50) * 4.5;
+    // Voltage Wave (Slate/White)
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = 0; px <= waveW; px++) {
+      const ang = (px / waveW) * 4 * Math.PI - t * omegaAnim;
+      const y = midY - Math.sin(ang) * ampV;
+      if (px === 0) ctx.moveTo(waveLeft + px, y);
+      else ctx.lineTo(waveLeft + px, y);
+    }
+    ctx.stroke();
+
+    // Uncorrected Current I1 (Amber lagging by theta1)
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    for (let px = 0; px <= waveW; px++) {
+      const ang = (px / waveW) * 4 * Math.PI - t * omegaAnim - theta1;
+      const y = midY - Math.sin(ang) * ampI1;
+      if (px === 0) ctx.moveTo(waveLeft + px, y);
+      else ctx.lineTo(waveLeft + px, y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Compensated Current I2 (Cyan lagging by theta2)
+    ctx.strokeStyle = '#06b6d4';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let px = 0; px <= waveW; px++) {
+      const ang = (px / waveW) * 4 * Math.PI - t * omegaAnim - theta2;
+      const y = midY - Math.sin(ang) * ampI2;
+      if (px === 0) ctx.moveTo(waveLeft + px, y);
+      else ctx.lineTo(waveLeft + px, y);
+    }
+    ctx.stroke();
+
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('V_bus (Ref 0°)', scX + 14, scY + 42);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillText(`I₁=${I1.toFixed(0)}A (-${(theta1 * 180 / Math.PI).toFixed(1)}°)`, scX + 118, scY + 42);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillText(`I₂=${I2.toFixed(0)}A (-${(theta2 * 180 / Math.PI).toFixed(1)}°)`, scX + 14, scY + scH - 14);
+  }
+
+  // Bottom Summary Bar
+  const legY = h - 42;
+  ctx.fillStyle = 'rgba(8, 14, 27, 0.95)';
+  ctx.fillRect(20, legY, w - 40, 34);
+  ctx.strokeStyle = 'rgba(6, 182, 212, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(20, legY, w - 40, 34);
+  ctx.font = 'bold 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText(
+    `CAP BANK: Q_C = ${Qc.toFixed(1)} kVAR | C_Δ = ${cDeltaUf.toFixed(1)} µF/ph @ ${VL}V ${f}Hz | S: ${S1.toFixed(0)} -> ${S2.toFixed(0)} kVA`,
+    30,
+    legY + 21
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 13. PROTECTION RELAY COORDINATION (IEC 60255 IDMT TCC) RENDERER
+// ---------------------------------------------------------------------------
+export interface RelayTccParams {
+  faultCurrentA: number;
+  pickupDownA: number;
+  tmsDown: number;
+  pickupUpA: number;
+  tmsUp: number;
+}
+
+export function renderRelayTcc(rc: RenderContext, p: RelayTccParams) {
+  const { ctx, w, h } = rc;
+  const { faultCurrentA: If, pickupDownA: Ip1, tmsDown: tms1, pickupUpA: Ip2, tmsUp: tms2 } = p;
+
+  const tripTime = (I: number, Ip: number, tms: number) => {
+    if (I <= Ip * 1.03) return 999.0;
+    return tms * (0.14 / (Math.pow(I / Ip, 0.02) - 1));
+  };
+  const t1 = tripTime(If, Ip1, tms1);
+  const t2 = tripTime(If, Ip2, tms2);
+  const margin = t2 - t1;
+  const isCoordinated = t1 < 500 && margin >= 0.30;
+
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('IEC 60255-151 • IDMT TIME-CURRENT CHARACTERISTIC (TCC) COORDINATION', 20, 24);
+
+  const gLeft = 64;
+  const gRight = w - 26;
+  const gTop = 44;
+  const gBot = h - 56;
+  const gW = Math.max(120, gRight - gLeft);
+  const gH = Math.max(100, gBot - gTop);
+
+  ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(gLeft, gTop, gW, gH);
+  ctx.strokeRect(gLeft, gTop, gW, gH);
+
+  const logIMin = 2.0; // 100 A
+  const logIMax = 4.0; // 10000 A
+  const logTMin = Math.log10(0.05);
+  const logTMax = Math.log10(20);
+  const mapX = (I: number) => gLeft + ((Math.log10(Math.max(100, Math.min(10000, I))) - logIMin) / (logIMax - logIMin)) * gW;
+  const mapY = (tVal: number) => gBot - ((Math.log10(Math.max(0.05, Math.min(20, tVal))) - logTMin) / (logTMax - logTMin)) * gH;
+
+  // Log-Log Grid
+  ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+  ctx.lineWidth = 1;
+  [100, 200, 500, 1000, 2000, 5000, 10000].forEach((I) => {
+    const gx = mapX(I);
+    ctx.beginPath(); ctx.moveTo(gx, gTop); ctx.lineTo(gx, gBot); ctx.stroke();
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(I >= 1000 ? `${I / 1000}kA` : `${I}A`, gx - 12, gBot + 13);
+  });
+  [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].forEach((tv) => {
+    const gy = mapY(tv);
+    ctx.beginPath(); ctx.moveTo(gLeft, gy); ctx.lineTo(gRight, gy); ctx.stroke();
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(`${tv}s`, 20, gy + 3);
+  });
+
+  const drawCurve = (Ip: number, tms: number, color: string) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= 140; i++) {
+      const I = Math.pow(10, logIMin + (i / 140) * (logIMax - logIMin));
+      const tv = tripTime(I, Ip, tms);
+      if (tv > 20) continue;
+      const px = mapX(I);
+      const py = mapY(tv);
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  };
+
+  drawCurve(Ip1, tms1, '#06b6d4');
+  drawCurve(Ip2, tms2, '#f59e0b');
+
+  // Fault Current Vertical Cursor
+  const fx = mapX(If);
+  ctx.strokeStyle = '#f43f5e';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(fx, gTop); ctx.lineTo(fx, gBot); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Trip Point Dots
+  if (t1 <= 20) {
+    const y1 = mapY(t1);
+    ctx.fillStyle = '#06b6d4';
+    ctx.beginPath(); ctx.arc(fx, y1, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillText(`R1: ${t1.toFixed(3)}s`, Math.min(gRight - 80, fx + 10), y1 + 4);
+  }
+  if (t2 <= 20) {
+    const y2 = mapY(t2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(fx, y2, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(`R2: ${t2.toFixed(3)}s`, Math.min(gRight - 80, fx + 10), y2 - 6);
+  }
+
+  // Bottom Status Bar
+  const legY = h - 38;
+  ctx.fillStyle = 'rgba(8, 14, 27, 0.95)';
+  ctx.fillRect(20, legY, w - 40, 30);
+  ctx.strokeStyle = isCoordinated ? '#10b981' : '#f43f5e';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(20, legY, w - 40, 30);
+  ctx.font = 'bold 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = isCoordinated ? '#10b981' : '#f43f5e';
+  const msg = isCoordinated
+    ? `SELECTIVE COORDINATION PASS: Δt = ${margin.toFixed(3)}s ≥ 0.30s @ I_f = ${If}A`
+    : `MISCOORDINATION ALERT: Δt = ${margin.toFixed(3)}s (< 0.30s) @ I_f = ${If}A`;
+  ctx.fillText(msg, 30, legY + 19);
+}
+
+// ---------------------------------------------------------------------------
+// 14. LITHIUM-ION BATTERY PACK & BMS THERMAL / SOC RENDERER
+// ---------------------------------------------------------------------------
+export interface BatteryBmsParams {
+  socPct: number;
+  cRate: number;
+  seriesCells: number;
+  cellRintMohm: number;
+  ambientTempC: number;
+}
+
+export function renderBatteryBms(rc: RenderContext, p: BatteryBmsParams) {
+  const { ctx, w, h } = rc;
+  const soc = Math.min(100, Math.max(5, p.socPct)) / 100;
+  const { cRate, seriesCells: Ns, cellRintMohm, ambientTempC: Tamb } = p;
+  const iPack = 5.0 * cRate;
+  const rPack = Ns * (cellRintMohm * 1e-3);
+  const ocvCell = (s: number) => 3.05 + 1.12 * s - 0.35 * s * s + 0.32 * s * s * s + 0.08 * Math.log(s + 0.05);
+  const vOcvPack = Ns * ocvCell(soc);
+  const vTerm = Math.max(0, vOcvPack - iPack * rPack);
+  const pLoss = iPack * iPack * rPack;
+  const tCell = Tamb + pLoss * (0.85 * (12 / Math.max(1, Ns)));
+
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`IEC 62660-1 / UL 2580 • ${Ns}S LI-ION NMC PACK & BMS THERMAL MONITOR`, 20, 24);
+
+  const hasSplit = w >= 620;
+  const leftW = hasSplit ? Math.round(w * 0.56) : w - 40;
+  const cardY = 42;
+  const cardH = h - 92;
+
+  // --- LEFT PANEL: OCV vs TERMINAL VOLTAGE CURVE ---
+  ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(20, cardY, leftW, cardH, 10); ctx.fill(); ctx.stroke();
+
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('PACK VOLTAGE SAG: V_OCV vs V_t(SOC)', 34, cardY + 20);
+
+  const gL = 58, gR = 20 + leftW - 20, gT = cardY + 34, gB = cardY + cardH - 34;
+  const gW = gR - gL, gH = gB - gT;
+  const vMin = Ns * 2.5, vMax = Ns * 4.3;
+  const mapX = (s: number) => gL + s * gW;
+  const mapY = (v: number) => gB - ((Math.min(vMax, Math.max(vMin, v)) - vMin) / (vMax - vMin)) * gH;
+
+  ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+  ctx.lineWidth = 1;
+  [0.2, 0.4, 0.6, 0.8, 1.0].forEach((s) => {
+    const gx = mapX(s);
+    ctx.beginPath(); ctx.moveTo(gx, gT); ctx.lineTo(gx, gB); ctx.stroke();
+    ctx.font = '9px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(`${(s * 100).toFixed(0)}%`, gx - 10, gB + 13);
+  });
+
+  // OCV Curve (Cyan dashed)
+  ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  for (let i = 5; i <= 100; i += 2) {
+    const s = i / 100;
+    const px = mapX(s), py = mapY(Ns * ocvCell(s));
+    if (i === 5) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Loaded Terminal Voltage Curve (Emerald solid)
+  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 5; i <= 100; i += 2) {
+    const s = i / 100;
+    const px = mapX(s), py = mapY(Math.max(vMin, Ns * ocvCell(s) - iPack * rPack));
+    if (i === 5) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Operating Marker
+  const opX = mapX(soc), opY = mapY(vTerm);
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath(); ctx.arc(opX, opY, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#10b981';
+  ctx.fillText(`V_t = ${vTerm.toFixed(1)}V`, Math.min(gR - 72, opX + 8), Math.max(gT + 14, opY + 14));
+
+  // --- RIGHT PANEL: THERMAL & SOC GAUGES ---
+  if (hasSplit) {
+    const rX = 20 + leftW + 14;
+    const rW = w - rX - 20;
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+    ctx.strokeStyle = '#1e293b';
+    ctx.beginPath(); ctx.roundRect(rX, cardY, rW, cardH, 10); ctx.fill(); ctx.stroke();
+
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('BMS THERMAL & SOC TELEMETRY', rX + 14, cardY + 20);
+
+    // SOC Bar
+    const barW = rW - 28;
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(rX + 14, cardY + 46, barW, 20);
+    ctx.fillStyle = soc > 0.2 ? '#10b981' : '#f43f5e';
+    ctx.fillRect(rX + 14, cardY + 46, barW * soc, 20);
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`SOC: ${(soc * 100).toFixed(0)}% (${Ns}S Pack)`, rX + 20, cardY + 60);
+
+    // Thermal Bar (0..80 C, 60 C Trip)
+    const tFrac = Math.min(1, Math.max(0, tCell / 80));
+    const tColor = tCell >= 60 ? '#f43f5e' : tCell >= 45 ? '#f59e0b' : '#06b6d4';
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(rX + 14, cardY + 96, barW, 20);
+    ctx.fillStyle = tColor;
+    ctx.fillRect(rX + 14, cardY + 96, barW * tFrac, 20);
+    const tripX = rX + 14 + barW * (60 / 80);
+    ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tripX, cardY + 92); ctx.lineTo(tripX, cardY + 120); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`T_cell: ${tCell.toFixed(1)}°C (Trip: 60°C)`, rX + 20, cardY + 110);
+
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(`I_pack = ${iPack.toFixed(1)} A (${cRate.toFixed(1)}C)`, rX + 14, cardY + 148);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(`I²R Loss = ${pLoss.toFixed(1)} W`, rX + 14, cardY + 168);
+  }
+
+  // Bottom Status Bar
+  const legY = h - 40;
+  const ok = tCell < 60;
+  ctx.fillStyle = 'rgba(8, 14, 27, 0.95)';
+  ctx.fillRect(20, legY, w - 40, 32);
+  ctx.strokeStyle = ok ? '#10b981' : '#f43f5e';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(20, legY, w - 40, 32);
+  ctx.font = 'bold 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = ok ? '#10b981' : '#f43f5e';
+  ctx.fillText(
+    ok
+      ? `BMS CONTACTORS CLOSED: V_t=${vTerm.toFixed(2)}V | Sag=${(vOcvPack - vTerm).toFixed(2)}V | T_cell=${tCell.toFixed(1)}°C`
+      : `UL 2580 THERMAL TRIP: T_cell=${tCell.toFixed(1)}°C ≥ 60°C — DERATE C-RATE IMMEDIATELY`,
+    30,
+    legY + 20
+  );
+}
+
 

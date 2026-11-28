@@ -1788,6 +1788,328 @@ function solveQuantumTunneling(params) {
   return { state: { E1_meV, Vpeak, isResonant, pvcr }, metrics };
 }
 
+function solvePowerFactor(params) {
+  const P = params.activePowerKw ?? 250.0;
+  const pf1 = Math.min(0.999, Math.max(0.3, params.initialPf ?? 0.72));
+  const pf2 = Math.min(1.0, Math.max(pf1, params.targetPf ?? 0.96));
+  const VL = params.lineVoltage ?? 400.0;
+  const f = params.frequency ?? 50.0;
+
+  const theta1 = Math.acos(pf1);
+  const theta2 = Math.acos(pf2);
+  const Q1 = P * Math.tan(theta1);
+  const Q2 = P * Math.tan(theta2);
+  const Qc = Math.max(0, Q1 - Q2);
+  const S1 = P / pf1;
+  const S2 = P / pf2;
+  const I1 = (S1 * 1000) / (Math.sqrt(3) * VL);
+  const I2 = (S2 * 1000) / (Math.sqrt(3) * VL);
+  const iSavePct = I1 > 0 ? ((I1 - I2) / I1) * 100 : 0;
+  const omega = 2 * Math.PI * f;
+  const cDeltaUf = ((Qc * 1000) / (3 * omega * VL * VL)) * 1e6;
+
+  const metrics = [
+    { label: 'Required Cap Bank Q_C', value: Qc.toFixed(1), unit: 'kVAR', description: `Reduces Q from ${Q1.toFixed(1)} to ${Q2.toFixed(1)} kVAR` },
+    { label: 'Compensated Apparent S₂', value: S2.toFixed(1), unit: 'kVA', description: `Reduced from ${S1.toFixed(1)} kVA` },
+    { label: 'Line Current Reduction', value: iSavePct.toFixed(1), unit: '%', description: `${I1.toFixed(1)} A -> ${I2.toFixed(1)} A at ${VL} V`, status: pf2 < 0.90 ? 'warning' : 'normal' },
+    { label: 'Delta Capacitance C_Δ', value: cDeltaUf.toFixed(1), unit: 'µF', description: `Per-phase Δ bank rating at ${f} Hz` },
+  ];
+
+  return { state: { P, pf1, pf2, Q1, Q2, Qc, S1, S2, I1, I2, iSavePct, cDeltaUf }, metrics };
+}
+
+function solvePipeFlow(params) {
+  const Q_m3h = params.flowRateM3h ?? 45.0;
+  const D_mm = params.pipeDiaMm ?? 100.0;
+  const L_m = params.pipeLengthM ?? 100.0;
+  const eps_mm = params.roughnessMm ?? 0.045;
+  const mu_cp = params.viscosityCp ?? 1.0;
+
+  const rho = 998.2;
+  const g = 9.80665;
+  const D = D_mm / 1000.0;
+  const eps = eps_mm / 1000.0;
+  const mu = mu_cp * 1e-3;
+  const area = (Math.PI * D * D) / 4.0;
+  const Q_m3s = Q_m3h / 3600.0;
+  const vel = Q_m3s / Math.max(1e-9, area);
+  const Re = (rho * vel * D) / Math.max(1e-9, mu);
+  const relRough = eps / D;
+
+  let f = 0.02;
+  let regime = 'Turbulent';
+  if (Re < 2300) {
+    f = 64.0 / Math.max(1.0, Re);
+    regime = 'Laminar';
+  } else {
+    if (Re < 4000) regime = 'Transitional';
+    // Haaland explicit seed + 4 Newton-Raphson Colebrook-White iterations
+    const invSqrtSeed = -1.8 * Math.log10(Math.pow(relRough / 3.7, 1.11) + 6.9 / Re);
+    let x = Math.max(1.0, invSqrtSeed); // x = 1 / sqrt(f)
+    for (let i = 0; i < 4; i++) {
+      const arg = relRough / 3.7 + (2.51 * x) / Re;
+      const gVal = x + 2.0 * Math.log10(arg);
+      const dg = 1.0 + (2.0 * 2.51) / (Re * Math.LN10 * arg);
+      x = x - gVal / dg;
+    }
+    f = 1.0 / (x * x);
+  }
+
+  const hf = f * (L_m / D) * ((vel * vel) / (2.0 * g));
+  const deltaP_kPa = (rho * g * hf) / 1000.0;
+
+  const metrics = [
+    { label: 'Reynolds Number Re', value: Re >= 10000 ? `${(Re / 1000).toFixed(1)}k` : Re.toFixed(0), unit: regime, description: `Mean velocity v = ${vel.toFixed(2)} m/s`, status: regime === 'Transitional' ? 'warning' : 'normal' },
+    { label: 'Darcy Friction Factor f', value: f.toFixed(4), unit: '', description: `Relative roughness ε/D = ${relRough.toExponential(2)}` },
+    { label: 'Pressure Drop ΔP', value: deltaP_kPa.toFixed(2), unit: 'kPa', description: `${(deltaP_kPa / 100).toFixed(3)} bar over ${L_m} m` },
+    { label: 'Head Loss h_f', value: hf.toFixed(2), unit: 'm', description: 'Darcy-Weisbach frictional head loss' },
+  ];
+
+  return { state: { vel, Re, f, hf, deltaP_kPa, regime, relRough }, metrics };
+}
+
+function solveRelayTcc(params) {
+  const If = params.faultCurrentA ?? 2400;
+  const Ip1 = params.pickupDownA ?? 200;
+  const tms1 = params.tmsDown ?? 0.15;
+  const Ip2 = params.pickupUpA ?? 400;
+  const tms2 = params.tmsUp ?? 0.40;
+
+  const tripTime = (I, Ip, tms) => {
+    if (I <= Ip * 1.03) return 999.0;
+    return tms * (0.14 / (Math.pow(I / Ip, 0.02) - 1));
+  };
+
+  const t1 = tripTime(If, Ip1, tms1);
+  const t2 = tripTime(If, Ip2, tms2);
+  const margin = t2 - t1;
+  const isCoordinated = t1 < 500 && margin >= 0.30;
+
+  const metrics = [
+    { label: 'Downstream Trip t₁', value: t1 >= 500 ? 'NO TRIP' : t1.toFixed(3), unit: t1 >= 500 ? '' : 's', description: `Feeder R1 (Ip=${Ip1}A, TMS=${tms1})` },
+    { label: 'Upstream Trip t₂', value: t2 >= 500 ? 'NO TRIP' : t2.toFixed(3), unit: t2 >= 500 ? '' : 's', description: `Incomer R2 (Ip=${Ip2}A, TMS=${tms2})` },
+    { label: 'Grading Margin Δt', value: (t1 >= 500 || t2 >= 500) ? 'N/A' : margin.toFixed(3), unit: (t1 >= 500 || t2 >= 500) ? '' : 's', description: 'IEC 60255 requires Δt ≥ 0.30 s', status: isCoordinated ? 'normal' : 'alert' },
+    { label: 'Coordination Status', value: isCoordinated ? 'SELECTIVE PASS' : 'MISCOORDINATION', unit: '', description: isCoordinated ? 'Downstream clears before upstream trips' : 'Breaker race / blackout risk', status: isCoordinated ? 'normal' : 'alert' },
+  ];
+
+  return { state: { If, t1, t2, margin, isCoordinated }, metrics };
+}
+
+function solveBraytonCycle(params) {
+  const rp = params.pressureRatio ?? 12;
+  const T1_C = params.compInletTempC ?? 15;
+  const T3_C = params.turbineInletTempC ?? 1150;
+  const etaC = (params.compEff ?? 85) / 100;
+  const etaT = (params.turbEff ?? 88) / 100;
+
+  const gamma = 1.4;
+  const cp = 1.005;
+  const exp = (gamma - 1) / gamma; // 0.2857
+  const T1 = T1_C + 273.15;
+  const T3 = T3_C + 273.15;
+
+  const T2s = T1 * Math.pow(rp, exp);
+  const T2 = T1 + (T2s - T1) / etaC;
+  const wc = cp * (T2 - T1);
+
+  const T4s = T3 * Math.pow(rp, -exp);
+  const T4 = T3 - etaT * (T3 - T4s);
+  const wt = cp * (T3 - T4);
+
+  const wNet = wt - wc;
+  const qIn = cp * (T3 - T2);
+  const etaTh = (wNet / Math.max(1, qIn)) * 100;
+  const bwr = (wc / Math.max(1, wt)) * 100;
+  const T4_C = T4 - 273.15;
+
+  const metrics = [
+    { label: 'Thermal Efficiency η_th', value: etaTh.toFixed(1), unit: '%', description: `Ideal Carnot-Brayton limit: ${((1 - Math.pow(rp, -exp)) * 100).toFixed(1)}%` },
+    { label: 'Net Specific Work w_net', value: wNet.toFixed(1), unit: 'kJ/kg', description: `Turbine ${wt.toFixed(0)} - Comp ${wc.toFixed(0)} kJ/kg` },
+    { label: 'Back Work Ratio (BWR)', value: bwr.toFixed(1), unit: '%', description: 'Compressor share of turbine power', status: bwr > 65 ? 'warning' : 'normal' },
+    { label: 'Exhaust Temp T₄', value: T4_C.toFixed(0), unit: '°C', description: `Compressor exit T₂ = ${(T2 - 273.15).toFixed(0)} °C` },
+  ];
+
+  return { state: { T1, T2, T3, T4, wc, wt, wNet, qIn, etaTh, bwr, T4_C }, metrics };
+}
+
+function solveBatteryBms(params) {
+  const soc = Math.min(100, Math.max(5, params.socPct ?? 75)) / 100;
+  const cRate = params.cRate ?? 1.5;
+  const Ns = Math.round(params.seriesCells ?? 12);
+  const rIntMohm = params.cellRintMohm ?? 25;
+  const T_amb = params.ambientTempC ?? 25;
+
+  const qAh = 5.0;
+  const iPack = qAh * cRate;
+  const vOcvCell = 3.05 + 1.12 * soc - 0.35 * soc * soc + 0.32 * soc * soc * soc + 0.08 * Math.log(soc + 0.05);
+  const vOcvPack = Ns * vOcvCell;
+  const rPack = Ns * (rIntMohm * 1e-3);
+  const vTerm = Math.max(0, vOcvPack - iPack * rPack);
+  const pLoss = iPack * iPack * rPack;
+  const rTh = 0.85 * (12 / Math.max(1, Ns));
+  const tCell = T_amb + pLoss * rTh;
+
+  const metrics = [
+    { label: 'Terminal Voltage V_t', value: vTerm.toFixed(2), unit: 'V', description: `OCV = ${vOcvPack.toFixed(2)} V (Sag = ${(vOcvPack - vTerm).toFixed(2)} V)` },
+    { label: 'Pack Current I_pack', value: iPack.toFixed(1), unit: 'A', description: `${cRate.toFixed(1)}C discharge (${((vTerm * iPack) / 1000).toFixed(2)} kW)` },
+    { label: 'Cell Temp T_cell', value: tCell.toFixed(1), unit: '°C', description: `UL 2580 trip limit: 60.0°C`, status: tCell >= 60 ? 'alert' : tCell >= 45 ? 'warning' : 'normal' },
+    { label: 'Joule Heat Loss P_loss', value: pLoss.toFixed(1), unit: 'W', description: `I²R dissipation across ${Ns}S (${(rPack * 1000).toFixed(0)} mΩ)` },
+  ];
+
+  return { state: { vOcvPack, vTerm, iPack, pLoss, tCell, rPack }, metrics };
+}
+
+function solveCmosInverter(params) {
+  const Vdd = params.vdd ?? 3.3;
+  const Vin = Math.min(Vdd, Math.max(0, params.vin ?? 1.65));
+  const betaRatio = params.betaRatio ?? 1.0;
+  const Vth = Math.min(Vdd * 0.42, params.vthAbs ?? 0.70);
+  const fMhz = params.switchFreqMhz ?? 100;
+
+  const sqrtB = Math.sqrt(Math.max(0.1, betaRatio));
+  const Vm = (Vdd - Vth + Vth * sqrtB) / (1 + sqrtB);
+  const gain = 12.0;
+  const vOut = Vdd / (1 + Math.exp(gain * (Vin - Vm)));
+  const nmL = Math.max(0, Vm - 0.12 * Vdd);
+  const nmH = Math.max(0, Vdd - Vm - 0.12 * Vdd);
+  const Cl_fF = 50;
+  const pDynUw = (Cl_fF * 1e-15) * Vdd * Vdd * (fMhz * 1e6) * 1e6;
+
+  const metrics = [
+    { label: 'Output Voltage V_out', value: vOut.toFixed(2), unit: 'V', description: `At V_in = ${Vin.toFixed(2)} V (V_DD = ${Vdd.toFixed(1)} V)` },
+    { label: 'Switching Threshold V_M', value: Vm.toFixed(2), unit: 'V', description: `Ideal V_DD/2 = ${(Vdd / 2).toFixed(2)} V` },
+    { label: 'Noise Margin (NM_L / NM_H)', value: `${nmL.toFixed(2)} / ${nmH.toFixed(2)}`, unit: 'V', description: 'JEDEC logic immunity headroom', status: Math.min(nmL, nmH) < 0.25 ? 'warning' : 'normal' },
+    { label: 'Dynamic Power P_dyn', value: pDynUw.toFixed(2), unit: 'µW', description: `C_L=50 fF @ ${fMhz} MHz` },
+  ];
+
+  return { state: { Vdd, Vin, Vm, vOut, nmL, nmH, pDynUw }, metrics };
+}
+
+function solveOpenChannel(params) {
+  const g = 9.80665;
+  const Q = Math.max(0.1, params.dischargeQ ?? 6.0);
+  const b = Math.max(0.2, params.channelWidthB ?? 3.0);
+  const y1 = Math.max(0.05, params.flowDepthY1 ?? 0.45);
+  const S0 = Math.max(0.0001, params.bedSlopeS0 ?? 0.003);
+  const n = Math.max(0.005, params.manningN ?? 0.013);
+
+  const q = Q / b;
+  const V1 = q / y1;
+  const Fr1 = V1 / Math.sqrt(g * y1);
+  const yCrit = Math.pow((q * q) / g, 1 / 3);
+  const E1 = y1 + (V1 * V1) / (2 * g);
+
+  const isJump = Fr1 > 1.02;
+  const y2 = isJump ? (y1 / 2) * (Math.sqrt(1 + 8 * Fr1 * Fr1) - 1) : y1;
+  const deltaE = isJump ? Math.pow(y2 - y1, 3) / (4 * y1 * y2) : 0;
+
+  // Bisection for Manning's normal depth y_n
+  let lo = 0.01;
+  let hi = 20.0;
+  for (let i = 0; i < 40; i++) {
+    const mid = 0.5 * (lo + hi);
+    const A = b * mid;
+    const P = b + 2 * mid;
+    const Qm = (1 / n) * A * Math.pow(A / P, 2 / 3) * Math.sqrt(S0);
+    if (Qm < Q) lo = mid;
+    else hi = mid;
+  }
+  const yNormal = 0.5 * (lo + hi);
+  const regime = Fr1 > 1.02 ? 'SUPERCRITICAL' : Fr1 < 0.98 ? 'SUBCRITICAL' : 'CRITICAL';
+
+  const metrics = [
+    {
+      label: 'Froude Number Fr₁',
+      value: Fr1.toFixed(2),
+      unit: '',
+      description: `${regime} flow (V₁ = ${V1.toFixed(2)} m/s)`,
+      status: Fr1 > 4.5 ? 'warning' : 'normal',
+    },
+    {
+      label: 'Critical Depth y_c',
+      value: yCrit.toFixed(3),
+      unit: 'm',
+      description: `Normal depth y_n = ${yNormal.toFixed(3)} m (E₁ = ${E1.toFixed(2)} m)`,
+    },
+    {
+      label: 'Sequent Depth y₂',
+      value: y2.toFixed(3),
+      unit: 'm',
+      description: isJump ? `Jump height Δy = ${(y2 - y1).toFixed(2)} m` : 'No hydraulic jump (Fr₁ ≤ 1)',
+    },
+    {
+      label: 'Jump Energy Loss ΔE',
+      value: deltaE.toFixed(3),
+      unit: 'm',
+      description: isJump ? `${((deltaE / E1) * 100).toFixed(1)}% specific energy dissipated` : '0% jump dissipation',
+    },
+  ];
+
+  return { state: { Q, b, y1, S0, n, V1, Fr1, yCrit, E1, y2, deltaE, yNormal, isJump }, metrics };
+}
+
+function solveWheatstoneBridge(params) {
+  const Vexc = Math.max(0.5, params.excitationV ?? 5.0);
+  const microstrain = params.microstrain ?? 1000;
+  const GF = Math.max(0.5, params.gaugeFactor ?? 2.1);
+  const N = Math.min(4, Math.max(1, Math.round(params.bridgeConfig ?? 1)));
+  const G = Math.max(1, params.inaGain ?? 200);
+
+  const eps = microstrain * 1e-6;
+  const gfEps = GF * eps;
+  let vBridge = 0;
+  if (N === 1) {
+    vBridge = Vexc * (gfEps / (4 + 2 * gfEps));
+  } else if (N === 2) {
+    vBridge = Vexc * (gfEps / 2);
+  } else if (N === 3) {
+    vBridge = Vexc * ((3 * gfEps) / (4 + gfEps));
+  } else {
+    vBridge = Vexc * gfEps;
+  }
+
+  const vLinear = Vexc * ((N * gfEps) / 4);
+  const vBridgeMv = vBridge * 1000;
+  const nonlinPct = Math.abs(vLinear) > 1e-12 ? (Math.abs(vBridge - vLinear) / Math.abs(vLinear)) * 100 : 0;
+  const rawOut = G * vBridge;
+  const railLimit = 10.5;
+  const isSaturated = Math.abs(rawOut) > railLimit;
+  const vOut = Math.max(-railLimit, Math.min(railLimit, rawOut));
+  const stressMpa = 200.0 * microstrain * 1e-3; // Steel E = 200 GPa
+  const cfgName = N === 1 ? 'Quarter (1×)' : N === 2 ? 'Half (2×)' : N === 4 ? 'Full (4×)' : '3-Arm (3×)';
+
+  const metrics = [
+    {
+      label: 'Bridge Output V_br',
+      value: vBridgeMv.toFixed(3),
+      unit: 'mV',
+      description: `${cfgName} @ ΔR/R = ${(gfEps * 1e3).toFixed(2)}‰`,
+    },
+    {
+      label: 'INA Output V_out',
+      value: vOut.toFixed(2),
+      unit: 'V',
+      description: isSaturated ? 'SATURATED at ±10.5 V rail!' : `Gain G = ${G} V/V`,
+      status: isSaturated ? 'alert' : 'normal',
+    },
+    {
+      label: 'Nonlinearity Error',
+      value: nonlinPct.toFixed(3),
+      unit: '%',
+      description: N === 1 ? 'Quarter-bridge inherent nonlinearity' : 'Balanced bridge cancellation',
+      status: nonlinPct > 0.5 ? 'warning' : 'normal',
+    },
+    {
+      label: 'Steel Stress σ',
+      value: stressMpa.toFixed(1),
+      unit: 'MPa',
+      description: `Uniaxial Hooke’s law (E = 200 GPa)`,
+    },
+  ];
+
+  return { state: { Vexc, microstrain, GF, N, G, vBridgeMv, vOut, nonlinPct, stressMpa, isSaturated }, metrics };
+}
+
 function computeSimulation(type, params, t, dt) {
   switch (type) {
     case 'transformer_test':
@@ -1878,6 +2200,22 @@ function computeSimulation(type, params, t, dt) {
       return solveLiquidExtraction(params);
     case 'quantum_tunneling':
       return solveQuantumTunneling(params);
+    case 'power_factor':
+      return solvePowerFactor(params);
+    case 'pipe_flow':
+      return solvePipeFlow(params);
+    case 'relay_tcc':
+      return solveRelayTcc(params);
+    case 'brayton_cycle':
+      return solveBraytonCycle(params);
+    case 'battery_bms':
+      return solveBatteryBms(params);
+    case 'cmos_inverter':
+      return solveCmosInverter(params);
+    case 'open_channel':
+      return solveOpenChannel(params);
+    case 'wheatstone_bridge':
+      return solveWheatstoneBridge(params);
     default:
       return {
         state: { t, genericVal: Math.sin(t * 2.0) },

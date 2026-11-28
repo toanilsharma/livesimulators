@@ -1822,4 +1822,426 @@ export function renderRefrigerationCycle(rc: RenderContext, p: RefrigerationPara
   ctx.fillText(`FLOW: ${(mFlow * 3600).toFixed(0)} kg/h`, plotLeft + plotW - 60, 30);
 }
 
+// ---------------------------------------------------------------------------
+// 9. PIPE FLOW, MOODY FRICTION FACTOR & DARCY-WEISBACH RENDERER
+// ---------------------------------------------------------------------------
+export interface PipeFlowParams {
+  flowRateM3h: number;
+  pipeDiaMm: number;
+  pipeLengthM: number;
+  roughnessMm: number;
+  viscosityCp: number;
+}
+
+export function renderPipeFlow(rc: RenderContext, p: PipeFlowParams) {
+  const { ctx, w, h, t } = rc;
+  const Q_m3h = p.flowRateM3h;
+  const D_mm = p.pipeDiaMm;
+  const L_m = p.pipeLengthM;
+  const eps_mm = p.roughnessMm;
+  const mu_cp = p.viscosityCp;
+
+  const rho = 998.2;
+  const g = 9.80665;
+  const D = D_mm / 1000.0;
+  const eps = eps_mm / 1000.0;
+  const mu = mu_cp * 1e-3;
+  const area = (Math.PI * D * D) / 4.0;
+  const vel = (Q_m3h / 3600.0) / Math.max(1e-9, area);
+  const Re = (rho * vel * D) / Math.max(1e-9, mu);
+  const relRough = eps / D;
+
+  const solveColebrook = (reVal: number, rr: number) => {
+    if (reVal < 2300) return 64.0 / Math.max(1.0, reVal);
+    let x = Math.max(1.0, -1.8 * Math.log10(Math.pow(rr / 3.7, 1.11) + 6.9 / reVal));
+    for (let i = 0; i < 4; i++) {
+      const arg = rr / 3.7 + (2.51 * x) / reVal;
+      const gVal = x + 2.0 * Math.log10(arg);
+      const dg = 1.0 + (2.0 * 2.51) / (reVal * Math.LN10 * arg);
+      x = x - gVal / dg;
+    }
+    return 1.0 / (x * x);
+  };
+
+  const f = solveColebrook(Re, relRough);
+  const regime = Re < 2300 ? 'LAMINAR' : Re < 4000 ? 'TRANSITIONAL' : 'TURBULENT';
+  const regimeColor = Re < 2300 ? '#10b981' : Re < 4000 ? '#f59e0b' : '#06b6d4';
+  const hf = f * (L_m / D) * ((vel * vel) / (2.0 * g));
+  const deltaP_kPa = (rho * g * hf) / 1000.0;
+
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('CRANE TP-410 • PIPE HYDRAULICS, VELOCITY PROFILE & MOODY DIAGRAM', 20, 24);
+
+  const hasSplit = w >= 620;
+  const leftW = hasSplit ? Math.round(w * 0.46) : w - 40;
+  const pipeCardX = 20;
+  const pipeCardY = 42;
+  const pipeCardH = h - 94;
+
+  // --- LEFT PANEL: PIPE CROSS-SECTION & VELOCITY PROFILE ---
+  ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(pipeCardX, pipeCardY, leftW, pipeCardH, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = regimeColor;
+  ctx.fillText(`FLOW REGIME: ${regime} (Re = ${Re.toFixed(0)})`, pipeCardX + 14, pipeCardY + 20);
+
+  const pipeTop = pipeCardY + Math.round(pipeCardH * 0.25);
+  const pipeH = Math.max(70, Math.min(140, Math.round(pipeCardH * 0.45 * (0.45 + 0.55 * (D_mm / 300)))));
+  const pipeMidY = pipeCardY + Math.round(pipeCardH * 0.52);
+  const pY1 = pipeMidY - pipeH / 2;
+  const pY2 = pipeMidY + pipeH / 2;
+  const pX1 = pipeCardX + 18;
+  const pX2 = pipeCardX + leftW - 18;
+  const pW = pX2 - pX1;
+
+  // Pipe interior
+  ctx.fillStyle = 'rgba(6, 182, 212, 0.08)';
+  ctx.fillRect(pX1, pY1, pW, pipeH);
+  // Pipe walls
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(pX1, pY1); ctx.lineTo(pX2, pY1);
+  ctx.moveTo(pX1, pY2); ctx.lineTo(pX2, pY2);
+  ctx.stroke();
+
+  // Animated fluid tracer particles (speed proportional to velocity profile u(r))
+  const isLaminar = Re < 2300;
+  for (let row = 0; row < 7; row++) {
+    const rNorm = -0.82 + (row / 6) * 1.64; // -0.82 to +0.82
+    const profileFrac = isLaminar
+      ? 1 - rNorm * rNorm
+      : Math.pow(Math.max(0.05, 1 - Math.abs(rNorm)), 1 / 7);
+    const yRow = pipeMidY + rNorm * (pipeH / 2);
+    const speedPx = (40 + Math.min(180, vel * 35)) * profileFrac;
+    for (let k = 0; k < 4; k++) {
+      const px = pX1 + ((t * speedPx + k * (pW / 4)) % pW);
+      ctx.fillStyle = regimeColor;
+      ctx.beginPath();
+      ctx.arc(px, yRow, isLaminar ? 2.5 : 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Velocity profile envelope curve
+  const profBaseX = pX1 + 24;
+  const profMaxW = Math.min(80, pW * 0.28);
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let i = 0; i <= 30; i++) {
+    const rNorm = -1 + (i / 30) * 2;
+    const frac = isLaminar
+      ? 1 - rNorm * rNorm
+      : Math.pow(Math.max(0, 1 - Math.abs(rNorm)), 1 / 7);
+    const px = profBaseX + frac * profMaxW;
+    const py = pipeMidY + rNorm * (pipeH / 2);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText(isLaminar ? 'Parabolic Profile u(r)' : 'Turbulent 1/7th-Power Profile', pipeCardX + 14, pY2 + 22);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText(`v = ${vel.toFixed(2)} m/s | D = ${D_mm} mm | ε/D = ${relRough.toExponential(1)}`, pipeCardX + 14, pY2 + 38);
+
+  // --- RIGHT PANEL: MOODY FRICTION FACTOR DIAGRAM ---
+  if (hasSplit) {
+    const mX = pipeCardX + leftW + 14;
+    const mY = pipeCardY;
+    const mW = w - mX - 20;
+    const mH = pipeCardH;
+
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+    ctx.strokeStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(mX, mY, mW, mH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('MOODY DIAGRAM (log Re vs f)', mX + 14, mY + 20);
+
+    const gLeft = mX + 42;
+    const gRight = mX + mW - 18;
+    const gTop = mY + 34;
+    const gBot = mY + mH - 34;
+    const gW = gRight - gLeft;
+    const gH = gBot - gTop;
+
+    const logReMin = 2.7; // Re = 500
+    const logReMax = 7.0; // Re = 10^7
+    const fMin = 0.008;
+    const fMax = 0.08;
+    const mapX = (reVal: number) => gLeft + ((Math.log10(Math.max(500, Math.min(1e7, reVal))) - logReMin) / (logReMax - logReMin)) * gW;
+    const mapY = (fVal: number) => gBot - ((Math.log10(Math.max(fMin, Math.min(fMax, fVal))) - Math.log10(fMin)) / (Math.log10(fMax) - Math.log10(fMin))) * gH;
+
+    // Grid & labels
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+    ctx.lineWidth = 1;
+    for (let exp = 3; exp <= 7; exp++) {
+      const gx = mapX(Math.pow(10, exp));
+      ctx.beginPath(); ctx.moveTo(gx, gTop); ctx.lineTo(gx, gBot); ctx.stroke();
+      ctx.font = '9px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(`1e${exp}`, gx - 10, gBot + 14);
+    }
+    [0.01, 0.02, 0.04, 0.06].forEach((fv) => {
+      const gy = mapY(fv);
+      ctx.beginPath(); ctx.moveTo(gLeft, gy); ctx.lineTo(gRight, gy); ctx.stroke();
+      ctx.fillStyle = '#64748b';
+      ctx.fillText(fv.toFixed(2), mX + 8, gy + 3);
+    });
+
+    // Laminar line (Re 500..2300)
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(mapX(500), mapY(64 / 500));
+    ctx.lineTo(mapX(2300), mapY(64 / 2300));
+    ctx.stroke();
+
+    // Reference roughness curves (0.0001, 0.001, 0.01)
+    [0.0001, 0.001, 0.01].forEach((rr) => {
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const reTest = Math.pow(10, Math.log10(3000) + (i / 40) * (7 - Math.log10(3000)));
+        const fv = solveColebrook(reTest, rr);
+        const px = mapX(reTest);
+        const py = mapY(fv);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+
+    // Active relative roughness curve
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 45; i++) {
+      const reTest = Math.pow(10, Math.log10(3000) + (i / 45) * (7 - Math.log10(3000)));
+      const fv = solveColebrook(reTest, relRough);
+      const px = mapX(reTest);
+      const py = mapY(fv);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Operating point dot
+    const opX = mapX(Re);
+    const opY = mapY(f);
+    ctx.fillStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.arc(opX, opY, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`f = ${f.toFixed(4)}`, Math.min(gRight - 64, opX + 8), Math.max(gTop + 14, opY - 8));
+  }
+
+  // Bottom Telemetry Bar
+  const legY = h - 42;
+  ctx.fillStyle = 'rgba(8, 14, 27, 0.95)';
+  ctx.fillRect(20, legY, w - 40, 34);
+  ctx.strokeStyle = 'rgba(6, 182, 212, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(20, legY, w - 40, 34);
+  ctx.font = 'bold 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText(
+    `DARCY-WEISBACH: f = ${f.toFixed(4)} | h_f = ${hf.toFixed(2)} m | ΔP = ${deltaP_kPa.toFixed(2)} kPa (${L_m} m run)`,
+    30,
+    legY + 21
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 10. BRAYTON GAS TURBINE CYCLE RENDERER
+// ---------------------------------------------------------------------------
+export interface BraytonCycleParams {
+  pressureRatio: number;
+  compInletTempC: number;
+  turbineInletTempC: number;
+  compEff: number;
+  turbEff: number;
+}
+
+export function renderBraytonCycle(rc: RenderContext, p: BraytonCycleParams) {
+  const { ctx, w, h, t } = rc;
+  const { pressureRatio: rp, compInletTempC: T1_C, turbineInletTempC: T3_C } = p;
+  const etaC = p.compEff / 100;
+  const etaT = p.turbEff / 100;
+
+  const gamma = 1.4;
+  const cp = 1.005;
+  const exp = (gamma - 1) / gamma;
+  const T1 = T1_C + 273.15;
+  const T3 = T3_C + 273.15;
+  const T2s = T1 * Math.pow(rp, exp);
+  const T2 = T1 + (T2s - T1) / etaC;
+  const T4s = T3 * Math.pow(rp, -exp);
+  const T4 = T3 - etaT * (T3 - T4s);
+
+  const wc = cp * (T2 - T1);
+  const wt = cp * (T3 - T4);
+  const wNet = wt - wc;
+  const qIn = cp * (T3 - T2);
+  const etaTh = (wNet / Math.max(1, qIn)) * 100;
+  const bwr = (wc / Math.max(1, wt)) * 100;
+
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillText('ASME PTC 22 • BRAYTON GAS TURBINE POWER CYCLE (T-s DIAGRAM & TURBOMACHINERY)', 20, 24);
+
+  const hasSplit = w >= 620;
+  const leftW = hasSplit ? Math.round(w * 0.48) : w - 40;
+  const cardY = 42;
+  const cardH = h - 92;
+
+  // --- LEFT PANEL: T-s DIAGRAM ---
+  ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(20, cardY, leftW, cardH, 10); ctx.fill(); ctx.stroke();
+
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('TEMPERATURE-ENTROPY (T-s) CYCLE', 34, cardY + 20);
+
+  const gL = 58, gR = 20 + leftW - 24, gT = cardY + 34, gB = cardY + cardH - 34;
+  const gW = gR - gL, gH = gB - gT;
+  const Tmin = 250, Tmax = 1850;
+  const mapT = (tk: number) => gB - ((Math.min(Tmax, Math.max(Tmin, tk)) - Tmin) / (Tmax - Tmin)) * gH;
+
+  // Normalized entropy coordinates for 1 -> 2 -> 3 -> 4
+  const s1x = gL + gW * 0.16;
+  const s2x = s1x + gW * 0.12 * (1 / etaC - 0.85);
+  const s3x = gL + gW * 0.80;
+  const s4x = s3x + gW * 0.10 * (1 - etaT);
+
+  const p1 = { x: s1x, y: mapT(T1) };
+  const p2 = { x: s2x, y: mapT(T2) };
+  const p3 = { x: s3x, y: mapT(T3) };
+  const p4 = { x: s4x, y: mapT(T4) };
+
+  // Shaded cycle area
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+  ctx.quadraticCurveTo((p2.x + p3.x) * 0.5, (p2.y + p3.y) * 0.5 - 12, p3.x, p3.y);
+  ctx.lineTo(p4.x, p4.y);
+  ctx.quadraticCurveTo((p4.x + p1.x) * 0.5, (p4.x + p1.y) * 0 + (p4.y + p1.y) * 0.5 + 10, p1.x, p1.y);
+  ctx.fill();
+
+  // Process lines
+  ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+  ctx.strokeStyle = '#f43f5e';
+  ctx.beginPath(); ctx.moveTo(p2.x, p2.y); ctx.quadraticCurveTo((p2.x + p3.x) * 0.5, (p2.y + p3.y) * 0.5 - 12, p3.x, p3.y); ctx.stroke();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
+  ctx.strokeStyle = '#10b981'; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(p4.x, p4.y); ctx.quadraticCurveTo((p4.x + p1.x) * 0.5, (p4.y + p1.y) * 0.5 + 10, p1.x, p1.y); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // State dots & labels
+  [
+    { pt: p1, lbl: `1 (${T1_C}°C)`, c: '#06b6d4' },
+    { pt: p2, lbl: `2 (${(T2 - 273.15).toFixed(0)}°C)`, c: '#06b6d4' },
+    { pt: p3, lbl: `3 (${T3_C}°C)`, c: '#f43f5e' },
+    { pt: p4, lbl: `4 (${(T4 - 273.15).toFixed(0)}°C)`, c: '#f59e0b' },
+  ].forEach((s) => {
+    ctx.fillStyle = s.c;
+    ctx.beginPath(); ctx.arc(s.pt.x, s.pt.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 9.5px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(s.lbl, Math.min(gR - 58, s.pt.x + 7), s.pt.y + 3);
+  });
+
+  // --- RIGHT PANEL: ANIMATED GAS TURBINE SHAFT TRAIN ---
+  if (hasSplit) {
+    const rX = 20 + leftW + 14;
+    const rW = w - rX - 20;
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+    ctx.strokeStyle = '#1e293b';
+    ctx.beginPath(); ctx.roundRect(rX, cardY, rW, cardH, 10); ctx.fill(); ctx.stroke();
+
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`SINGLE-SHAFT TURBINE TRAIN (r_p = ${rp}:1)`, rX + 14, cardY + 20);
+
+    const midY = cardY + cardH * 0.48;
+    const compX = rX + rW * 0.24;
+    const combX = rX + rW * 0.50;
+    const turbX = rX + rW * 0.76;
+
+    // Rotating Shaft
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(compX - 30, midY); ctx.lineTo(turbX + 35, midY); ctx.stroke();
+
+    // Compressor Trapezoid
+    ctx.fillStyle = 'rgba(6, 182, 212, 0.2)'; ctx.strokeStyle = '#06b6d4'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(compX - 26, midY - 36); ctx.lineTo(compX + 26, midY - 22);
+    ctx.lineTo(compX + 26, midY + 22); ctx.lineTo(compX - 26, midY + 36); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Combustor Flame Chamber
+    const pulse = 0.7 + 0.3 * Math.sin(t * 8);
+    ctx.fillStyle = `rgba(244, 63, 94, ${0.25 * pulse})`; ctx.strokeStyle = '#f43f5e';
+    ctx.beginPath(); ctx.roundRect(combX - 28, midY - 24, 56, 48, 8); ctx.fill(); ctx.stroke();
+
+    // Turbine Trapezoid
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.2)'; ctx.strokeStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(turbX - 26, midY - 22); ctx.lineTo(turbX + 26, midY - 38);
+    ctx.lineTo(turbX + 26, midY + 38); ctx.lineTo(turbX - 26, midY + 22); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#22d3ee'; ctx.fillText('COMP', compX - 13, midY + 52);
+    ctx.fillStyle = '#fb7185'; ctx.fillText('COMB', combX - 13, midY + 52);
+    ctx.fillStyle = '#fbbf24'; ctx.fillText('TURB', turbX - 13, midY + 52);
+  }
+
+  // Bottom Summary Bar
+  const legY = h - 40;
+  ctx.fillStyle = 'rgba(8, 14, 27, 0.95)';
+  ctx.fillRect(20, legY, w - 40, 32);
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(20, legY, w - 40, 32);
+  ctx.font = 'bold 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText(
+    `BRAYTON CYCLE: η_th = ${etaTh.toFixed(1)}% | w_net = ${wNet.toFixed(1)} kJ/kg | BWR = ${bwr.toFixed(1)}% | T₄ = ${(T4 - 273.15).toFixed(0)}°C`,
+    30,
+    legY + 20
+  );
+}
+
 

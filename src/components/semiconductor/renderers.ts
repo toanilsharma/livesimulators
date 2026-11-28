@@ -1385,3 +1385,136 @@ export function renderQuantumTunneling(
   ctx.fillStyle = isResonant ? '#10b981' : '#f59e0b';
   ctx.fillText(isResonant ? 'RESONANT TUNNELING ACTIVE (T(E) ≈ 1.0)' : 'OFF-RESONANCE TUNNELING QUENCHED', w - 360, 31);
 }
+
+// ---------------------------------------------------------------------------
+// 6. CMOS INVERTER VTC & SWITCHING POWER RENDERER
+// ---------------------------------------------------------------------------
+export interface CmosInverterParams {
+  vdd: number;
+  vin: number;
+  betaRatio: number;
+  vthAbs: number;
+  switchFreqMhz: number;
+}
+
+export function renderCmosInverter(rc: RenderContext, p: CmosInverterParams) {
+  const { ctx, w, h } = rc;
+  const Vdd = p.vdd;
+  const Vin = Math.min(Vdd, Math.max(0, p.vin));
+  const Vth = Math.min(Vdd * 0.42, p.vthAbs);
+  const sqrtB = Math.sqrt(Math.max(0.1, p.betaRatio));
+  const Vm = (Vdd - Vth + Vth * sqrtB) / (1 + sqrtB);
+  const gain = 12.0;
+  const vOutAt = (v: number) => Vdd / (1 + Math.exp(gain * (v - Vm)));
+  const vOut = vOutAt(Vin);
+  const nmL = Math.max(0, Vm - 0.12 * Vdd);
+  const nmH = Math.max(0, Vdd - Vm - 0.12 * Vdd);
+  const pDynUw = 50e-15 * Vdd * Vdd * (p.switchFreqMhz * 1e6) * 1e6;
+
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#a855f7';
+  ctx.fillText('JEDEC JESD8 • CMOS INVERTER VOLTAGE TRANSFER CHARACTERISTIC (VTC)', 20, 24);
+
+  const hasSplit = w >= 620;
+  const leftW = hasSplit ? Math.round(w * 0.56) : w - 40;
+  const cardY = 42;
+  const cardH = h - 92;
+
+  ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(20, cardY, leftW, cardH, 10); ctx.fill(); ctx.stroke();
+
+  const gL = 56, gR = 20 + leftW - 22, gT = cardY + 34, gB = cardY + cardH - 34;
+  const gW = gR - gL, gH = gB - gT;
+  const mapX = (v: number) => gL + (v / Math.max(0.1, Vdd)) * gW;
+  const mapY = (v: number) => gB - (v / Math.max(0.1, Vdd)) * gH;
+
+  // Unity V_out = V_in diagonal
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(mapX(0), mapY(0)); ctx.lineTo(mapX(Vdd), mapY(Vdd)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Crowbar Shoot-Through Current I_DD(V_in) (Rose)
+  ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const v = (i / 80) * Vdd;
+    const iNorm = Math.exp(-Math.pow((v - Vm) / (0.16 * Vdd), 2));
+    const px = mapX(v), py = gB - iNorm * (gH * 0.55);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // VTC Curve V_out(V_in) (Cyan)
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const v = (i / 80) * Vdd;
+    const px = mapX(v), py = mapY(vOutAt(v));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  // Operating point
+  const opX = mapX(Vin), opY = mapY(vOut);
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath(); ctx.arc(opX, opY, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText(`VTC V_out(V_in)`, gL + 8, cardY + 20);
+  ctx.fillStyle = '#fb7185';
+  ctx.fillText(`I_DD Crowbar Peak @ V_M=${Vm.toFixed(2)}V`, gL + 120, cardY + 20);
+
+  if (hasSplit) {
+    const rX = 20 + leftW + 14;
+    const rW = w - rX - 20;
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.9)';
+    ctx.strokeStyle = '#1e293b';
+    ctx.beginPath(); ctx.roundRect(rX, cardY, rW, cardH, 10); ctx.fill(); ctx.stroke();
+
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('TRANSISTOR OPERATING REGIONS', rX + 14, cardY + 20);
+
+    const pmosState = Vin > Vdd - Vth ? 'CUTOFF (OFF)' : (Vdd - vOut < Vdd - Vin - Vth ? 'LINEAR' : 'SATURATION');
+    const nmosState = Vin < Vth ? 'CUTOFF (OFF)' : (vOut < Vin - Vth ? 'LINEAR' : 'SATURATION');
+
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#a855f7';
+    ctx.beginPath(); ctx.roundRect(rX + 16, cardY + 42, rW - 32, 42, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d8b4fe';
+    ctx.fillText(`PMOS: ${pmosState}`, rX + 26, cardY + 67);
+
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#06b6d4';
+    ctx.beginPath(); ctx.roundRect(rX + 16, cardY + 96, rW - 32, 42, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#67e8f9';
+    ctx.fillText(`NMOS: ${nmosState}`, rX + 26, cardY + 121);
+
+    ctx.fillStyle = '#10b981';
+    ctx.fillText(`NM_L = ${nmL.toFixed(2)}V | NM_H = ${nmH.toFixed(2)}V`, rX + 16, cardY + 162);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(`P_dyn = ${pDynUw.toFixed(2)} µW`, rX + 16, cardY + 182);
+  }
+
+  const legY = h - 40;
+  ctx.fillStyle = 'rgba(8, 14, 27, 0.95)';
+  ctx.fillRect(20, legY, w - 40, 32);
+  ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(20, legY, w - 40, 32);
+  ctx.font = 'bold 10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#d8b4fe';
+  ctx.fillText(
+    `CMOS: V_in=${Vin.toFixed(2)}V -> V_out=${vOut.toFixed(2)}V | V_M=${Vm.toFixed(2)}V | P_dyn=${pDynUw.toFixed(2)} µW @ ${p.switchFreqMhz} MHz`,
+    30,
+    legY + 20
+  );
+}

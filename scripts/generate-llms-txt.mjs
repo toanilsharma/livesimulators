@@ -181,7 +181,7 @@ export function generateLlmsContent() {
 
   summaryLines.push('');
   summaryLines.push('## Verification Methodology & Quality Assurance');
-  summaryLines.push('- [Numerical Methodology & Standards Reference](https://livesimulators.com/about/methodology.html): Complete documentation of 4th-Order Runge-Kutta (RK4) numerical integrator verification, Butcher tableau, and analytical benchmark proofs across 44 engineering simulators.');
+  summaryLines.push('- [Numerical Methodology & Standards Reference](https://livesimulators.com/about/methodology.html): Complete documentation of 4th-Order Runge-Kutta (RK4) numerical integrator verification, Butcher tableau, and analytical benchmark proofs across 52 engineering simulators.');
 
   summaryLines.push('');
   summaryLines.push('## Companion Engineering Portals');

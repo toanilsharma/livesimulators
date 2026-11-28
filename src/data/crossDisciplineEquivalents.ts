@@ -198,6 +198,102 @@ export const CROSS_DISCIPLINE_EQUIVALENTS: CrossDisciplineEquivalent[] = [
     tooltipText: 'DC motor back-EMF and inertia constitute a classic 2nd-order plant regulated by PID velocity and current loops.',
     sharedMathematicalLaw: 'Coupled Electro-Mechanical State-Space Dynamics',
   },
+
+  // 12. Open-Channel Hydraulics -> Moody Pipe Flow Hydraulics
+  {
+    sourceSimulatorId: 'open-channel-hydraulics',
+    targetSimulatorId: 'pipe-flow-moody',
+    anchorText: 'Pressurized Pipe Equivalent: Darcy-Weisbach & Reynolds Pipe Flow',
+    relationshipType: 'Conservation Law',
+    differentialEquationLatex: 'S_f = \\left(\\frac{n Q}{A R_h^{2/3}}\\right)^2 \\iff h_f = f \\frac{L}{D}\\frac{V^2}{2g}',
+    subtitle: 'Both open-channel Manning flow and pressurized pipe Darcy-Weisbach flow balance gravitational/pressure driving head against wall shear friction.',
+    tooltipText: 'Hydraulic radius R_h = D/4 maps open-channel Manning roughness directly to pressurized pipe friction factor f.',
+    sharedMathematicalLaw: 'Momentum & Wall Shear Head Loss Conservation',
+  },
+
+  // 13. Wheatstone Strain Bridge -> Euler-Bernoulli Beam Bending
+  {
+    sourceSimulatorId: 'wheatstone-strain-bridge',
+    targetSimulatorId: 'beam-bending',
+    anchorText: 'Structural Mechanics Equivalent: Euler-Bernoulli Beam Strain',
+    relationshipType: 'State-Space Isomorphism',
+    differentialEquationLatex: '\\frac{\\Delta R}{R} = GF \\cdot \\varepsilon \\iff \\varepsilon = \\frac{M y}{E I}',
+    subtitle: 'Foil strain gauges mounted on loaded beams measure bending moment curvature directly via piezoresistive bridge imbalance.',
+    tooltipText: 'Flexural bending stress σ = My/I induces surface microstrain ε = σ/E detected by Wheatstone bridge transducers.',
+    sharedMathematicalLaw: 'Hooke’s Law & Piezoresistive Transduction',
+  },
+
+  // 14. Lithium-Ion Battery BMS -> RC / RL Transient Response
+  {
+    sourceSimulatorId: 'lithium-battery-bms',
+    targetSimulatorId: 'rc-rl-transient',
+    anchorText: 'Circuit Dynamics Equivalent: RC Polarization & Thermal Time Constant',
+    relationshipType: 'Differential Equation',
+    differentialEquationLatex: 'V_t = V_{OCV} - I R_{\\text{int}}, \\quad C_{th}\\frac{dT}{dt} + \\frac{T - T_{amb}}{R_{th}} = I^2 R_{\\text{int}}',
+    subtitle: 'Battery electro-thermal dynamics mirror 1st-order RC transient networks in both polarization voltage sag and thermal rise.',
+    tooltipText: 'Thermal capacitance C_th and resistance R_th form a 1st-order RC thermal network driven by I²R Joule heating.',
+    sharedMathematicalLaw: '1st-Order Lumped RC Electro-Thermal Network',
+  },
+
+  // 15. CMOS Inverter VTC -> MOSFET Channel & Pinch-Off
+  {
+    sourceSimulatorId: 'cmos-inverter-vtc',
+    targetSimulatorId: 'mosfet-channel',
+    anchorText: 'Device Physics Equivalent: MOSFET Channel Saturation & Pinch-Off',
+    relationshipType: 'State-Space Isomorphism',
+    differentialEquationLatex: 'I_D = \\frac{\\mu C_{ox}}{2}\\frac{W}{L}(V_{GS} - V_{th})^2 \\implies V_M = \\frac{V_{DD} - |V_{thp}| + V_{thn}\\sqrt{\\beta_n/\\beta_p}}{1 + \\sqrt{\\beta_n/\\beta_p}}',
+    subtitle: 'Complementary PMOS and NMOS Shichman-Hodges saturation characteristics govern the CMOS inverter VTC switching threshold V_M.',
+    tooltipText: 'Single-transistor MOSFET pinch-off equations directly determine CMOS logic noise margins and crowbar shoot-through current.',
+    sharedMathematicalLaw: 'Shichman-Hodges Square-Law Carrier Transport',
+  },
+
+  // 16. Brayton Gas Turbine -> Rankine Steam Power Cycle
+  {
+    sourceSimulatorId: 'brayton-gas-turbine',
+    targetSimulatorId: 'rankine-cycle',
+    anchorText: 'Thermodynamic Equivalent: Rankine Steam Power Cycle',
+    relationshipType: 'Conservation Law',
+    differentialEquationLatex: '\\eta_{\\text{Brayton}} = 1 - r_p^{-(\\gamma-1)/\\gamma} \\iff \\eta_{\\text{Rankine}} = \\frac{w_t - w_p}{q_{\\text{in}}}',
+    subtitle: 'Gas-phase Brayton cycles and vapor-phase Rankine cycles combine into Combined-Cycle Gas Turbine (CCGT) power plants.',
+    tooltipText: 'High-temperature Brayton exhaust gas drives the Heat Recovery Steam Generator (HRSG) of a bottoming Rankine cycle.',
+    sharedMathematicalLaw: 'First & Second Laws of Thermodynamics (Heat Engines)',
+  },
+
+  // 17. Power Factor Correction -> Three-Phase AC Power
+  {
+    sourceSimulatorId: 'power-factor-correction',
+    targetSimulatorId: 'three-phase-ac',
+    anchorText: 'Power Systems Equivalent: Three-Phase Balanced AC Power',
+    relationshipType: 'Conservation Law',
+    differentialEquationLatex: 'S = P + jQ, \\quad Q_c = P(\\tan\\phi_1 - \\tan\\phi_2)',
+    subtitle: 'Shunt capacitor banks cancel inductive reactive power Q_L in 3-phase industrial feeders to minimize apparent current I_rms.',
+    tooltipText: 'Complex power triangle phasor compensation directly reduces line I²R losses in 3-phase distribution feeders.',
+    sharedMathematicalLaw: 'AC Complex Power Conservation (Boucherot’s Theorem)',
+  },
+
+  // 18. Protection Relay TCC -> Buck-Boost Converter SOA
+  {
+    sourceSimulatorId: 'protection-relay-tcc',
+    targetSimulatorId: 'buck-boost-converter',
+    anchorText: 'Power Protection Equivalent: Switching Converter Overcurrent SOA',
+    relationshipType: 'Feedback Dynamics',
+    differentialEquationLatex: 't(I) = \\frac{0.14 \\cdot TMS}{(I/I_p)^{0.02} - 1} \\iff I_{L,\\text{peak}} \\le I_{\\text{sat}}',
+    subtitle: 'Both utility inverse-time relays and power electronics converters rely on time-current coordination to clear faults before thermal damage.',
+    tooltipText: 'Inverse-time I²t thermal limits protect switchgear feeders just as cycle-by-cycle current limiting protects MOSFETs.',
+    sharedMathematicalLaw: 'I²t Adiabatic Thermal Damage & Coordination Envelope',
+  },
+
+  // 19. Moody Pipe Flow -> Centrifugal Pump Affinity Curves
+  {
+    sourceSimulatorId: 'pipe-flow-moody',
+    targetSimulatorId: 'centrifugal-pump-curves',
+    anchorText: 'Turbomachinery Equivalent: Centrifugal Pump System Curve',
+    relationshipType: 'Conservation Law',
+    differentialEquationLatex: 'H_{\\text{sys}}(Q) = H_{\\text{static}} + k Q^2, \\quad k \\propto f \\frac{L}{D^5}',
+    subtitle: 'Darcy-Weisbach pipe friction defines the parabolic system resistance curve intersecting the centrifugal pump head curve.',
+    tooltipText: 'The Moody friction factor f directly sets the quadratic system curve slope H_sys(Q) for pump duty-point matching.',
+    sharedMathematicalLaw: 'Extended Bernoulli Energy Equation',
+  },
 ];
 
 /**

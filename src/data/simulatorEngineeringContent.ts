@@ -951,6 +951,142 @@ export const SIMULATOR_ENGINEERING_CONTENT: Record<string, SimulatorEngineeringC
       },
     ],
   },
+
+  'power-factor-correction': {
+    directAnswerSummary:
+      'Three-phase reactive compensation sizes shunt capacitor banks via $Q_C = P(\\tan\\theta_1 - \\tan\\theta_2)$ and delta capacitance $C_{\\Delta} = \\frac{Q_C}{3\\omega V_L^2}$. Maintaining $\\cos\\phi_2 \\ge 0.95$ minimizes line current $I = \\frac{P}{\\sqrt{3} V_L \\cos\\phi}$ and $I^2 R$ feeder losses. Governed by **IEEE Std 18**, **IEEE Std 519**, and **IEC 60831**.',
+    industrialFailureCase:
+      '**5th-Harmonic Capacitor Bank Resonance Failure in a VFD Manufacturing Plant:** Installing un-detuned 400 V shunt capacitor banks alongside 6-pulse variable frequency drives tuned the bus parallel resonant frequency $f_r = f_1 \\sqrt{S_{sc} / Q_C}$ near 250 Hz (5th harmonic). Amplified harmonic currents blew capacitor fuses and overheated transformer windings within 72 hours. **IEEE Std 519** requires 7% or 14% detuning reactors in series with capacitor steps to shift parallel resonance below the 5th harmonic.',
+    faqs: [
+      {
+        question: 'Why does improving power factor reduce feeder current without reducing real kW?',
+        answer: 'Real power $P$ performs mechanical/thermal work, while reactive power $Q$ oscillates between the source and motor magnetizing inductance. Supplying $Q_C$ locally with capacitors eliminates reactive current from the upstream feeder, lowering total RMS line current.',
+      },
+      {
+        question: 'What happens if a capacitor bank is over-sized beyond unity power factor?',
+        answer: 'Excess leading kVAR drives the bus into a leading power factor, causing Ferranti-style terminal overvoltage during light-load nights and potential utility leading-kVAR penalties.',
+      },
+    ],
+  },
+
+  'pipe-flow-moody': {
+    directAnswerSummary:
+      'Incompressible pipe head loss follows the **Darcy-Weisbach** equation $h_f = f \\frac{L}{D} \\frac{v^2}{2g}$, where friction factor $f = 64/Re$ in laminar flow ($Re < 2300$) and solves the **Colebrook-White** equation $\\frac{1}{\\sqrt{f}} = -2\\log_{10}\\left(\\frac{\\varepsilon/D}{3.7} + \\frac{2.51}{Re\\sqrt{f}}\\right)$ in turbulent flow ($Re \\ge 2300$). Governed by **Crane TP-410** and **ASME MFC-3M**.',
+    industrialFailureCase:
+      '**Under-Sized Cooling Water Header Cavitation & Corrosion:** Replacing a 100 mm steel header with an 80 mm schedule-40 run at constant 45 m³/h nearly tripled frictional pressure drop ($\\Delta P \\propto D^{-5}$), starving downstream heat exchangers of NPSH and accelerating erosion-corrosion past the 3 m/s carbon steel velocity limit. **Crane TP-410** recommends sizing liquid process headers for 1.5–2.5 m/s.',
+    faqs: [
+      {
+        question: 'Why does pipe diameter have such a dramatic effect on pressure drop?',
+        answer: 'Because velocity $v = Q / (\\pi D^2 / 4) \\propto D^{-2}$ and Darcy-Weisbach head loss scales as $v^2 / D$, total pressure drop $\\Delta P$ scales approximately as $D^{-5}$ for a given volumetric flow rate.',
+      },
+      {
+        question: 'When does wall roughness ε stop affecting laminar flow?',
+        answer: 'In laminar flow ($Re < 2300$), viscous shear dominates across the entire cross-section and $f = 64/Re$ is completely independent of wall roughness $\\varepsilon/D$.',
+      },
+    ],
+  },
+
+  'protection-relay-tcc': {
+    directAnswerSummary:
+      'IEC Standard Inverse (SI) overcurrent protection follows $t(I) = \\text{TMS} \\cdot \\frac{0.14}{(I/I_p)^{0.02} - 1}$. Selective feeder coordination mandates a grading margin $\\Delta t = t_2(I_f) - t_1(I_f) \\ge 0.30\\text{ s}$ across the fault spectrum. Governed by **IEC 60255-151** and **IEEE Std C37.112**.',
+    industrialFailureCase:
+      '**Substation Main Incomer Sympathetic Trip During Feeder Cable Fault:** A 11 kV distribution substation experienced total plant blackouts whenever a single downstream motor feeder faulted. Audit revealed upstream relay TMS had been lowered to 0.20 while the feeder relay remained at 0.30, collapsing grading margin below breaker clearing time (60 ms) + CT error. Re-grading per **IEC 60255-151** to $\\Delta t \\ge 0.35\\text{ s}$ restored selective fault isolation.',
+    faqs: [
+      {
+        question: 'Why is a minimum 0.30 s grading margin required between upstream and downstream relays?',
+        answer: 'The 0.30 s margin accounts for downstream circuit breaker opening time (~50–80 ms), relay overshoot, and current transformer (CT) saturation tolerances so the upstream breaker never trips prematurely.',
+      },
+      {
+        question: 'What does Time Multiplier Setting (TMS) control on an IDMT curve?',
+        answer: 'TMS linearly scales the vertical trip time axis without shifting the pickup current $I_p$, allowing engineers to stack parallel curves cleanly.',
+      },
+    ],
+  },
+
+  'brayton-gas-turbine': {
+    directAnswerSummary:
+      'The air-standard Brayton cycle achieves ideal efficiency $\\eta_{\\text{th,ideal}} = 1 - r_p^{-(\\gamma-1)/\\gamma}$ and real net specific work $w_{\\text{net}} = c_p[(T_3 - T_4) - (T_2 - T_1)]$. Compressor and turbine irreversibilities strongly impact Back-Work Ratio ($\\text{BWR} = w_c / w_t$). Governed by **ASME PTC 22** and **ISO 2314**.',
+    industrialFailureCase:
+      '**Hot Ambient Summer Output Derate in Simple-Cycle Peaker Turbines:** During a 45°C desert heatwave, a simple-cycle gas turbine lost 18% of rated shaft MW. Higher inlet air temperature $T_1$ both reduced intake air mass density and increased compressor work $w_c \\propto T_1$, driving BWR upward. Per **ASME PTC 22**, plants install evaporative inlet fogging to restore $T_1$ toward 15°C ISO conditions.',
+    faqs: [
+      {
+        question: 'Why is the gas turbine Back-Work Ratio (~50%) so much higher than a steam Rankine cycle (~1%)?',
+        answer: 'Compressing a compressible gas from 1 bar to 12 bar requires a huge specific volume change ($w = \\int v\\,dP$), whereas a Rankine feed pump compresses nearly incompressible liquid water.',
+      },
+      {
+        question: 'Why does increasing Turbine Inlet Temperature (TIT) boost both work and efficiency?',
+        answer: 'Higher $T_3$ raises the average temperature of heat addition, expanding the $T\\text{-}s$ work area while keeping compressor work $w_c$ unchanged.',
+      },
+    ],
+  },
+
+  'lithium-battery-bms': {
+    directAnswerSummary:
+      'Lithium-Ion battery pack terminal voltage under load follows $V_t = N_s V_{\\text{OCV}}(\\text{SOC}) - I R_{\\text{pack}}$, while internal Joule heating dissipates $P_{\\text{loss}} = I^2 R_{\\text{pack}}$ and drives cell temperature $T_{\\text{cell}} = T_{\\text{amb}} + P_{\\text{loss}} R_{\\text{th}}$. Governed by **IEC 62660-1** and **UL 2580**.',
+    industrialFailureCase:
+      '**High-C Fast-Charge Thermal Runaway in Degraded EV Modules:** Aged Li-Ion cells whose DC internal resistance $R_{\\text{int}}$ doubled from 25 mΩ to 70 mΩ experienced $2.8\\times$ higher $I^2 R$ Joule heating during 4C fast charging. Inadequate BMS thermal derating allowed localized core temperatures to exceed 60°C and trigger SEI exothermic breakdown. **UL 2580** mandates strict cell-level temperature cutoffs and impedance tracking.',
+    faqs: [
+      {
+        question: 'Why does terminal voltage sag immediately when high C-rate load is applied?',
+        answer: 'Ohmic voltage drop $I R_{\\text{pack}}$ across electrolyte, tab welds, and SEI resistance subtracts instantaneously from electrochemical open-circuit voltage $V_{\\text{OCV}}$.',
+      },
+      {
+        question: 'Why does battery aging accelerate thermal stress?',
+        answer: 'Calendar and cycle aging grow the SEI layer, raising internal resistance $R_{\\text{int}}$ and causing $I^2 R_{\\text{int}}$ heat generation to climb linearly with resistance and quadratically with current.',
+      },
+    ],
+  },
+
+  'cmos-inverter-vtc': {
+    directAnswerSummary:
+      'A complementary CMOS inverter switches at $V_M = \\frac{V_{DD} - |V_{thp}| + V_{thn}\\sqrt{\\beta_n/\\beta_p}}{1 + \\sqrt{\\beta_n/\\beta_p}}$ and consumes dynamic switching power $P_{\\text{dyn}} = C_L V_{DD}^2 f_{\\text{clk}}$. Symmetric sizing ($\\beta_n = \\beta_p$) maximizes noise margins $NM_H$ and $NM_L$. Governed by **JEDEC JESD8** and **IEEE Std 162**.',
+    industrialFailureCase:
+      '**Skewed Logic Race & Shoot-Through Heating in High-Speed Clock Buffers:** An unbuffered clock tree built with narrow PMOS pull-ups ($\\beta_n/\\beta_p = 2.8$) shifted $V_M$ down to 1.2 V on a 3.3 V rail, shrinking $NM_L$ below 0.8 V and causing false logic triggers from ground bounce while increasing short-circuit crowbar dissipation. **JEDEC JESD8** recommends matched $W_p/W_n \\approx \\mu_n/\\mu_p$ sizing.',
+    faqs: [
+      {
+        question: 'Why does shoot-through current I_DD spike only near V_in = V_M?',
+        answer: 'At logic 0 or 1, either the NMOS or PMOS is in cutoff, blocking DC current. Near $V_M$, both transistors conduct simultaneously in saturation, creating a brief crowbar path from $V_{DD}$ to GND.',
+      },
+      {
+        question: 'Why is reducing V_DD the most effective way to cut VLSI chip power?',
+        answer: 'Dynamic switching power scales quadratically with supply rail ($P_{\\text{dyn}} \\propto V_{DD}^2$), so halving $V_{DD}$ reduces dynamic power by 75%.',
+      },
+    ],
+  },
+
+  'open-channel-hydraulics': {
+    directAnswerSummary:
+      'Rectangular open-channel flow transitions across critical depth $y_c = (q^2/g)^{1/3}$ where Froude number $Fr = V/\\sqrt{gy} = 1$. When supercritical flow ($Fr_1 > 1$) meets subcritical tailwater, a hydraulic jump forms with sequent depth $y_2 = \\frac{y_1}{2}(\\sqrt{1+8Fr_1^2}-1)$ per **USBR Monograph 25** and **Manning’s Equation**.',
+    industrialFailureCase:
+      '**Spillway Stilling Basin Scour from Swept-Out Hydraulic Jump:** During a 100-year flood discharge, underestimated tailwater depth caused $Fr_1$ to climb above 5.8 while the jump swept downstream off the concrete apron, eroding unarmored riverbed alluvium beneath the dam toe. **USBR Monograph 25** mandates baffle blocks and end sills when $Fr_1 > 4.5$.',
+    faqs: [
+      {
+        question: 'Why does a hydraulic jump dissipate energy even though momentum is conserved?',
+        answer: 'Intense roller turbulence inside the jump converts organized kinetic energy into heat and acoustic losses ($\\Delta E = (y_2-y_1)^3 / (4y_1 y_2)$), while the specific force (pressure + momentum flux) remains balanced.',
+      },
+      {
+        question: 'What is the difference between critical depth y_c and normal depth y_n?',
+        answer: 'Critical depth $y_c$ depends only on unit discharge $q$ (minimum specific energy), whereas normal depth $y_n$ depends on bed slope $S_0$ and Manning roughness $n$ for uniform steady flow.',
+      },
+    ],
+  },
+
+  'wheatstone-strain-bridge': {
+    directAnswerSummary:
+      'A Wheatstone bridge converts tiny piezoresistive strain changes $\\Delta R/R = GF \\cdot \\varepsilon$ into a differential millivolt signal $V_{br}$ amplified by a high-CMRR Instrumentation Amplifier ($V_{out} = G \\cdot V_{br}$). Quarter-bridge circuits exhibit inherent nonlinearity while half/full bridges cancel nonlinearity and thermal drift per **ASTM E251** and **IEEE Std 1451**.',
+    industrialFailureCase:
+      '**Bridge Rail Clipping & Thermal Zero-Drift in Wind-Turbine Blade Testing:** Using a 1-arm quarter-bridge without dummy temperature compensation over a 25 m cable run caused thermal apparent strain to exceed mechanical signal, while setting INA gain $G = 500$ clipped peak gust loads at the $\\pm 10.5\\text{ V}$ ADC rail.',
+    faqs: [
+      {
+        question: 'Why does a Full-Bridge load cell have zero nonlinearity error compared to a Quarter-Bridge?',
+        answer: 'In a symmetric push-pull Full-Bridge ($N=4$), equal and opposite resistance changes in adjacent arms cancel the denominator $\\Delta R$ term exactly, yielding strictly linear output $V_{br} = V_{exc} \\cdot GF \\cdot \\varepsilon$.',
+      },
+      {
+        question: 'Why is an Instrumentation Amplifier (INA) required after a Wheatstone bridge?',
+        answer: 'The bridge outputs only a few millivolts riding on a large $V_{exc}/2$ common-mode voltage; an INA provides high differential gain ($G = 10\\text{–}1000$) with $>100\\text{ dB}$ common-mode rejection.',
+      },
+    ],
+  },
 };
 
 /**

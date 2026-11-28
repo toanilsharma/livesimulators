@@ -151,6 +151,22 @@ const getSimulatorSubCategory = (type: string): { label: string; subfield: strin
       return { label: 'Liquid-Liquid Extraction', subfield: 'Ternary Extraction' };
     case 'quantum_tunneling':
       return { label: 'Quantum Resonant Tunneling', subfield: 'Quantum Well Tunneling' };
+    case 'power_factor':
+      return { label: 'Power Factor & kVAR', subfield: 'Power Quality' };
+    case 'pipe_flow':
+      return { label: 'Moody Pipe Hydraulics', subfield: 'Fluid Mechanics' };
+    case 'relay_tcc':
+      return { label: 'Relay TCC Coordination', subfield: 'Power Protection' };
+    case 'brayton_cycle':
+      return { label: 'Brayton Gas Turbine', subfield: 'Thermodynamics' };
+    case 'battery_bms':
+      return { label: 'Li-Ion Battery BMS', subfield: 'Energy Storage & EV' };
+    case 'cmos_inverter':
+      return { label: 'CMOS Inverter VTC', subfield: 'VLSI & Digital Logic' };
+    case 'open_channel':
+      return { label: 'Open-Channel Hydraulics', subfield: 'Water Resources' };
+    case 'wheatstone_bridge':
+      return { label: 'Wheatstone Strain Bridge', subfield: 'Precision Measurement' };
     default:
       return { label: 'Physics Engine', subfield: 'First-Principles' };
   }
