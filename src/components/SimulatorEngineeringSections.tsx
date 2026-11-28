@@ -110,12 +110,12 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
     <article
       id="simulator-engineering-content"
       aria-label={`${simulator.title} Technical Overview, First-Principles Theory, and Engineering Standards`}
-      className="w-full bg-[#0a0f18] text-slate-100 border-t border-slate-800/80 px-3 sm:px-6 lg:px-8 py-10 space-y-12"
+      className="w-full bg-[#0a0f18] text-slate-100 border-t border-slate-800/80 px-3 sm:px-5 lg:px-8 xl:px-10 py-8 space-y-10"
     >
       {/* 5-Section Jump Navigation Bar for Students & Screen Readers */}
       <nav
         aria-label="Engineering Documentation Sections"
-        className="max-w-6xl mx-auto p-2.5 rounded-xl bg-slate-900/95 border border-slate-800 shadow-md flex items-center justify-between flex-wrap gap-2 text-xs font-mono"
+        className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto p-2.5 rounded-xl bg-slate-900/95 border border-slate-800 shadow-md flex items-center justify-between flex-wrap gap-2 text-xs font-mono"
       >
         <span className="text-slate-400 font-bold uppercase text-[10.5px] px-2 flex items-center gap-1.5">
           <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
@@ -174,7 +174,7 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
       <section
         id="section-insight"
         aria-labelledby="heading-insight"
-        className="max-w-6xl mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
+        className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -414,7 +414,7 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
       <section
         id="section-theory"
         aria-labelledby="heading-theory"
-        className="max-w-6xl mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
+        className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -531,7 +531,7 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
       <section
         id="section-telemetry"
         aria-labelledby="heading-telemetry"
-        className="max-w-6xl mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
+        className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -608,7 +608,7 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
       <section
         id="section-standards"
         aria-labelledby="heading-standards"
-        className="max-w-6xl mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
+        className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -746,7 +746,7 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
       <section
         id="section-curriculum"
         aria-labelledby="heading-curriculum"
-        className="max-w-6xl mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
+        className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
@@ -887,7 +887,7 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
       <section
         id="section-related"
         aria-labelledby="heading-related-simulators"
-        className="max-w-6xl mx-auto pt-4 border-t border-slate-800/80 space-y-4"
+        className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto pt-4 border-t border-slate-800/80 space-y-4"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
