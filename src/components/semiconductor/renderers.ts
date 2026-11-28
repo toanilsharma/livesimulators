@@ -1191,22 +1191,51 @@ export function renderQuantumTunneling(
   const splitX = Math.floor(w * 0.46);
 
   // Physical calculations
-  const m_star = 0.067 * 9.109e-31; // GaAs electron effective mass
-  const hbar = 1.0545718e-34;
-  const q = 1.6021766e-19;
-  const V0_J = p.barrierHeightV0 * q;
-  const d_m = p.barrierWidthD * 1e-9;
-  const w_m = p.wellWidthW * 1e-9;
+  const m_star = 0.067 * 9.1093837e-31; // GaAs electron effective mass
+  const hbar = 1.054571817e-34;
+  const q = 1.602176634e-19;
+  const V0_eV = Math.max(0.05, p.barrierHeightV0);
+  const d_nm = Math.max(0.5, p.barrierWidthD);
+  const w_nm = Math.max(1.0, p.wellWidthW);
+  const V0_J = V0_eV * q;
+  const d_m = d_nm * 1e-9;
+  const w_m = w_nm * 1e-9;
 
-  // Ground state quasi-bound energy in well E1 ≈ pi^2 hbar^2 / (2 m* w^2)
-  const E1_J = (Math.PI * Math.PI * hbar * hbar) / (2 * m_star * w_m * w_m);
+  // Finite square well ground state quasi-bound energy E1
+  const E1_inf_J = (Math.PI * Math.PI * hbar * hbar) / (2 * m_star * w_m * w_m);
+  let eLo = 1e-4 * V0_J;
+  let eHi = Math.min(V0_J * 0.9999, E1_inf_J * 0.9999);
+  for (let iter = 0; iter < 40; iter++) {
+    const eMid = 0.5 * (eLo + eHi);
+    const kWell = Math.sqrt(2 * m_star * eMid) / hbar;
+    if (Math.tan(kWell * w_m * 0.5) < Math.sqrt((V0_J - eMid) / eMid)) eLo = eMid;
+    else eHi = eMid;
+  }
+  const E1_J = 0.5 * (eLo + eHi);
   const E1_meV = (E1_J / q) * 1000;
   const Vpeak_V = (2 * E1_J) / q; // Resonance peak bias
 
+  // Single rectangular barrier transmission T_single(E)
+  const calcSingleBarrierT = (E_J: number) => {
+    const eSafe = Math.max(1e-4 * q, E_J);
+    if (eSafe < V0_J - 1e-6 * q) {
+      const kappa = Math.sqrt(2 * m_star * (V0_J - eSafe)) / hbar;
+      const s = Math.sinh(Math.min(30, kappa * d_m));
+      return 1 / (1 + (V0_J * V0_J * s * s) / (4 * eSafe * (V0_J - eSafe)));
+    }
+    const k2 = Math.sqrt(2 * m_star * Math.max(0, eSafe - V0_J)) / hbar;
+    const s = Math.sin(k2 * d_m);
+    return 1 / (1 + (V0_J * V0_J * s * s) / Math.max(1e-40, 4 * eSafe * (eSafe - V0_J)));
+  };
+
   // Resonant transmission condition
   const biasV = p.biasVoltageVa;
-  const isResonant = Math.abs(biasV - Vpeak_V) < 0.035;
-  const pvcr = Math.max(2.0, (6.8 * (300 / Math.max(50, p.tempK))));
+  const tSingleRes = calcSingleBarrierT(E1_J);
+  const gamma_eV = Math.max(0.002, (E1_meV / 1000) * tSingleRes * 2.5 + 0.00015 * (p.tempK / 300));
+  const isResonant = Math.abs(biasV - Vpeak_V) < Math.max(0.025, gamma_eV * 1.5);
+  const pvcr = Math.max(1.5, (6.8 * (300 / Math.max(50, p.tempK))) * Math.min(2.0, 0.5 / Math.max(0.05, tSingleRes + 0.08)));
+  const kappaVis = Math.sqrt(2 * m_star * Math.max(0.01 * q, V0_J - E1_J)) / hbar * d_m;
+  const decayFactor = Math.min(6.0, Math.max(0.8, kappaVis));
 
   // --- LEFT PANE: Double-Barrier Quantum Well Heterostructure (AlGaAs/GaAs/AlGaAs) ---
   const leftW = splitX - 25;
@@ -1215,11 +1244,11 @@ export function renderQuantumTunneling(
   const qBot = h - 60;
   const qTop = 75;
   const qH = qBot - qTop;
-  const bHeightPx = qH * 0.75;
+  const bHeightPx = qH * Math.min(0.9, Math.max(0.35, V0_eV / 0.60));
 
-  // Barrier widths and positions in pixels
-  const b1X = qLeft + leftW * 0.30;
-  const bW = leftW * 0.12;
+  // Barrier widths and positions in pixels (scaled by d_nm)
+  const b1X = qLeft + leftW * 0.28;
+  const bW = leftW * Math.min(0.18, Math.max(0.06, d_nm / 32));
   const b2X = qLeft + leftW * 0.54;
 
   // Barrier fills
@@ -1266,13 +1295,13 @@ export function renderQuantumTunneling(
       psi = Math.sin((x - qLeft) * 0.45 - p.timeSec * 8) * waveAmp;
     } else if (x >= b1X && x < b1X + bW) {
       const f = (x - b1X) / bW;
-      psi = Math.sin(-p.timeSec * 8) * waveAmp * Math.exp(-2.5 * f);
+      psi = Math.sin(-p.timeSec * 8) * waveAmp * Math.exp(-decayFactor * f);
     } else if (x >= b1X + bW && x < b2X) {
       const f = (x - (b1X + bW)) / (b2X - (b1X + bW));
       psi = Math.sin(f * Math.PI) * (waveAmp * 1.5) * Math.cos(p.timeSec * 8);
     } else if (x >= b2X && x < b2X + bW) {
       const f = (x - b2X) / bW;
-      psi = Math.sin(p.timeSec * 8) * (isResonant ? waveAmp : waveAmp * 0.2) * Math.exp(-2.5 * f);
+      psi = Math.sin(p.timeSec * 8) * (isResonant ? waveAmp : waveAmp * 0.2) * Math.exp(-decayFactor * f);
     } else {
       psi = Math.sin((x - (b2X + bW)) * 0.45 - p.timeSec * 8) * (isResonant ? waveAmp : waveAmp * 0.2);
     }
@@ -1306,7 +1335,7 @@ export function renderQuantumTunneling(
 
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#10b981';
-  ctx.fillText('RTD NEGATIVE DIFFERENTIAL RESISTANCE (NDR) I-V CURVE', plotLeft, plotTop - 10);
+  ctx.fillText('ILLUSTRATIVE RTD NDR I-V CURVE (APPROX. LORENTZIAN)', plotLeft, plotTop - 10);
 
   // Axes
   ctx.strokeStyle = 'rgba(71, 85, 105, 0.7)';

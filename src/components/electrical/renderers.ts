@@ -2222,12 +2222,24 @@ export function renderInductionMotor(rc: RenderContext, p: InductionMotorParams)
 // ---------------------------------------------------------------------------
 // 11. SOLAR PV I-V & MAXIMUM POWER POINT TRACKER (MPPT) RENDERER
 // ---------------------------------------------------------------------------
+export interface SolarPvSweepPoint {
+  voltageV: number;
+  currentA: number;
+  powerW: number;
+}
+
 export interface SolarPvParams {
   irradiance: number;
   cellTemp: number;
   seriesCells: number;
   rSeries: number;
   rShunt: number;
+  ivSweep?: SolarPvSweepPoint[];
+  workerVoc?: number;
+  workerIph?: number;
+  workerPmax?: number;
+  workerVmpp?: number;
+  workerImpp?: number;
 }
 
 export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
@@ -2235,32 +2247,82 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
   const G = p.irradiance || 1000;
   const Tc = p.cellTemp !== undefined ? p.cellTemp : 25;
   const Ns = Math.round(p.seriesCells || 60);
+  const Rs = Math.max(1e-4, p.rSeries !== undefined ? p.rSeries : 0.25);
+  const Rsh = Math.max(1.0, p.rShunt !== undefined ? p.rShunt : 350);
 
-  const Tk = Tc + 273.15;
-  const Vt = (1.38e-23 * Tk) / 1.602e-19;
-  const Iph = (9.2 + 0.0005 * (Tk - 298.15)) * (G / 1000.0);
-  const I0 = 1.5e-9 * Math.pow(Tk / 298.15, 3);
-  const Voc = Math.max(10, Ns * (0.65 - 0.0022 * (Tk - 298.15)) + Ns * Vt * Math.log(Math.max(1e-3, G / 1000.0)));
+  let Voc = p.workerVoc ?? 0;
+  let Iph = p.workerIph ?? 0;
+  let Pmax = p.workerPmax ?? 0;
+  let Vmpp = p.workerVmpp ?? 0;
+  let Impp = p.workerImpp ?? 0;
+  let sweep: SolarPvSweepPoint[] = [];
 
-  const calcI = (v: number) => {
-    const arg = Math.min(45, v / (Ns * 1.25 * Vt));
-    return Math.max(0, Iph - I0 * (Math.exp(arg) - 1.0) - v / 300.0);
-  };
+  if (p.ivSweep && p.ivSweep.length >= 2 && Voc > 0 && Iph > 0) {
+    // Authoritative worker sweep (matches CSV export & metrics 1:1)
+    sweep = p.ivSweep;
+    if (Pmax <= 0) {
+      for (const pt of sweep) {
+        if (pt.powerW > Pmax) {
+          Pmax = pt.powerW;
+          Vmpp = pt.voltageV;
+          Impp = pt.currentA;
+        }
+      }
+    }
+  } else {
+    // Identical 60-step fallback sampling when worker state is not yet populated
+    const Tk = Tc + 273.15;
+    const q = 1.602176634e-19;
+    const kB = 1.380649e-23;
+    const A = 1.25;
+    const Vt = (kB * Tk) / q;
+    const nNsVt = Ns * A * Vt;
+    Iph = (9.2 + 0.0005 * (Tk - 298.15)) * (G / 1000.0);
+    const I0 = 2.78e-8 * Math.pow(Tk / 298.15, 3) * Math.exp((q * 1.12 / (A * kB)) * (1.0 / 298.15 - 1.0 / Tk));
 
-  let Pmax = 0;
-  let Vmpp = 0;
-  let Impp = 0;
-  const steps = 80;
-  for (let s = 0; s <= steps; s++) {
-    const v = (s / steps) * Voc;
-    const i = calcI(v);
-    const pow = v * i;
-    if (pow > Pmax) {
-      Pmax = pow;
-      Vmpp = v;
-      Impp = i;
+    const calcI = (v: number) => {
+      const rhsAtZero = Iph - I0 * (Math.exp(Math.min(50, v / nNsVt)) - 1.0) - v / Rsh;
+      if (rhsAtZero <= 0) return 0;
+      let lo = 0;
+      let hi = Iph;
+      for (let iter = 0; iter < 40; iter++) {
+        const mid = 0.5 * (lo + hi);
+        const vPlusIRs = v + mid * Rs;
+        const rhs = Iph - I0 * (Math.exp(Math.min(50, vPlusIRs / nNsVt)) - 1.0) - vPlusIRs / Rsh;
+        if (mid - rhs < 0) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    };
+
+    let vLo = 0;
+    let vHi = Math.max(10, Ns * 0.9);
+    for (let iter = 0; iter < 40; iter++) {
+      const vMid = 0.5 * (vLo + vHi);
+      const iZero = Iph - I0 * (Math.exp(Math.min(50, vMid / nNsVt)) - 1.0) - vMid / Rsh;
+      if (iZero > 0) vLo = vMid;
+      else vHi = vMid;
+    }
+    Voc = 0.5 * (vLo + vHi);
+
+    const steps = 60;
+    for (let s = 0; s <= steps; s++) {
+      const v = (s / steps) * Voc;
+      const i = calcI(v);
+      const pow = v * i;
+      sweep.push({ voltageV: v, currentA: i, powerW: pow });
+      if (pow > Pmax) {
+        Pmax = pow;
+        Vmpp = v;
+        Impp = i;
+      }
     }
   }
+
+  const sampleAtFrac = (frac: number) => {
+    const idx = Math.min(sweep.length - 1, Math.max(0, Math.round(frac * (sweep.length - 1))));
+    return sweep[idx];
+  };
 
   // Deep tech background
   ctx.fillStyle = '#070b14';
@@ -2363,11 +2425,10 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
   ctx.shadowColor = '#06b6d4';
   ctx.shadowBlur = 8;
   ctx.beginPath();
-  for (let s = 0; s <= steps; s++) {
-    const v = (s / steps) * Voc;
-    const i = calcI(v);
-    const sx = plotLeft + (v / Voc) * plotW;
-    const sy = plotBottom - (i / maxI) * plotH;
+  for (let s = 0; s < sweep.length; s++) {
+    const pt = sweep[s];
+    const sx = plotLeft + (pt.voltageV / Voc) * plotW;
+    const sy = plotBottom - (pt.currentA / maxI) * plotH;
     if (s === 0) ctx.moveTo(sx, sy);
     else ctx.lineTo(sx, sy);
   }
@@ -2376,7 +2437,7 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
 
   // Direct Inline Callout on Blue Curve
   const ivLabelX = plotLeft + plotW * 0.22;
-  const ivLabelY = plotBottom - (calcI(Voc * 0.22) / maxI) * plotH - 14;
+  const ivLabelY = plotBottom - (sampleAtFrac(0.22).currentA / maxI) * plotH - 14;
   ctx.fillStyle = 'rgba(6, 182, 212, 0.2)';
   ctx.strokeStyle = '#06b6d4';
   ctx.lineWidth = 1;
@@ -2395,12 +2456,10 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
   ctx.shadowColor = '#f59e0b';
   ctx.shadowBlur = 8;
   ctx.beginPath();
-  for (let s = 0; s <= steps; s++) {
-    const v = (s / steps) * Voc;
-    const i = calcI(v);
-    const pow = v * i;
-    const sx = plotLeft + (v / Voc) * plotW;
-    const sy = plotBottom - (pow / maxP) * plotH;
+  for (let s = 0; s < sweep.length; s++) {
+    const pt = sweep[s];
+    const sx = plotLeft + (pt.voltageV / Voc) * plotW;
+    const sy = plotBottom - (pt.powerW / maxP) * plotH;
     if (s === 0) ctx.moveTo(sx, sy);
     else ctx.lineTo(sx, sy);
   }
@@ -2409,7 +2468,7 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
 
   // Direct Inline Callout on Yellow Curve
   const pvLabelX = plotLeft + plotW * 0.42;
-  const pvLabelY = plotBottom - ((Voc * 0.42 * calcI(Voc * 0.42)) / maxP) * plotH - 16;
+  const pvLabelY = plotBottom - (sampleAtFrac(0.42).powerW / maxP) * plotH - 16;
   ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
   ctx.strokeStyle = '#f59e0b';
   ctx.lineWidth = 1;

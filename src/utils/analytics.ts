@@ -1,11 +1,70 @@
 /**
  * Central Google Analytics 4 (GA4) Custom Event Tracking Layer
- * Google Tag ID: G-WX8V8HH57V
+ * Google Tag ID: G-WX8V8HH57V (linked tag: GT-MKRVD4QN)
+ * Strictly consent-gated: no script load, config, or event dispatch occurs without 'accepted' consent.
  */
 
-// Helper to safely dispatch events to Google tag / dataLayer
+import { getConsentCookie, getCookieDomain } from './cookies';
+
+export function enableAnalytics(): void {
+  if (typeof window === 'undefined') return;
+  (window as any)['ga-disable-G-WX8V8HH57V'] = false;
+  (window as any)['ga-disable-GT-MKRVD4QN'] = false;
+
+  if (typeof (window as any).__lsInitAnalytics === 'function') {
+    (window as any).__lsInitAnalytics();
+  }
+  if (typeof (window as any).gtag === 'function') {
+    (window as any).gtag('consent', 'update', {
+      analytics_storage: 'granted',
+    });
+  }
+}
+
+export function disableAnalytics(): void {
+  if (typeof window === 'undefined') return;
+  (window as any)['ga-disable-G-WX8V8HH57V'] = true;
+  (window as any)['ga-disable-GT-MKRVD4QN'] = true;
+
+  if (typeof (window as any).gtag === 'function') {
+    (window as any).gtag('consent', 'update', {
+      analytics_storage: 'denied',
+    });
+  }
+
+  // Expire any existing GA cookies across host-only, configured cookie domain, and hostname parent domains
+  if (typeof document !== 'undefined') {
+    const domains = new Set<string>(['']);
+    const configuredDomain = getCookieDomain();
+    if (configuredDomain) {
+      domains.add(configuredDomain);
+      domains.add(configuredDomain.startsWith('.') ? configuredDomain.slice(1) : `.${configuredDomain}`);
+    }
+    if (typeof window !== 'undefined' && window.location && window.location.hostname) {
+      const parts = window.location.hostname.split('.');
+      for (let i = 0; i < parts.length - 1; i++) {
+        const d = parts.slice(i).join('.');
+        domains.add(d);
+        domains.add(`.${d}`);
+      }
+    }
+
+    const cookies = document.cookie ? document.cookie.split(';') : [];
+    for (const raw of cookies) {
+      const name = raw.split('=')[0].trim();
+      if (name === '_ga' || name.startsWith('_ga_') || name === '_gid' || name === '_gat') {
+        for (const dom of domains) {
+          const domAttr = dom ? `; domain=${dom}` : '';
+          document.cookie = `${name}=; path=/${domAttr}; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        }
+      }
+    }
+  }
+}
+
+// Helper to safely dispatch events to Google tag / dataLayer ONLY after consent is granted
 export function trackEvent(eventName: string, params: Record<string, any> = {}): void {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && getConsentCookie() === 'accepted') {
     if (typeof (window as any).gtag === 'function') {
       (window as any).gtag('event', eventName, params);
     } else if (Array.isArray((window as any).dataLayer)) {

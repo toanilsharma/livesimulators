@@ -141,6 +141,65 @@ const wb = compute('wheatstone_bridge', { excitationV: 5.0, microstrain: 1000, g
 assert(Math.abs(wb.state.vBridgeMv - 2.622) < 0.01, `Quarter-bridge V_br expected ~2.622 mV, got ${wb.state.vBridgeMv}`);
 assert(Math.abs(wb.state.vOut - 0.5244) < 0.01, `INA V_out expected ~0.5244 V, got ${wb.state.vOut}`);
 
+// Benchmark 18: Solar PV MPPT Single-Diode Implicit Solver (rSeries & rShunt sensitivity)
+const pvStc = compute('solar_pv', { irradiance: 1000, cellTemp: 25, seriesCells: 60, rSeries: 0.25, rShunt: 350 }, 0, 0.016);
+assert(Math.abs(pvStc.state.Isc - 9.19) < 0.1, `Solar PV STC Isc expected ~9.20 A, got ${pvStc.state.Isc}`);
+assert(Math.abs(pvStc.state.Voc - 37.8) < 0.3, `Solar PV STC Voc expected ~37.8 V, got ${pvStc.state.Voc}`);
+const pvLowRs = compute('solar_pv', { irradiance: 1000, cellTemp: 25, seriesCells: 60, rSeries: 0.05, rShunt: 350 }, 0, 0.016);
+const pvHighRs = compute('solar_pv', { irradiance: 1000, cellTemp: 25, seriesCells: 60, rSeries: 1.00, rShunt: 350 }, 0, 0.016);
+assert(pvHighRs.state.Pmax < pvLowRs.state.Pmax - 30, `Higher rSeries must significantly reduce Pmax (${pvLowRs.state.Pmax.toFixed(1)} -> ${pvHighRs.state.Pmax.toFixed(1)})`);
+assert(pvHighRs.state.FF < pvLowRs.state.FF, 'Higher rSeries must reduce Fill Factor');
+const pvLowRsh = compute('solar_pv', { irradiance: 1000, cellTemp: 25, seriesCells: 60, rSeries: 0.25, rShunt: 50 }, 0, 0.016);
+assert(pvLowRsh.state.Pmax < pvStc.state.Pmax, 'Lower rShunt must reduce Pmax');
+
+// Benchmark 19: PN Junction Doping-Dependent Built-In Potential & Depletion Width
+const pnZero = compute('pn_junction', { biasVoltage: 0, acceptorDoping: 16, donorDoping: 16, temp: 300 }, 0, 0.016);
+assert(Math.abs(pnZero.state.vBi - 0.694) < 0.01, `PN Si 300K V_bi expected ~0.694 V, got ${pnZero.state.vBi}`);
+assert(Math.abs(pnZero.state.wUm - 0.424) < 0.01, `PN Si 300K W_0 expected ~0.424 um, got ${pnZero.state.wUm}`);
+const pnFwd = compute('pn_junction', { biasVoltage: 0.50, acceptorDoping: 16, donorDoping: 16, temp: 300 }, 0, 0.016);
+assert(Math.abs(pnFwd.state.wUm - 0.224) < 0.01, `PN Si 300K W(0.5V) expected ~0.224 um, got ${pnFwd.state.wUm}`);
+const pnLowNa = compute('pn_junction', { biasVoltage: 0, acceptorDoping: 14, donorDoping: 16, temp: 300 }, 0, 0.016);
+const pnHighNa = compute('pn_junction', { biasVoltage: 0, acceptorDoping: 18, donorDoping: 16, temp: 300 }, 0, 0.016);
+assert(pnHighNa.state.vBi > pnLowNa.state.vBi, 'Higher acceptorDoping must increase V_bi');
+assert(pnHighNa.state.wUm < pnLowNa.state.wUm, 'Higher acceptorDoping must narrow depletion width W');
+const pnLowNd = compute('pn_junction', { biasVoltage: 0, acceptorDoping: 16, donorDoping: 14, temp: 300 }, 0, 0.016);
+const pnHighNd = compute('pn_junction', { biasVoltage: 0, acceptorDoping: 16, donorDoping: 18, temp: 300 }, 0, 0.016);
+assert(pnHighNd.state.vBi > pnLowNd.state.vBi, 'Higher donorDoping must increase V_bi');
+assert(pnHighNd.state.wUm < pnLowNd.state.wUm, 'Higher donorDoping must narrow depletion width W');
+
+// Benchmark 20: Quantum Tunneling Finite-Barrier Transmission (barrierHeight & barrierWidth sensitivity)
+const qtLowV0 = compute('quantum_tunneling', { barrierHeight: 0.15, barrierWidth: 2.8, wellWidth: 4.8, biasVoltage: 0.05, tempK: 300 }, 0, 0.016);
+const qtHighV0 = compute('quantum_tunneling', { barrierHeight: 0.60, barrierWidth: 2.8, wellWidth: 4.8, biasVoltage: 0.05, tempK: 300 }, 0, 0.016);
+assert(qtHighV0.state.tSingleInc < qtLowV0.state.tSingleInc, 'Higher barrierHeight must reduce single-barrier transmission T(E)');
+assert(qtHighV0.state.E1_meV > qtLowV0.state.E1_meV, 'Higher barrierHeight must increase finite-well ground state E1');
+const qtThinD = compute('quantum_tunneling', { barrierHeight: 0.25, barrierWidth: 1.5, wellWidth: 4.8, biasVoltage: 0.05, tempK: 300 }, 0, 0.016);
+const qtThickD = compute('quantum_tunneling', { barrierHeight: 0.25, barrierWidth: 5.0, wellWidth: 4.8, biasVoltage: 0.05, tempK: 300 }, 0, 0.016);
+assert(qtThickD.state.tSingleInc < 0.05 * qtThinD.state.tSingleInc, 'Wider barrierWidth must exponentially attenuate tunneling T(E)');
+assert(qtThickD.state.transCoeff < qtThinD.state.transCoeff, 'Wider barrierWidth must reduce off-resonance RTD transmission');
+
+// Task 3A.2 Consistency & Transparency Checks
+assert.strictEqual(pvStc.state.ivSweep.length, 61, 'Solar PV worker ivSweep must have 61 points (60 steps)');
+assert.strictEqual(pvStc.state.ivSweep[0].voltageV, 0, 'Solar PV ivSweep must start at V = 0');
+assert(Math.abs(pvStc.state.ivSweep[60].voltageV - pvStc.state.Voc) < 0.01, 'Solar PV ivSweep end voltage must match Voc');
+const maxSweepPower = Math.max(...pvStc.state.ivSweep.map(pt => pt.powerW));
+assert(Math.abs(maxSweepPower - pvStc.state.Pmax) < 0.01, 'Solar PV Pmax must match ivSweep peak power');
+const elecRenderer = fs.readFileSync('src/components/electrical/renderers.ts', 'utf8');
+assert(elecRenderer.includes('p.ivSweep') && elecRenderer.includes('const steps = 60;'), 'renderSolarPv must consume worker ivSweep and match 60-step fallback');
+
+assert(!dsp.includes('1e-6 * Math.exp(vStep / 0.035)'), 'PN junction inline I-V graph must not use hardcoded 1e-6 * exp(vStep/0.035)');
+assert(dsp.includes('calcPnCurrentMa'), 'PN junction inline I-V graph must use unified calcPnCurrentMa');
+const pnLowDopingFwd = compute('pn_junction', { biasVoltage: 0.45, acceptorDoping: 14, donorDoping: 14, temp: 300 }, 0, 0.016);
+const pnHighDopingFwd = compute('pn_junction', { biasVoltage: 0.45, acceptorDoping: 18, donorDoping: 18, temp: 300 }, 0, 0.016);
+assert(pnLowDopingFwd.state.currentMa > pnHighDopingFwd.state.currentMa, 'PN junction forward current must respond to doping via Is_A');
+const pnColdFwd = compute('pn_junction', { biasVoltage: 0.50, acceptorDoping: 16, donorDoping: 16, temp: 250 }, 0, 0.016);
+const pnWarmFwd = compute('pn_junction', { biasVoltage: 0.50, acceptorDoping: 16, donorDoping: 16, temp: 350 }, 0, 0.016);
+assert(pnWarmFwd.state.currentMa > pnColdFwd.state.currentMa, 'PN junction forward current must respond to temperature');
+
+const semiRenderer = fs.readFileSync('src/components/semiconductor/renderers.ts', 'utf8');
+assert(semiRenderer.includes('ILLUSTRATIVE RTD NDR I-V CURVE'), 'Quantum tunneling renderer must label NDR curve as illustrative');
+const qtRes = compute('quantum_tunneling', { barrierHeight: 0.25, barrierWidth: 2.8, wellWidth: 4.8, biasVoltage: 0.14, tempK: 300 }, 0, 0.016);
+assert(qtRes.metrics.some(m => m.description.includes('Approx.') || m.description.includes('conceptual')), 'Quantum tunneling metrics must disclose approximate/conceptual RTD model');
+
 // Verify all simulators execute cleanly without NaN metrics at default params
 for (const s of ALL_AVAILABLE_SIMULATORS) {
   const defaults = {};

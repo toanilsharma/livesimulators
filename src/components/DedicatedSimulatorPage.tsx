@@ -69,6 +69,7 @@ import { TOP_FLAGSHIP_EMBED_SLUGS } from '../utils/routes';
 import { SimulatorEngineeringSections } from './SimulatorEngineeringSections';
 import { lerpParamsMap, createPhosphorBloomContext, drawGhostOverlay, drawHoverCrosshairHUD, mapCanvasDragToParam } from '../utils/canvasEffects';
 import { useTheme } from '../contexts/ThemeContext';
+import { buildSimulatorCsvExport } from '../utils/csvExport';
 
 // Classroom Projector Mode Proxy: Enforces high-contrast lecture hall colors, 3px thick waveforms, and 1.35x fonts
 const createProjectorContext = (realCtx: CanvasRenderingContext2D): CanvasRenderingContext2D => {
@@ -520,10 +521,13 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
   // Web Worker Physics Engine Bridge for RK4 Integration & Non-Blocking Sliders
   const mathWorkerRef = useRef<MathWorkerBridge | null>(null);
   const latestWorkerStateRef = useRef<Record<string, any>>({});
+  const latestWorkerTypeRef = useRef<string | null>(null);
   const [workerMetrics, setWorkerMetrics] = useState<SimulationMetric[]>([]);
   const metricsFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
+    latestWorkerStateRef.current = {};
+    latestWorkerTypeRef.current = null;
     const bridge = new MathWorkerBridge();
     mathWorkerRef.current = bridge;
     bridge.setParams(simulator.type, params, timeRef.current);
@@ -531,6 +535,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     const unsubscribe = bridge.subscribe((data) => {
       if (data.simulatorType === simulator.type) {
         latestWorkerStateRef.current = data.state;
+        latestWorkerTypeRef.current = data.simulatorType;
         if (data.metrics && data.metrics.length > 0) {
           if (metricsFrameRef.current === null) {
             metricsFrameRef.current = requestAnimationFrame(() => {
@@ -1086,23 +1091,30 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Damköhler Number Da', value: Da.toFixed(2), unit: '', description: 'Reaction rate over mass convection rate' });
   } else if (simulator.type === 'pn_junction') {
     const Va = params['biasVoltage'] !== undefined ? params['biasVoltage'] : 0.60;
-    const logNa = params['acceptorDoping'] || 16;
-    const logNd = params['donorDoping'] || 16;
-    const T = params['temp'] || 300;
-    const vBi = 0.72 * (T / 300);
-    const netBarrier = Math.max(0.04, vBi - Va);
-    const wUm = 0.428 * Math.sqrt(netBarrier / vBi);
-    const vt = 0.0259 * (T / 300);
+    const logNa = params['acceptorDoping'] !== undefined ? params['acceptorDoping'] : 16;
+    const logNd = params['donorDoping'] !== undefined ? params['donorDoping'] : 16;
+    const T = Math.max(150, params['temp'] || 300);
+    const q = 1.602176634e-19;
+    const kB = 1.380649e-23;
+    const epsS = 11.7 * 8.854187817e-12;
+    const vt = (kB * T) / q;
+    const ni_cm3 = 1.5e10 * Math.pow(T / 300, 1.5) * Math.exp((-1.12 * q / (2 * kB)) * (1 / T - 1 / 300));
+    const Na_cm3 = Math.pow(10, logNa);
+    const Nd_cm3 = Math.pow(10, logNd);
+    const vBi = Math.max(0.1, vt * Math.log(Math.max(1.0, (Na_cm3 * Nd_cm3) / (ni_cm3 * ni_cm3))));
+    const netBarrier = Math.max(0.02, vBi - Va);
+    const wUm = Math.max(1e-4, Math.sqrt(((2 * epsS) / q) * (1 / (Na_cm3 * 1e6) + 1 / (Nd_cm3 * 1e6)) * netBarrier) * 1e6);
+    const Is_A = 1e-9 * ((1 / Na_cm3 + 1 / Nd_cm3) / 2e-16) * Math.pow(ni_cm3 / 1.5e10, 2);
     let currentMa = 0;
     if (Va > 0) {
-      currentMa = Math.min(250, 1e-9 * Math.exp(Va / (1.15 * vt)) * 1e3);
+      currentMa = Math.min(250, Is_A * (Math.exp(Math.min(40, Va / (1.15 * vt))) - 1) * 1e3);
     } else {
-      currentMa = -1e-6;
+      currentMa = -Math.max(1e-9, Is_A * 1e3);
     }
     const eMaxKvc = (2 * netBarrier / (wUm * 1e-4)) * 1e-3;
 
     metrics.push({ label: 'Forward Current I_D', value: currentMa < 0.01 ? '< 0.01' : currentMa.toFixed(2), unit: 'mA', description: 'Shockley minority carrier diffusion current' });
-    metrics.push({ label: 'Depletion Width W', value: wUm.toFixed(3), unit: 'µm', description: 'Space charge barrier thickness' });
+    metrics.push({ label: 'Depletion Width W', value: wUm.toFixed(3), unit: 'µm', description: `V_bi = ${vBi.toFixed(3)} V, space charge thickness` });
     metrics.push({ label: 'Effective Barrier Height', value: netBarrier.toFixed(2), unit: 'eV', description: 'Conduction band electron barrier' });
     metrics.push({ label: 'Peak Junction E-Field', value: eMaxKvc.toFixed(1), unit: 'kV/cm', description: 'Maximum electrostatic gradient at junction' });
   } else if (simulator.type === 'distillation_column') {
@@ -1482,20 +1494,58 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     const G = params['irradiance'] || 1000.0;
     const Tc = params['cellTemp'] !== undefined ? params['cellTemp'] : 25.0;
     const Ns = Math.round(params['seriesCells'] || 60);
+    const Rs = Math.max(1e-4, params['rSeries'] !== undefined ? params['rSeries'] : 0.25);
+    const Rsh = Math.max(1.0, params['rShunt'] !== undefined ? params['rShunt'] : 350.0);
 
     const Tk = Tc + 273.15;
-    const Vt = (1.38e-23 * Tk) / 1.602e-19;
+    const q = 1.602176634e-19;
+    const kB = 1.380649e-23;
+    const A = 1.25;
+    const Vt = (kB * Tk) / q;
+    const nNsVt = Ns * A * Vt;
     const Iph = (9.2 + 0.0005 * (Tk - 298.15)) * (G / 1000.0);
-    const Voc = Math.max(10, Ns * (0.65 - 0.0022 * (Tk - 298.15)) + Ns * Vt * Math.log(Math.max(1e-3, G / 1000.0)));
-    const Vmpp = Voc * 0.81;
-    const Impp = Iph * 0.91;
-    const Pmax = Vmpp * Impp;
-    const FF = (Pmax / Math.max(1, Voc * Iph)) * 100.0;
-    const modEff = (Pmax / (1.65 * G)) * 100.0;
+    const I0 = 2.78e-8 * Math.pow(Tk / 298.15, 3) * Math.exp((q * 1.12 / (A * kB)) * (1.0 / 298.15 - 1.0 / Tk));
 
-    metrics.push({ label: 'Max Power P_MPP', value: Pmax.toFixed(1), unit: 'W', description: `Peak power at G = ${G.toFixed(0)} W/m², Tc = ${Tc.toFixed(0)}°C` });
-    metrics.push({ label: 'MPP Voltage V_mp', value: Vmpp.toFixed(1), unit: 'V', description: `Open-circuit Voc = ${Voc.toFixed(1)} V` });
-    metrics.push({ label: 'MPP Current I_mp', value: Impp.toFixed(2), unit: 'A', description: `Short-circuit Isc = ${Iph.toFixed(2)} A` });
+    const solveCurrentAtV = (v: number) => {
+      const rhsAtZero = Iph - I0 * (Math.exp(Math.min(50, v / nNsVt)) - 1.0) - v / Rsh;
+      if (rhsAtZero <= 0) return 0;
+      let lo = 0;
+      let hi = Iph;
+      for (let iter = 0; iter < 40; iter++) {
+        const mid = 0.5 * (lo + hi);
+        const vPlusIRs = v + mid * Rs;
+        const rhs = Iph - I0 * (Math.exp(Math.min(50, vPlusIRs / nNsVt)) - 1.0) - vPlusIRs / Rsh;
+        if (mid - rhs < 0) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    };
+
+    let vLo = 0;
+    let vHi = Math.max(10, Ns * 0.9);
+    for (let iter = 0; iter < 40; iter++) {
+      const vMid = 0.5 * (vLo + vHi);
+      const iZero = Iph - I0 * (Math.exp(Math.min(50, vMid / nNsVt)) - 1.0) - vMid / Rsh;
+      if (iZero > 0) vLo = vMid;
+      else vHi = vMid;
+    }
+    const Voc = 0.5 * (vLo + vHi);
+    const Isc = solveCurrentAtV(0);
+    let Pmax = 0;
+    let Vmpp = 0;
+    let Impp = 0;
+    for (let s = 0; s <= 60; s++) {
+      const v = (s / 60) * Voc;
+      const i = solveCurrentAtV(v);
+      const p = v * i;
+      if (p > Pmax) { Pmax = p; Vmpp = v; Impp = i; }
+    }
+    const FF = (Pmax / Math.max(0.1, Voc * Isc)) * 100.0;
+    const modEff = (Pmax / Math.max(1, Ns * 0.024 * G)) * 100.0;
+
+    metrics.push({ label: 'Peak Power P_max (MPP)', value: Pmax.toFixed(1), unit: 'W', description: `Vmpp = ${Vmpp.toFixed(1)} V, Impp = ${Impp.toFixed(2)} A` });
+    metrics.push({ label: 'Open-Circuit Voltage Voc', value: Voc.toFixed(1), unit: 'V', description: 'Zero current terminal potential' });
+    metrics.push({ label: 'Short-Circuit Current Isc', value: Isc.toFixed(2), unit: 'A', description: 'Zero voltage terminal current' });
     metrics.push({ label: 'Fill Factor (FF)', value: `${FF.toFixed(1)}%`, unit: '', description: `Module efficiency η = ${modEff.toFixed(1)}%` });
   } else if (simulator.type === 'centrifugal_pump') {
     const N = params['pumpSpeed'] || 1750.0;
@@ -1684,26 +1734,60 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Extraction Factor Ef', value: Ef.toFixed(2), unit: '', description: Ef > 1.3 ? 'Optimal Capacity (Ef > 1.3)' : 'Suboptimal Stripping Capacity', status: Ef > 1.0 ? 'normal' : 'warning' });
     metrics.push({ label: 'Extract Flow E1', value: E1.toFixed(0), unit: 'kg/h', description: `Solute enriched extract product phase` });
   } else if (simulator.type === 'quantum_tunneling') {
-    const V0 = params['barrierHeight'] || 0.25;
-    const d = params['barrierWidth'] || 2.8;
-    const w = params['wellWidth'] || 4.8;
-    const Va = params['biasVoltage'] || 0.14;
-    const T = params['tempK'] || 300.0;
+    const V0_eV = Math.max(0.05, params['barrierHeight'] ?? 0.25);
+    const d_nm = Math.max(0.5, params['barrierWidth'] ?? 2.8);
+    const w = Math.max(1.0, params['wellWidth'] ?? 4.8);
+    const Va = params['biasVoltage'] ?? 0.14;
+    const T = params['tempK'] ?? 300.0;
 
-    const m_star = 0.067 * 9.109e-31;
-    const hbar = 1.0545718e-34;
-    const q = 1.6021766e-19;
+    const m_star = 0.067 * 9.1093837e-31;
+    const hbar = 1.054571817e-34;
+    const q = 1.602176634e-19;
+    const kB = 1.380649e-23;
+    const V0_J = V0_eV * q;
+    const d_m = d_nm * 1e-9;
     const w_m = w * 1e-9;
-    const E1_J = (Math.PI * Math.PI * hbar * hbar) / (2.0 * m_star * w_m * w_m);
+
+    const E1_inf_J = (Math.PI * Math.PI * hbar * hbar) / (2.0 * m_star * w_m * w_m);
+    let eLo = 1e-4 * V0_J;
+    let eHi = Math.min(V0_J * 0.9999, E1_inf_J * 0.9999);
+    for (let iter = 0; iter < 40; iter++) {
+      const eMid = 0.5 * (eLo + eHi);
+      const kWell = Math.sqrt(2.0 * m_star * eMid) / hbar;
+      if (Math.tan(kWell * w_m * 0.5) < Math.sqrt((V0_J - eMid) / eMid)) eLo = eMid;
+      else eHi = eMid;
+    }
+    const E1_J = 0.5 * (eLo + eHi);
     const E1_meV = (E1_J / q) * 1000.0;
     const Vpeak = (2.0 * E1_J) / q;
-    const isResonant = Math.abs(Va - Vpeak) < 0.035;
-    const pvcr = Math.max(2.0, (6.8 * (300.0 / Math.max(50.0, T))));
+
+    const calcSingleBarrierT = (E_J: number) => {
+      const eSafe = Math.max(1e-4 * q, E_J);
+      if (eSafe < V0_J - 1e-6 * q) {
+        const kappa = Math.sqrt(2.0 * m_star * (V0_J - eSafe)) / hbar;
+        const s = Math.sinh(Math.min(30.0, kappa * d_m));
+        return 1.0 / (1.0 + (V0_J * V0_J * s * s) / (4.0 * eSafe * (V0_J - eSafe)));
+      }
+      const k2 = Math.sqrt(2.0 * m_star * Math.max(0, eSafe - V0_J)) / hbar;
+      const s = Math.sin(k2 * d_m);
+      return 1.0 / (1.0 + (V0_J * V0_J * s * s) / Math.max(1e-40, 4.0 * eSafe * (eSafe - V0_J)));
+    };
+
+    const E_inc_J = Math.max(0.005 * q, (0.5 * Va) * q + 0.5 * kB * T);
+    const tSingleInc = calcSingleBarrierT(E_inc_J);
+    const tSingleRes = calcSingleBarrierT(E1_J);
+    const gamma_eV = Math.max(0.002, (E1_meV / 1000.0) * tSingleRes * 2.5 + 0.00015 * (T / 300.0));
+    const detuning_eV = 0.5 * (Va - Vpeak);
+    const lorentz = (gamma_eV * gamma_eV * 0.25) / (detuning_eV * detuning_eV + gamma_eV * gamma_eV * 0.25);
+    const transCoeff = Math.min(1.0, tSingleInc + (1.0 - tSingleInc) * lorentz);
+
+    const isResonant = Math.abs(Va - Vpeak) < Math.max(0.025, gamma_eV * 1.5);
+    const pvcr = Math.max(1.5, (6.8 * (300.0 / Math.max(50.0, T))) * Math.min(2.0, 0.5 / Math.max(0.05, tSingleRes + 0.08)));
 
     metrics.push({ label: 'Peak-to-Valley PVCR', value: `${pvcr.toFixed(2)}:1`, unit: '', description: T <= 100 ? 'Cryogenic High PVCR Sharp NDR' : 'Room Temperature Phonon Damping' });
     metrics.push({ label: 'Peak Voltage V_peak', value: Vpeak.toFixed(3), unit: 'V', description: `Resonant alignment at Va = 2E1/e` });
-    metrics.push({ label: 'Bound State Energy E1', value: E1_meV.toFixed(1), unit: 'meV', description: `Quantized ground state in ${w.toFixed(1)}nm GaAs well` });
-    metrics.push({ label: 'Tunneling State', value: isResonant ? 'RESONANT' : 'OFF-PEAK', unit: '', description: isResonant ? 'Peak Transmission T(E) ≈ 1.0 (NDR Onset)' : 'Evanescent Attenuation Active', status: isResonant ? 'normal' : 'warning' });
+    metrics.push({ label: 'Bound State Energy E1', value: E1_meV.toFixed(1), unit: 'meV', description: `Finite-well ground state (${w.toFixed(1)}nm, V0=${V0_eV.toFixed(2)}eV)` });
+    metrics.push({ label: 'Tunneling Transm T(E)', value: transCoeff < 0.01 ? transCoeff.toExponential(2) : transCoeff.toFixed(3), unit: '', description: isResonant ? 'Resonant Transmission Peak (NDR Onset)' : `Evanescent attenuation (d=${d_nm.toFixed(1)}nm)`, status: isResonant ? 'normal' : 'warning' });
   } else if (simulator.type === 'power_factor') {
     const P = params['activePowerKw'] ?? 250.0;
     const pf1 = Math.min(0.999, Math.max(0.3, params['initialPf'] ?? 0.72));
@@ -1990,43 +2074,29 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
   };
 
   const handleExportCSV = () => {
-    let csv = `# LiveSimulators Telemetry Time-Series Export\n`;
-    csv += `# Simulator: ${simulator.title} (ID: ${simulator.id})\n`;
-    csv += `# Department: ${simulator.discipline} | Standard: ${simulator.standardReference || 'IEC / IEEE / ASME'}\n`;
-    csv += `# Timestamp: ${new Date().toISOString()}\n`;
-    csv += `# Parameters: ${Object.entries(params).map(([k, v]) => `${k}=${v}`).join(', ')}\n`;
-    csv += `# Operating Regime: ${workedCalc.regimeTitle} (${workedCalc.regimeDescription})\n`;
-    csv += `# Real-Time Telemetry: ${effectiveMetrics.map(m => `${m.label}=${m.value} ${m.unit}`).join(', ')}\n#\n`;
+    const validWorkerState = latestWorkerTypeRef.current === simulator.type ? latestWorkerStateRef.current : null;
+    const result = buildSimulatorCsvExport({
+      simulator,
+      params,
+      workerState: validWorkerState,
+      effectiveMetrics,
+      pidState: simulator.type === 'pid' ? pidStateRef.current : null,
+      simSpeed,
+    });
 
-    const metricCols = effectiveMetrics.slice(0, 3).map(m => m.label.replace(/[^a-zA-Z0-9_]/g, '_'));
-    csv += `time_sec,time_ms,waveform_primary,waveform_secondary,${metricCols.join(',')}\n`;
-
-    const sampleCount = 200;
-    const timeStep = 0.005;
-    const freq = params['frequency'] || params['fundamentalFreq'] || params['driveFreq'] || 50;
-    const amp = params['voltage'] || params['amplitude'] || params['busVoltage'] || 1.0;
-
-    for (let i = 0; i < sampleCount; i++) {
-      const t = i * timeStep;
-      const tMs = (t * 1000).toFixed(1);
-      const omega = 2 * Math.PI * freq;
-      const y1 = (amp * Math.sin(omega * t)).toFixed(4);
-      const y2 = (amp * Math.cos(omega * t)).toFixed(4);
-      const metricsValues = effectiveMetrics.slice(0, 3).map(m => {
-        const num = parseFloat(m.value);
-        return isNaN(num) ? '0.0000' : num.toFixed(4);
-      });
-      csv += `${t.toFixed(4)},${tMs},${y1},${y2},${metricsValues.join(',')}\n`;
-    }
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([result.csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${simulator.id}_timeseries_${Date.now()}.csv`;
+    a.download = result.filename;
     a.click();
     URL.revokeObjectURL(url);
-    triggerToast("Time-Series CSV Exported!", "200 samples with governing parameter metadata downloaded");
+    const exportLabel = result.exportType === 'TYPE_A_TIME_SERIES'
+      ? 'Time-Series CSV Exported!'
+      : result.exportType === 'TYPE_B_PARAMETER_SWEEP'
+        ? 'Parameter Sweep CSV Exported!'
+        : 'Simulation Results CSV Exported!';
+    triggerToast(exportLabel, `${result.rowCount} real calculated rows downloaded (${result.exportType})`);
     setExportMenuOpen(false);
   };
 
@@ -2664,9 +2734,25 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         ctx.fillText(`CSTR REACTOR & VAN HEERDEN HEAT BALANCE (T = ${estT.toFixed(1)} K)`, 30, 24);
       } else if (simulator.type === 'pn_junction') {
         const Va = params['biasVoltage'] !== undefined ? params['biasVoltage'] : 0.60;
-        const vBi = 0.72;
-        const netBarrier = Math.max(0.04, vBi - Va);
-        const depW = 75 * Math.sqrt(netBarrier / vBi);
+        const logNa = params['acceptorDoping'] !== undefined ? params['acceptorDoping'] : 16;
+        const logNd = params['donorDoping'] !== undefined ? params['donorDoping'] : 16;
+        const T = Math.max(150, params['temp'] || 300);
+        const q = 1.602176634e-19;
+        const kB = 1.380649e-23;
+        const epsS = 11.7 * 8.854187817e-12;
+        const vt = (kB * T) / q;
+        const ni_cm3 = 1.5e10 * Math.pow(T / 300, 1.5) * Math.exp((-1.12 * q / (2 * kB)) * (1 / T - 1 / 300));
+        const Na_cm3 = Math.pow(10, logNa);
+        const Nd_cm3 = Math.pow(10, logNd);
+        const vBi = Math.max(0.1, vt * Math.log(Math.max(1.0, (Na_cm3 * Nd_cm3) / (ni_cm3 * ni_cm3))));
+        const netBarrier = Math.max(0.02, vBi - Va);
+        const wUm = Math.sqrt(((2 * epsS) / q) * (1 / (Na_cm3 * 1e6) + 1 / (Nd_cm3 * 1e6)) * netBarrier) * 1e6;
+        // Simplified empirical saturation current scaling (matches worker solvePnJunction)
+        const Is_A = 1e-9 * ((1 / Na_cm3 + 1 / Nd_cm3) / 2e-16) * Math.pow(ni_cm3 / 1.5e10, 2);
+        const calcPnCurrentMa = (v: number) =>
+          v > 0
+            ? Math.min(250, Is_A * (Math.exp(Math.min(40, v / (1.15 * vt))) - 1) * 1e3)
+            : -Math.max(1e-9, Is_A * 1e3);
 
         // Band diagram on left
         const bdX = 30;
@@ -2674,6 +2760,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         const bdW = w * 0.48;
         const bdH = h - 80;
         const jX = bdX + bdW / 2;
+        const depW = Math.min(bdW * 0.45, Math.max(12, wUm * 165));
 
         ctx.fillStyle = '#060a12';
         ctx.strokeStyle = '#1e293b';
@@ -2749,9 +2836,9 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         for (let vStep = -3.5; vStep <= 0.85; vStep += 0.05) {
-          let curr = vStep > 0 ? 1e-6 * Math.exp(vStep / 0.035) : -0.2;
+          const currMa = calcPnCurrentMa(vStep);
           const px = ivOriginX + vStep * (scW * 0.4);
-          const py = ivOriginY - Math.max(-scH * 0.25, Math.min(scH * 0.65, curr * (scH * 0.4)));
+          const py = ivOriginY - Math.max(-scH * 0.25, Math.min(scH * 0.65, (currMa / 250) * (scH * 0.62)));
           if (vStep === -3.5) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
@@ -2759,12 +2846,16 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
         // Operating dot
         const curDotX = ivOriginX + Va * (scW * 0.4);
-        let curDotY = ivOriginY;
-        if (Va > 0) curDotY -= Math.min(scH * 0.65, 1e-6 * Math.exp(Va / 0.035) * (scH * 0.4));
+        const curMa = calcPnCurrentMa(Va);
+        const curDotY = ivOriginY - Math.max(-scH * 0.25, Math.min(scH * 0.65, (curMa / 250) * (scH * 0.62)));
         ctx.fillStyle = '#f43f5e';
         ctx.beginPath();
         ctx.arc(curDotX, curDotY, 5, 0, 2 * Math.PI);
         ctx.fill();
+
+        ctx.font = '10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('Simplified empirical Is_A model', scX + 8, scY + scH - 8);
 
         ctx.font = '11px "IBM Plex Mono", monospace';
         ctx.fillStyle = '#38bdf8';
@@ -2889,12 +2980,19 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
           slip: params['slip'] !== undefined ? params['slip'] : 0.04,
         });
       } else if (simulator.type === 'solar_pv') {
+        const ws = latestWorkerTypeRef.current === 'solar_pv' ? latestWorkerStateRef.current : null;
         renderSolarPv(rc, {
           irradiance: params['irradiance'] || 1000,
           cellTemp: params['cellTemp'] !== undefined ? params['cellTemp'] : 25,
           seriesCells: params['seriesCells'] || 60,
           rSeries: params['rSeries'] || 0.25,
           rShunt: params['rShunt'] || 350,
+          ivSweep: Array.isArray(ws?.ivSweep) ? ws.ivSweep : undefined,
+          workerVoc: typeof ws?.Voc === 'number' ? ws.Voc : undefined,
+          workerIph: typeof ws?.Iph === 'number' ? ws.Iph : undefined,
+          workerPmax: typeof ws?.Pmax === 'number' ? ws.Pmax : undefined,
+          workerVmpp: typeof ws?.Vmpp === 'number' ? ws.Vmpp : undefined,
+          workerImpp: typeof ws?.Impp === 'number' ? ws.Impp : undefined,
         });
       } else if (simulator.type === 'centrifugal_pump') {
         renderCentrifugalPump(rc, {

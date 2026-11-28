@@ -1,25 +1,56 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WX8V8HH57V"></script>
+    <!-- Consent-First Google Analytics 4 Bootloader (Strictly blocked until consent === 'accepted') -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-WX8V8HH57V', {
-        'linker': {
-          'domains': ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in']
+      (function () {
+        var CONSENT_KEY = 'livesim_cookie_consent';
+        function hasAcceptedConsent() {
+          try {
+            var m = document.cookie.match(/(?:^|;\s*)livesim_cookie_consent=([^;]*)/);
+            if (m) {
+              return decodeURIComponent(m[1]) === 'accepted';
+            }
+            return localStorage.getItem(CONSENT_KEY) === 'accepted';
+          } catch (e) {
+            return false;
+          }
         }
-      });
-      gtag('config', 'GT-MKRVD4QN', {
-        'linker': {
-          'domains': ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in']
-        }
-      });
 
-      console.log('[Google Analytics 4] Measurement ID linked: G-WX8V8HH57V (Tag: GT-MKRVD4QN). Verify link in Google Analytics → Admin → Product Links → Search Console.');
+        window.__lsInitAnalytics = function () {
+          if (window.__lsGaInitialized) return;
+          window.__lsGaInitialized = true;
+          window['ga-disable-G-WX8V8HH57V'] = false;
+          window['ga-disable-GT-MKRVD4QN'] = false;
+
+          window.dataLayer = window.dataLayer || [];
+          if (typeof window.gtag !== 'function') {
+            window.gtag = function () { window.dataLayer.push(arguments); };
+          }
+
+          if (!document.querySelector('script[data-ls-ga="true"]')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-WX8V8HH57V';
+            s.setAttribute('data-ls-ga', 'true');
+            document.head.appendChild(s);
+          }
+
+          window.gtag('js', new Date());
+          window.gtag('consent', 'default', { analytics_storage: 'granted' });
+          window.gtag('config', 'G-WX8V8HH57V', {
+            linker: { domains: ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in'] }
+          });
+          window.gtag('config', 'GT-MKRVD4QN', {
+            send_page_view: false,
+            linker: { domains: ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in'] }
+          });
+        };
+
+        if (hasAcceptedConsent()) {
+          window.__lsInitAnalytics();
+        }
+      })();
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

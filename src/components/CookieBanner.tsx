@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Cookie, Shield, X, Check } from 'lucide-react';
 import { getConsentCookie, setConsentCookie } from '../utils/cookies';
+import { enableAnalytics, disableAnalytics } from '../utils/analytics';
 
 interface CookieBannerProps {
   onNavigateToCookiePolicy: () => void;
@@ -20,21 +21,13 @@ export const CookieBanner: React.FC<CookieBannerProps> = ({ onNavigateToCookiePo
 
   const handleAccept = () => {
     setConsentCookie('accepted');
-    if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
-      (window as any).gtag('consent', 'update', {
-        analytics_storage: 'granted',
-      });
-    }
+    enableAnalytics();
     setVisible(false);
   };
 
   const handleDecline = () => {
     setConsentCookie('rejected');
-    if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
-      (window as any).gtag('consent', 'update', {
-        analytics_storage: 'denied',
-      });
-    }
+    disableAnalytics();
     setVisible(false);
   };
 

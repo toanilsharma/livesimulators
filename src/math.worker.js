@@ -613,27 +613,49 @@ function solveCstr(params) {
 
 function solvePnJunction(params) {
   const Va = params.biasVoltage !== undefined ? params.biasVoltage : 0.60;
-  const T = params.temp || 300;
-  const vBi = 0.72 * (T / 300);
-  const netBarrier = Math.max(0.04, vBi - Va);
-  const wUm = 0.428 * Math.sqrt(netBarrier / vBi);
-  const vt = 0.0259 * (T / 300);
+  const T = Math.max(150, params.temp || 300);
+  const logNa = params.acceptorDoping !== undefined ? params.acceptorDoping : 16;
+  const logNd = params.donorDoping !== undefined ? params.donorDoping : 16;
+
+  const q = 1.602176634e-19;
+  const kB = 1.380649e-23;
+  const eps0 = 8.854187817e-12;
+  const epsS = 11.7 * eps0;
+  const vt = (kB * T) / q;
+
+  // Silicon intrinsic carrier concentration (cm^-3), calibrated to 1.5e10 cm^-3 at 300 K
+  const Eg = 1.12;
+  const ni_cm3 = 1.5e10 * Math.pow(T / 300, 1.5) * Math.exp((-Eg * q / (2 * kB)) * (1 / T - 1 / 300));
+  const Na_cm3 = Math.pow(10, logNa);
+  const Nd_cm3 = Math.pow(10, logNd);
+  const Na_m3 = Na_cm3 * 1e6;
+  const Nd_m3 = Nd_cm3 * 1e6;
+
+  const vBi = Math.max(0.1, vt * Math.log(Math.max(1.0, (Na_cm3 * Nd_cm3) / (ni_cm3 * ni_cm3))));
+  const netBarrier = Math.max(0.02, vBi - Va);
+  const wMeters = Math.sqrt(((2 * epsS) / q) * (1 / Na_m3 + 1 / Nd_m3) * netBarrier);
+  const wUm = Math.max(1e-4, wMeters * 1e6);
+
+  // Doping- and temperature-dependent Shockley saturation current scaling
+  const dopingScale = (1 / Na_cm3 + 1 / Nd_cm3) / (2e-16);
+  const niScale = Math.pow(ni_cm3 / 1.5e10, 2);
+  const Is_A = 1e-9 * dopingScale * niScale;
   let currentMa = 0;
   if (Va > 0) {
-    currentMa = Math.min(250, 1e-9 * Math.exp(Va / (1.15 * vt)) * 1e3);
+    currentMa = Math.min(250, Is_A * (Math.exp(Math.min(40, Va / (1.15 * vt))) - 1) * 1e3);
   } else {
-    currentMa = -1e-6;
+    currentMa = -Math.max(1e-9, Is_A * 1e3);
   }
   const eMaxKvc = (2 * netBarrier / (wUm * 1e-4)) * 1e-3;
 
   const metrics = [
     { label: 'Forward Current I_D', value: currentMa < 0.01 ? '< 0.01' : currentMa.toFixed(2), unit: 'mA', description: 'Shockley minority carrier diffusion current' },
-    { label: 'Depletion Width W', value: wUm.toFixed(3), unit: 'µm', description: 'Space charge barrier thickness' },
+    { label: 'Depletion Width W', value: wUm.toFixed(3), unit: 'µm', description: `V_bi = ${vBi.toFixed(3)} V, space charge thickness` },
     { label: 'Effective Barrier Height', value: netBarrier.toFixed(2), unit: 'eV', description: 'Conduction band electron barrier' },
     { label: 'Peak Junction E-Field', value: eMaxKvc.toFixed(1), unit: 'kV/cm', description: 'Maximum electrostatic gradient at junction' },
   ];
 
-  return { state: { currentMa, wUm, netBarrier, eMaxKvc }, metrics };
+  return { state: { currentMa, wUm, netBarrier, eMaxKvc, vBi, Na_cm3, Nd_cm3 }, metrics };
 }
 
 function solveDistillationColumn(params) {
@@ -1289,6 +1311,12 @@ function solveBodePlot(params) {
 
   const probe = calcG(wProbe);
   const isStable = (pm_deg !== null && pm_deg > 0) && (gm_db === null || gm_db > 0);
+  const bodeSweep = [];
+  for (let i = 0; i <= 60; i++) {
+    const w = 0.1 * Math.pow(3000, i / 60);
+    const g = calcG(w);
+    bodeSweep.push({ freqRadS: Number(w.toFixed(4)), magDb: Number(g.magDb.toFixed(4)), phaseDeg: Number(g.phiDeg.toFixed(3)) });
+  }
 
   const metrics = [
     { label: 'Phase Margin PM', value: pm_deg !== null ? `${pm_deg.toFixed(1)}°` : '> 180°', unit: '', description: `Measured at ω_gc = ${w_gc ? w_gc.toFixed(1) : 'N/A'} rad/s`, status: (pm_deg !== null && pm_deg < 30) ? 'warning' : 'normal' },
@@ -1306,6 +1334,7 @@ function solveBodePlot(params) {
       isStable,
       probeMagDb: probe.magDb,
       probePhiDeg: probe.phiDeg,
+      bodeSweep,
     },
     metrics,
   };
@@ -1435,32 +1464,62 @@ function solveSolarPv(params, t) {
   const Tc = params.cellTemp !== undefined ? params.cellTemp : 25.0;
   const Ns = Math.round(params.seriesCells || 60);
   const Rs = params.rSeries || 0.008;
-  const Rsh = params.rShunt || 300.0;
+  const rShunt = Math.max(1.0, params.rShunt !== undefined ? params.rShunt : 350.0);
+  const rSeries = Math.max(1e-4, Rs !== undefined ? Rs : 0.25);
 
   const Tk = Tc + 273.15;
   const q = 1.602176634e-19;
   const kB = 1.380649e-23;
   const A = 1.25;
   const Vt = (kB * Tk) / q;
+  const nNsVt = Ns * A * Vt;
   const Isc0 = 9.2;
-  const Voc0 = 0.65;
   const alpha_I = 0.0005;
-  const beta_V = -0.0022;
 
   const Iph = (Isc0 + alpha_I * (Tk - 298.15)) * (G / 1000.0);
-  const I0 = 1.5e-9 * Math.pow(Tk / 298.15, 3) * Math.exp((q * 1.12 / (A * kB)) * (1.0 / 298.15 - 1.0 / Tk));
-  const Voc = Math.max(0, Ns * (Voc0 + beta_V * (Tk - 298.15)) + (Ns * Vt * Math.log(Math.max(1e-3, G / 1000.0))));
+  // Dark saturation current calibrated so STC (60 cells, 25C, 1000 W/m2) gives Voc ≈ 37.8 V
+  const I0 = 2.78e-8 * Math.pow(Tk / 298.15, 3) * Math.exp((q * 1.12 / (A * kB)) * (1.0 / 298.15 - 1.0 / Tk));
+
+  // Solve implicit single-diode equation: I = Iph - I0*(exp((V + I*Rs)/(n*Ns*Vt)) - 1) - (V + I*Rs)/Rsh
+  // f(I) = I - rhs(I) is strictly increasing on [0, Iph], so bisection always converges.
+  const solveCurrentAtV = (v) => {
+    const rhsAtZero = Iph - I0 * (Math.exp(Math.min(50, v / nNsVt)) - 1.0) - v / rShunt;
+    if (rhsAtZero <= 0) return 0;
+    let lo = 0;
+    let hi = Iph;
+    for (let iter = 0; iter < 40; iter++) {
+      const mid = 0.5 * (lo + hi);
+      const vPlusIRs = v + mid * rSeries;
+      const rhs = Iph - I0 * (Math.exp(Math.min(50, vPlusIRs / nNsVt)) - 1.0) - vPlusIRs / rShunt;
+      if (mid - rhs < 0) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  };
+
+  // Solve open-circuit voltage Voc where I(V) = 0
+  let vLo = 0;
+  let vHi = Math.max(10, Ns * 0.9);
+  for (let iter = 0; iter < 40; iter++) {
+    const vMid = 0.5 * (vLo + vHi);
+    const iZero = Iph - I0 * (Math.exp(Math.min(50, vMid / nNsVt)) - 1.0) - vMid / rShunt;
+    if (iZero > 0) vLo = vMid;
+    else vHi = vMid;
+  }
+  const Voc = 0.5 * (vLo + vHi);
+  const Isc = solveCurrentAtV(0);
 
   const steps = 60;
   let Pmax = 0;
   let Vmpp = 0;
   let Impp = 0;
+  const ivSweep = [];
 
   for (let s = 0; s <= steps; s++) {
     const v = (s / steps) * Voc;
-    const arg = Math.min(50, (v / (Ns * A * Vt)));
-    const i = Math.max(0, Iph - I0 * (Math.exp(arg) - 1.0) - v / Rsh);
+    const i = solveCurrentAtV(v);
     const p = v * i;
+    ivSweep.push({ voltageV: Number(v.toFixed(4)), currentA: Number(i.toFixed(4)), powerW: Number(p.toFixed(3)) });
     if (p > Pmax) {
       Pmax = p;
       Vmpp = v;
@@ -1468,7 +1527,7 @@ function solveSolarPv(params, t) {
     }
   }
 
-  const FF = (Pmax / Math.max(0.1, Voc * Iph)) * 100.0;
+  const FF = (Pmax / Math.max(0.1, Voc * Isc)) * 100.0;
   const areaM2 = Ns * 0.024;
   const PinSun = G * areaM2;
   const moduleEff = (Pmax / Math.max(1, PinSun)) * 100.0;
@@ -1476,12 +1535,12 @@ function solveSolarPv(params, t) {
   const metrics = [
     { label: 'Peak Power P_max (MPP)', value: Pmax.toFixed(1), unit: 'W', description: `Vmpp = ${Vmpp.toFixed(1)} V, Impp = ${Impp.toFixed(2)} A` },
     { label: 'Open-Circuit Voltage Voc', value: Voc.toFixed(1), unit: 'V', description: 'Zero current terminal potential' },
-    { label: 'Short-Circuit Current Isc', value: Iph.toFixed(2), unit: 'A', description: 'Zero voltage saturation current' },
+    { label: 'Short-Circuit Current Isc', value: Isc.toFixed(2), unit: 'A', description: 'Zero voltage terminal current' },
     { label: 'Fill Factor (FF)', value: `${FF.toFixed(1)}%`, unit: '', description: `Module efficiency η = ${moduleEff.toFixed(1)}%` },
   ];
 
   return {
-    state: { G, Tc, Ns, Iph, Voc, Vmpp, Impp, Pmax, FF, moduleEff },
+    state: { G, Tc, Ns, rSeries, rShunt, Iph, Isc, Voc, Vmpp, Impp, Pmax, FF, moduleEff, ivSweep },
     metrics,
   };
 }
@@ -1522,8 +1581,18 @@ function solveCentrifugalPump(params) {
     { label: 'Pump Efficiency η', value: `${(etaHyd * 100).toFixed(1)}%`, unit: '', description: `BEP: ${Qbep.toFixed(0)} m³/h, NPSHr: ${npshReq.toFixed(1)}m` },
   ];
 
+  const pumpSweep = [];
+  for (let i = 0; i <= 40; i++) {
+    const qVal = (i / 40) * Qmax;
+    const hPump = Math.max(0, H0 - kp * qVal * qVal);
+    const hSys = Hstat + kPipe * qVal * qVal;
+    const qN = qVal / Math.max(1, Qbep);
+    const effPct = Math.max(0, Math.min(etaMax, 4.0 * etaMax * qN * (1.0 - 0.5 * qN))) * 100;
+    pumpSweep.push({ flowM3h: Number(qVal.toFixed(3)), headPumpM: Number(hPump.toFixed(3)), headSysM: Number(hSys.toFixed(3)), efficiencyPct: Number(effPct.toFixed(2)) });
+  }
+
   return {
-    state: { N, D_mm, H0, Qmax, Qop, Hop, Qbep, etaHyd, PshaftKw, npshReq, Hstat },
+    state: { N, D_mm, H0, Qmax, Qop, Hop, Qbep, etaHyd, PshaftKw, npshReq, Hstat, pumpSweep },
     metrics,
   };
 }
@@ -1764,28 +1833,74 @@ function solveLiquidExtraction(params) {
 }
 
 function solveQuantumTunneling(params) {
-  const w = params.wellWidth ?? 4.8;
+  const V0_eV = Math.max(0.05, params.barrierHeight ?? 0.25);
+  const d_nm = Math.max(0.5, params.barrierWidth ?? 2.8);
+  const w = Math.max(1.0, params.wellWidth ?? 4.8);
   const Va = params.biasVoltage ?? 0.14;
   const T = params.tempK ?? 300.0;
 
-  const m_star = 0.067 * 9.109e-31;
-  const hbar = 1.0545718e-34;
-  const q = 1.6021766e-19;
+  const m_star = 0.067 * 9.1093837e-31;
+  const hbar = 1.054571817e-34;
+  const q = 1.602176634e-19;
+  const kB = 1.380649e-23;
+  const V0_J = V0_eV * q;
+  const d_m = d_nm * 1e-9;
   const w_m = w * 1e-9;
-  const E1_J = (Math.PI * Math.PI * hbar * hbar) / (2.0 * m_star * w_m * w_m);
+
+  // Finite square well ground-state energy E1 via transcendental equation:
+  // tan(k * w / 2) = sqrt((V0 - E) / E) on (0, min(V0, E1_inf))
+  const E1_inf_J = (Math.PI * Math.PI * hbar * hbar) / (2.0 * m_star * w_m * w_m);
+  let eLo = 1e-4 * V0_J;
+  let eHi = Math.min(V0_J * 0.9999, E1_inf_J * 0.9999);
+  for (let iter = 0; iter < 40; iter++) {
+    const eMid = 0.5 * (eLo + eHi);
+    const kWell = Math.sqrt(2.0 * m_star * eMid) / hbar;
+    const lhs = Math.tan(kWell * w_m * 0.5);
+    const rhs = Math.sqrt((V0_J - eMid) / eMid);
+    if (lhs < rhs) eLo = eMid;
+    else eHi = eMid;
+  }
+  const E1_J = 0.5 * (eLo + eHi);
   const E1_meV = (E1_J / q) * 1000.0;
   const Vpeak = (2.0 * E1_J) / q;
-  const isResonant = Math.abs(Va - Vpeak) < 0.035;
-  const pvcr = Math.max(2.0, (6.8 * (300.0 / Math.max(50.0, T))));
+
+  // Single rectangular barrier transmission coefficient T_single(E)
+  const calcSingleBarrierT = (E_J) => {
+    const eSafe = Math.max(1e-4 * q, E_J);
+    if (eSafe < V0_J - 1e-6 * q) {
+      const kappa = Math.sqrt(2.0 * m_star * (V0_J - eSafe)) / hbar;
+      const kd = Math.min(30.0, kappa * d_m);
+      const s = Math.sinh(kd);
+      return 1.0 / (1.0 + (V0_J * V0_J * s * s) / (4.0 * eSafe * (V0_J - eSafe)));
+    }
+    if (Math.abs(eSafe - V0_J) <= 1e-6 * q) {
+      return 1.0 / (1.0 + (m_star * V0_J * d_m * d_m) / (2.0 * hbar * hbar));
+    }
+    const k2 = Math.sqrt(2.0 * m_star * (eSafe - V0_J)) / hbar;
+    const s = Math.sin(k2 * d_m);
+    return 1.0 / (1.0 + (V0_J * V0_J * s * s) / (4.0 * eSafe * (eSafe - V0_J)));
+  };
+
+  // Incident electron energy under bias + thermal spread, and double-barrier resonant transmission
+  const E_inc_J = Math.max(0.005 * q, (0.5 * Va) * q + 0.5 * kB * T);
+  const tSingleInc = calcSingleBarrierT(E_inc_J);
+  const tSingleRes = calcSingleBarrierT(E1_J);
+  const gamma_eV = Math.max(0.002, (E1_meV / 1000.0) * tSingleRes * 2.5 + 0.00015 * (T / 300.0));
+  const detuning_eV = 0.5 * (Va - Vpeak);
+  const lorentz = (gamma_eV * gamma_eV * 0.25) / (detuning_eV * detuning_eV + gamma_eV * gamma_eV * 0.25);
+  const transCoeff = Math.min(1.0, tSingleInc + (1.0 - tSingleInc) * lorentz);
+
+  const isResonant = Math.abs(Va - Vpeak) < Math.max(0.025, gamma_eV * 1.5);
+  const pvcr = Math.max(1.5, (6.8 * (300.0 / Math.max(50.0, T))) * Math.min(2.0, 0.5 / Math.max(0.05, tSingleRes + 0.08)));
 
   const metrics = [
-    { label: 'Peak-to-Valley PVCR', value: `${pvcr.toFixed(2)}:1`, unit: '', description: T <= 100 ? 'Cryogenic High PVCR Sharp NDR' : 'Room Temperature Phonon Damping' },
-    { label: 'Peak Voltage V_peak', value: Vpeak.toFixed(3), unit: 'V', description: 'Resonant alignment at Va = 2E1/e' },
-    { label: 'Bound State Energy E1', value: E1_meV.toFixed(1), unit: 'meV', description: `Quantized ground state in ${w.toFixed(1)}nm GaAs well` },
-    { label: 'Tunneling State', value: isResonant ? 'RESONANT' : 'OFF-PEAK', unit: '', description: isResonant ? 'Peak Transmission T(E) ≈ 1.0 (NDR Onset)' : 'Evanescent Attenuation Active', status: isResonant ? 'normal' : 'warning' },
+    { label: 'Peak-to-Valley PVCR', value: `${pvcr.toFixed(2)}:1`, unit: '', description: T <= 100 ? 'Cryogenic high-PVCR scaling (conceptual RTD)' : 'Room-temp phonon-damped scaling (conceptual RTD)' },
+    { label: 'Peak Voltage V_peak', value: Vpeak.toFixed(3), unit: 'V', description: 'Approx. resonant alignment at Va = 2E1/e' },
+    { label: 'Bound State Energy E1', value: E1_meV.toFixed(1), unit: 'meV', description: `Symmetric finite-well ground state (${w.toFixed(1)}nm, V0=${V0_eV.toFixed(2)}eV)` },
+    { label: 'Tunneling Transm T(E)', value: transCoeff < 0.01 ? transCoeff.toExponential(2) : transCoeff.toFixed(3), unit: '', description: isResonant ? 'Approx. Lorentzian double-barrier resonance peak' : `Exact T_single & approx. RTD attenuation (d=${d_nm.toFixed(1)}nm)`, status: isResonant ? 'normal' : 'warning' },
   ];
 
-  return { state: { E1_meV, Vpeak, isResonant, pvcr }, metrics };
+  return { state: { E1_meV, Vpeak, isResonant, pvcr, transCoeff, tSingleInc }, metrics };
 }
 
 function solvePowerFactor(params) {
@@ -1956,7 +2071,15 @@ function solveBatteryBms(params) {
     { label: 'Joule Heat Loss P_loss', value: pLoss.toFixed(1), unit: 'W', description: `I²R dissipation across ${Ns}S (${(rPack * 1000).toFixed(0)} mΩ)` },
   ];
 
-  return { state: { vOcvPack, vTerm, iPack, pLoss, tCell, rPack }, metrics };
+  const socSweep = [];
+  for (let sPct = 5; sPct <= 100; sPct += 5) {
+    const s = sPct / 100;
+    const ocv = Ns * (3.05 + 1.12 * s - 0.35 * s * s + 0.32 * s * s * s + 0.08 * Math.log(s + 0.05));
+    const vt = Math.max(0, ocv - iPack * rPack);
+    socSweep.push({ socPct: sPct, ocvPackV: Number(ocv.toFixed(3)), terminalV: Number(vt.toFixed(3)), powerW: Number((vt * iPack).toFixed(2)) });
+  }
+
+  return { state: { vOcvPack, vTerm, iPack, pLoss, tCell, rPack, socSweep }, metrics };
 }
 
 function solveCmosInverter(params) {
@@ -1982,7 +2105,14 @@ function solveCmosInverter(params) {
     { label: 'Dynamic Power P_dyn', value: pDynUw.toFixed(2), unit: 'µW', description: `C_L=50 fF @ ${fMhz} MHz` },
   ];
 
-  return { state: { Vdd, Vin, Vm, vOut, nmL, nmH, pDynUw }, metrics };
+  const vtcSweep = [];
+  for (let i = 0; i <= 50; i++) {
+    const vi = (i / 50) * Vdd;
+    const vo = Vdd / (1 + Math.exp(gain * (vi - Vm)));
+    vtcSweep.push({ vinV: Number(vi.toFixed(4)), voutV: Number(vo.toFixed(4)) });
+  }
+
+  return { state: { Vdd, Vin, Vm, vOut, nmL, nmH, pDynUw, vtcSweep }, metrics };
 }
 
 function solveOpenChannel(params) {
@@ -2045,7 +2175,15 @@ function solveOpenChannel(params) {
     },
   ];
 
-  return { state: { Q, b, y1, S0, n, V1, Fr1, yCrit, E1, y2, deltaE, yNormal, isJump }, metrics };
+  const maxDepthSweep = Math.max(yCrit * 2.5, y2 * 1.4, 2.0);
+  const energySweep = [];
+  for (let i = 1; i <= 40; i++) {
+    const yy = 0.08 + (i / 40) * (maxDepthSweep - 0.08);
+    const ee = yy + (q * q) / (2 * g * yy * yy);
+    energySweep.push({ depthM: Number(yy.toFixed(4)), specificEnergyM: Number(ee.toFixed(4)) });
+  }
+
+  return { state: { Q, b, y1, S0, n, V1, Fr1, yCrit, E1, y2, deltaE, yNormal, isJump, energySweep }, metrics };
 }
 
 function solveWheatstoneBridge(params) {
@@ -2107,7 +2245,15 @@ function solveWheatstoneBridge(params) {
     },
   ];
 
-  return { state: { Vexc, microstrain, GF, N, G, vBridgeMv, vOut, nonlinPct, stressMpa, isSaturated }, metrics };
+  const strainSweep = [];
+  for (let ue = -2000; ue <= 2000; ue += 100) {
+    const gfe = GF * ue * 1e-6;
+    const vb = N === 1 ? Vexc * (gfe / (4 + 2 * gfe)) : N === 2 ? Vexc * (gfe / 2) : N === 3 ? Vexc * ((3 * gfe) / (4 + gfe)) : Vexc * gfe;
+    const vo = Math.max(-railLimit, Math.min(railLimit, G * vb));
+    strainSweep.push({ microstrain: ue, vBridgeMv: Number((vb * 1000).toFixed(4)), vOutV: Number(vo.toFixed(4)) });
+  }
+
+  return { state: { Vexc, microstrain, GF, N, G, vBridgeMv, vOut, nonlinPct, stressMpa, isSaturated, strainSweep }, metrics };
 }
 
 function computeSimulation(type, params, t, dt) {

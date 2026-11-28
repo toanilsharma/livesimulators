@@ -15,6 +15,7 @@ import {
   Activity
 } from 'lucide-react';
 import { getConsentCookie, setConsentCookie } from '../../utils/cookies';
+import { enableAnalytics, disableAnalytics } from '../../utils/analytics';
 
 interface CookiePolicyPageProps {
   onBackToHome: () => void;
@@ -27,27 +28,22 @@ export const CookiePolicyPage: React.FC<CookiePolicyPageProps> = ({
   onNavigateToPrivacy,
   onNavigateToContact
 }) => {
-  const [analyticsConsent, setAnalyticsConsent] = useState<boolean>(true);
+  const [analyticsConsent, setAnalyticsConsent] = useState<boolean>(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
 
   useEffect(() => {
     const saved = getConsentCookie();
-    if (saved === 'rejected') {
-      setAnalyticsConsent(false);
-    } else {
-      setAnalyticsConsent(true);
-    }
+    setAnalyticsConsent(saved === 'accepted');
   }, []);
 
   const handleSavePreferences = () => {
     const consentValue = analyticsConsent ? 'accepted' : 'rejected';
     setConsentCookie(consentValue);
 
-    // Update gtag consent if available
-    if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
-      (window as any).gtag('consent', 'update', {
-        analytics_storage: analyticsConsent ? 'granted' : 'denied',
-      });
+    if (analyticsConsent) {
+      enableAnalytics();
+    } else {
+      disableAnalytics();
     }
 
     setSavedFeedback(true);

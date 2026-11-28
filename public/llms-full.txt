@@ -916,9 +916,9 @@ Photovoltaic solar cell current follows Shockley diode physics $I = I_{\text{ph}
 #### Governing Mathematical Equations & Physics Formulas
 - **Primary Equation (Plain Text)**: `I = I_ph - I_0 [exp((q(V + I R_s) / n N_s k_B T)) - 1] - (V + I R_s / R_sh), P_max = V_mp I_mp`
 - **Primary Equation (LaTeX)**: `$$I = I_{ph} - I_0 \left[\exp\left(\frac{q(V + I R_s)}{n N_s k_B T}\right) - 1\right] - \frac{V + I R_s}{R_{sh}}, \quad P_{max} = V_{mp} I_{mp}$$`
-- **Equation Description**: Photovoltaic single-diode transcendental I-V characteristic with series and shunt parasitics.
+- **Equation Description**: Photovoltaic single-diode transcendental I-V characteristic with series and shunt parasitics. Model limitation: idealized single-diode circuit (fixed n = 1.25, discrete 60-step MPP sweep, no partial-shading multi-string effects).
 - **Supporting Analytical Formulations**:
-  - **Governing Equation (Shockley Semiconductor Diode Equation & Photovoltaic Effect)**: `I = I_ph - I_0 [exp((q(V + I R_s) / n N_s k_B T)) - 1] - (V + I R_s / R_sh), P_max = V_mp I_mp` — Photovoltaic single-diode transcendental I-V characteristic with series and shunt parasitics.
+  - **Governing Equation (Shockley Semiconductor Diode Equation & Photovoltaic Effect)**: `I = I_ph - I_0 [exp((q(V + I R_s) / n N_s k_B T)) - 1] - (V + I R_s / R_sh), P_max = V_mp I_mp` — Photovoltaic single-diode transcendental I-V characteristic with series and shunt parasitics. Model limitation: idealized single-diode circuit (fixed n = 1.25, discrete 60-step MPP sweep, no partial-shading multi-string effects).
     - *Variables*: `G` (Solar Irradiance G): Incident solar radiation flux on panel surface [W/m²]; `T_c` (Cell Temperature Tc): Photovoltaic semiconductor junction temperature [°C]; `N_s` (Series Cells Count): Number of individual p-n junction cells connected in series [dimensionless]; `R_s` (Parasitic Series Resistance): Internal bulk and contact resistance [Ω]; `R_{sh}` (Parasitic Shunt Resistance): P-N junction perimeter leakage resistance [Ω]
 
 #### Input Parameters & Operational Range Limits
@@ -3596,9 +3596,9 @@ Semiconductor P-N diode junctions obey the Shockley equation $J = J_0\left[\exp\
 #### Governing Mathematical Equations & Physics Formulas
 - **Primary Equation (Plain Text)**: `W = √((2ε_s / q)((1 / N_A) + (1 / N_D))(V_bi - V_a)), I = I_s(e^qV_a / k_B T - 1)`
 - **Primary Equation (LaTeX)**: `$$W = \sqrt{\frac{2\epsilon_s}{q}\left(\frac{1}{N_A} + \frac{1}{N_D}\right)(V_{bi} - V_a)}, \quad I = I_s\left(e^{qV_a / k_B T} - 1\right)$$`
-- **Equation Description**: Depletion layer width under applied bias and Shockley ideal diode diffusion current formulation.
+- **Equation Description**: Depletion layer width under applied bias and simplified empirical Shockley I-V scaling. Model limitation: simplified saturation-current scaling I_s without complete minority-carrier diffusion transport, recombination, or reverse breakdown modelling.
 - **Supporting Analytical Formulations**:
-  - **Governing Equation (Poisson's Electrostatic Equation & Fermi-Dirac Carrier Distribution)**: `W = √((2ε_s / q)((1 / N_A) + (1 / N_D))(V_bi - V_a)), I = I_s(e^qV_a / k_B T - 1)` — Depletion layer width under applied bias and Shockley ideal diode diffusion current formulation.
+  - **Governing Equation (Poisson's Electrostatic Equation & Fermi-Dirac Carrier Distribution)**: `W = √((2ε_s / q)((1 / N_A) + (1 / N_D))(V_bi - V_a)), I = I_s(e^qV_a / k_B T - 1)` — Depletion layer width under applied bias and simplified empirical Shockley I-V scaling. Model limitation: simplified saturation-current scaling I_s without complete minority-carrier diffusion transport, recombination, or reverse breakdown modelling.
     - *Variables*: `V_a` (Applied Bias Voltage V_a): External voltage across P-N terminal (negative for reverse bias) [V]; `log(N_A)` (P-Side Doping Log(N_A)): Boron acceptor impurity concentration (log10) [cm⁻³]; `log(N_D)` (N-Side Doping Log(N_D)): Phosphorus donor impurity concentration (log10) [cm⁻³]; `T` (Operating Temperature): Junction crystal lattice temperature [K]
 
 #### Input Parameters & Operational Range Limits
@@ -3968,7 +3968,7 @@ Complete analytical calculation and parameter evaluation for Photoelectric Effec
 - **Academic Citation**: Sharma, A. (2026). Quantum Barrier Tunneling & Resonant Diode (RTD) NDR. LiveSimulators. Retrieved from https://livesimulators.com/simulator/quantum-tunneling/
 - **Discipline**: Quantum & Semiconductor Physics (physics) | **Difficulty Level**: Advanced | **Badge**: Core Fundamentals
 - **1-Sentence Engineering Summary**: Simulate WKB barrier tunneling, resonant double-barrier transmission, and negative differential resistance.
-- **Full Description**: Simulates quantum wavepacket transmission through rectangular and double-barrier heterostructures (GaAs/AlGaAs). Observe the time-independent Schrödinger wavefunction, evanescent exponential decay inside barriers, sharp resonant bound-state transmission peaks T(E) ≈ 1.0, and the characteristic Negative Differential Resistance (NDR) I-V curve of a Resonant Tunneling Diode (RTD).
+- **Full Description**: Simulates analytical single-barrier rectangular tunneling transmission T_single(E) and symmetric finite-well ground-state energy E1, paired with a conceptual Lorentzian double-barrier resonance and illustrative piecewise NDR I-V curve for GaAs/AlGaAs heterostructures.
 - **Physical Law & Theoretical Foundation**: Time-Independent Schrödinger Equation & WKB Wavepacket Tunneling
 - **Industrial Standards Compliance**: IEEE Electron Devices Society (EDS) / NIST Quantum Devices Benchmark / ISO/IEC 80000-10 (Quantum & Solid-State Physics) | Governing Standards Body: IEEE EDS / National Institute of Standards and Technology (NIST) | Color Coding / Classification Standard: Barrier Potential Profile (Slate #64748b), Resonant Bound State (Violet #a855f7), Wavefunction Real Part (Cyan #38bdf8), NDR I-V Curve (Emerald #10b981) | IEEE Electron Devices Society (EDS) / NIST Quantum Devices Benchmark / ISO/IEC 80000-10 (Quantum & Solid-State Physics) (IEEE EDS / National Institute of Standards and Technology (NIST)) — Barrier Potential Profile (Slate #64748b), Resonant Bound State (Violet #a855f7), Wavefunction Real Part (Cyan #38bdf8), NDR I-V Curve (Emerald #10b981)
 
@@ -3981,9 +3981,9 @@ Quantum mechanical barrier tunneling follows the WKB transmission formulation $T
 #### Governing Mathematical Equations & Physics Formulas
 - **Primary Equation (Plain Text)**: `T(E) ≈ exp(-2 ∫_x_1^x_2 √((2m^* / ħ^2)big(V(x) - Ebig)) dx), I(V) = (2e / h)∫ T(E,V)big(f_L(E) - f_R(E)big) dE`
 - **Primary Equation (LaTeX)**: `$$T(E) \approx \exp\left(-2 \int_{x_1}^{x_2} \sqrt{\frac{2m^*}{\hbar^2}\big(V(x) - E\big)}\, dx\right), \quad I(V) = \frac{2e}{h}\int T(E,V)\big(f_L(E) - f_R(E)\big) dE$$`
-- **Equation Description**: WKB quantum barrier transmission probability and Tsu-Esaki resonant tunneling current integral.
+- **Equation Description**: Analytical single-barrier rectangular transmission & symmetric finite-well E1 within stated assumptions; approximate Lorentzian double-barrier resonance and illustrative NDR curve (not a self-consistent NEGF or transfer-matrix transport solver).
 - **Supporting Analytical Formulations**:
-  - **Governing Equation (Time-Independent Schrödinger Equation & WKB Wavepacket Tunneling)**: `T(E) ≈ exp(-2 ∫_x_1^x_2 √((2m^* / ħ^2)big(V(x) - Ebig)) dx), I(V) = (2e / h)∫ T(E,V)big(f_L(E) - f_R(E)big) dE` — WKB quantum barrier transmission probability and Tsu-Esaki resonant tunneling current integral.
+  - **Governing Equation (Time-Independent Schrödinger Equation & WKB Wavepacket Tunneling)**: `T(E) ≈ exp(-2 ∫_x_1^x_2 √((2m^* / ħ^2)big(V(x) - Ebig)) dx), I(V) = (2e / h)∫ T(E,V)big(f_L(E) - f_R(E)big) dE` — Analytical single-barrier rectangular transmission & symmetric finite-well E1 within stated assumptions; approximate Lorentzian double-barrier resonance and illustrative NDR curve (not a self-consistent NEGF or transfer-matrix transport solver).
     - *Variables*: `V_0` (Barrier Potential V0): Conduction band discontinuity barrier height [eV]; `d` (Barrier Thickness d): Thickness of AlGaAs tunneling barriers [nm]; `w` (Quantum Well Width w): Width of central GaAs quantum well [nm]; `V_a` (Applied Bias Voltage Va): External potential across double-barrier structure [V]; `T` (Device Temperature T): Ambient thermal temperature governing Fermi-Dirac broadening [K]
 
 #### Input Parameters & Operational Range Limits
