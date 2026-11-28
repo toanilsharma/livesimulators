@@ -67,6 +67,7 @@ import { RelatedPhysicsConcepts } from './RelatedPhysicsConcepts';
 import { getCrossDisciplineEquivalents } from '../data/crossDisciplineEquivalents';
 import { TOP_FLAGSHIP_EMBED_SLUGS } from '../utils/routes';
 import { SimulatorEngineeringSections } from './SimulatorEngineeringSections';
+import { lerpParamsMap, createPhosphorBloomContext, drawGhostOverlay, drawHoverCrosshairHUD, mapCanvasDragToParam } from '../utils/canvasEffects';
 
 // Classroom Projector Mode Proxy: Enforces high-contrast lecture hall colors, 3px thick waveforms, and 1.35x fonts
 const createProjectorContext = (realCtx: CanvasRenderingContext2D): CanvasRenderingContext2D => {
@@ -117,8 +118,8 @@ const createProjectorContext = (realCtx: CanvasRenderingContext2D): CanvasRender
   };
 
   return new Proxy(realCtx, {
-    get(target, prop, receiver) {
-      const val = Reflect.get(target, prop, receiver);
+    get(target, prop) {
+      const val = Reflect.get(target, prop, target);
       if (typeof val === 'function') {
         return function (...args: any[]) {
           return val.apply(target, args);
@@ -126,7 +127,7 @@ const createProjectorContext = (realCtx: CanvasRenderingContext2D): CanvasRender
       }
       return val;
     },
-    set(target, prop, val, receiver) {
+    set(target, prop, val) {
       if (prop === 'strokeStyle') {
         val = transformColor(val);
       } else if (prop === 'fillStyle') {
@@ -140,7 +141,7 @@ const createProjectorContext = (realCtx: CanvasRenderingContext2D): CanvasRender
           val = transformFont(val);
         }
       }
-      return Reflect.set(target, prop, val, receiver);
+      return Reflect.set(target, prop, val, target);
     }
   });
 };
@@ -405,6 +406,8 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
   const [cursor1Ratio, setCursor1Ratio] = useState<number>(0.28);
   const [cursor2Ratio, setCursor2Ratio] = useState<number>(0.72);
   const draggingCursorRef = useRef<'c1' | 'c2' | null>(null);
+  const isDraggingParamRef = useRef<boolean>(false);
+  const [activeDragLabel, setActiveDragLabel] = useState<string | null>(null);
 
   const liveResult = getLiveResultSummary(simulator.type, params);
   const whyDetail = getDetailedWhyItHappened(simulator.type, params);
@@ -441,6 +444,37 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
   // Session run duration tracking for GA4 simulator_run {duration_s}
   const runStartTimeRef = useRef<number | null>(Date.now());
   const accumulatedDurationRef = useRef<number>(0);
+
+  // Phase 1 Living-Instrument Canvas Effects: Smooth parameter lerp, Pin Ghost compare, & Hover Crosshair HUD
+  const rawParamsRef = useRef<Record<string, number>>(params);
+  rawParamsRef.current = params;
+  const displayParamsRef = useRef<Record<string, number>>({ ...params });
+  const ghostCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [hasGhostTrace, setHasGhostTrace] = useState<boolean>(false);
+
+  useEffect(() => {
+    displayParamsRef.current = { ...params };
+    setHasGhostTrace(false);
+    ghostCanvasRef.current = null;
+  }, [simulator.id]);
+
+  const toggleGhostTrace = () => {
+    if (hasGhostTrace) {
+      setHasGhostTrace(false);
+      ghostCanvasRef.current = null;
+      return;
+    }
+    const srcCanvas = canvasRef.current;
+    if (!srcCanvas || srcCanvas.width < 10 || srcCanvas.height < 10) return;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = srcCanvas.width;
+    offscreen.height = srcCanvas.height;
+    const offCtx = offscreen.getContext('2d');
+    if (!offCtx) return;
+    offCtx.drawImage(srcCanvas, 0, 0);
+    ghostCanvasRef.current = offscreen;
+    setHasGhostTrace(true);
+  };
 
   // Mechanical and dynamic simulation tracking refs
   const couplerTracerRef = useRef<Array<{ x: number; y: number }>>([]);
@@ -2024,9 +2058,9 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
       if (isRunning) {
         localTime += 0.016 * simSpeed;
         timeRef.current = localTime;
-        // Step the Web Worker physics engine forward asynchronously
+        // Step the Web Worker physics engine forward asynchronously (exact un-lerped params)
         if (mathWorkerRef.current) {
-          mathWorkerRef.current.step(simulator.type, params, 0.016 * simSpeed, localTime);
+          mathWorkerRef.current.step(simulator.type, rawParamsRef.current, 0.016 * simSpeed, localTime);
         }
       }
 
@@ -2086,9 +2120,13 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         }
       }
 
-      // Construct Unified High-Precision Render Context (Proxy wrapped for Projector Mode)
+      // Construct Unified High-Precision Render Context (Projector vs Phosphor Bloom)
       const dt = 0.016 * simSpeed;
-      const activeCtx = isProjectorMode ? createProjectorContext(ctx) : ctx;
+      const params = lerpParamsMap(displayParamsRef.current, rawParamsRef.current, dt);
+      if (hasGhostTrace && ghostCanvasRef.current) {
+        drawGhostOverlay(ctx, ghostCanvasRef.current, w, h);
+      }
+      const activeCtx = isProjectorMode ? createProjectorContext(ctx) : createPhosphorBloomContext(ctx);
       const rc = { ctx: activeCtx, w, h, dt, t: localTime };
 
       // Physical Acoustics Audio Engine Synchronization
@@ -2143,6 +2181,22 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
           physicsAudio.updateTone('liquid_extraction', 130, 0.20);
         } else if (simulator.type === 'quantum_tunneling') {
           physicsAudio.updateTone('quantum_tunneling', 440, 0.22);
+        } else if (simulator.type === 'power_factor') {
+          physicsAudio.updateTone('power_factor', 100 + (1 - (params['initialPf'] || 0.72)) * 180, 0.22);
+        } else if (simulator.type === 'pipe_flow') {
+          physicsAudio.updateTone('pipe_flow', 90 + (params['flowRateLpm'] || 180) * 0.6, 0.2);
+        } else if (simulator.type === 'relay_tcc') {
+          physicsAudio.updateTone('relay_tcc', 180 + Math.min(800, (params['faultCurrentA'] || 2400) * 0.12), 0.24);
+        } else if (simulator.type === 'brayton_cycle') {
+          physicsAudio.updateTone('brayton_cycle', 120 + (params['pressureRatio'] || 12) * 14, 0.25);
+        } else if (simulator.type === 'battery_bms') {
+          physicsAudio.updateTone('battery_bms', 140 + (params['cRate'] || 1.5) * 65, 0.22);
+        } else if (simulator.type === 'cmos_inverter') {
+          physicsAudio.updateTone('cmos_inverter', 220 + (params['switchFreqMhz'] || 100) * 0.5, 0.18);
+        } else if (simulator.type === 'open_channel') {
+          physicsAudio.updateTone('open_channel', 80 + (params['dischargeQ'] || 6.0) * 16, 0.22);
+        } else if (simulator.type === 'wheatstone_bridge') {
+          physicsAudio.updateTone('wheatstone_bridge', 200 + Math.abs(params['microstrain'] || 1000) * 0.15, 0.18);
         } else {
           physicsAudio.updateTone('ambient', 120, 0.15);
         }
@@ -3048,7 +3102,12 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
       // SAFE OPERATING AREA (SOA) VS ALARM/TRIP ZONES SHADING OVERLAY
       // -----------------------------------------------------------------------
       if (showSoaOverlay) {
-        renderSoaOverlay(ctx, w, h, simulator.type, params, isFaultActive);
+        renderSoaOverlay(ctx, w, h, simulator.type, rawParamsRef.current, isFaultActive);
+      }
+
+      // Precision Hover Crosshair & Coordinate HUD Pill
+      if (probeCoord && !showDualCursors) {
+        drawHoverCrosshairHUD(ctx, w, h, probeCoord, isProjectorMode);
       }
 
       // -----------------------------------------------------------------------
@@ -3099,7 +3158,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         const dtSec = Math.max(0.00001, dtMs / 1000);
         const freqHz = 1 / dtSec;
         // Calibrated vertical amplitude estimate
-        const vScale = params['busVoltage'] || params['amplitude'] || params['inletGasConc'] || 230;
+        const vScale = rawParamsRef.current['busVoltage'] || rawParamsRef.current['amplitude'] || rawParamsRef.current['inletGasConc'] || 230;
         const dvEstimate = (deltaRatio * vScale * 1.414).toFixed(1);
 
         ctx.save();
@@ -3198,7 +3257,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
       if (animRef.current) cancelAnimationFrame(animRef.current);
       physicsAudio.stopAll();
     };
-  }, [simulator, isRunning, simSpeed, params, showGrid, isMuted, probeCoord, showDualCursors, cursor1Ratio, cursor2Ratio, isCrtMode, showSoaOverlay, isFaultActive, isProjectorMode]);
+  }, [simulator, isRunning, simSpeed, params, showGrid, isMuted, probeCoord, showDualCursors, cursor1Ratio, cursor2Ratio, isCrtMode, showSoaOverlay, isFaultActive, isProjectorMode, hasGhostTrace]);
 
   // Peer simulators in same department
   const peerSimulators = ALL_AVAILABLE_SIMULATORS.filter(
@@ -3408,6 +3467,21 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
             >
               <Crosshair className="w-3.5 h-3.5 text-cyan-400" />
               <span className="hidden md:inline">Scope Cursors</span>
+            </button>
+
+            {/* Pin Ghost Trace (Before vs After Compare Mode) */}
+            <button
+              data-nosnippet="true"
+              onClick={toggleGhostTrace}
+              className={`px-2 py-1 rounded-lg border text-xs font-mono font-bold transition-all flex items-center gap-1 ${
+                hasGhostTrace
+                  ? 'bg-purple-500/20 border-purple-500/60 text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+              title="Pin current canvas state as a ghost overlay to compare before & after parameter changes"
+            >
+              <Layers className="w-3.5 h-3.5 text-purple-400" />
+              <span className="hidden md:inline">{hasGhostTrace ? 'Clear Ghost' : 'Pin Ghost'}</span>
             </button>
 
             {/* Display Options Popover (Projector, CRT, SOA, Grid) */}
@@ -3823,24 +3897,41 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                 </div>
               )}
 
+              {activeDragLabel && (
+                <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-md bg-cyan-950/90 border border-cyan-400/50 text-cyan-200 font-mono text-[10px] font-bold shadow-lg pointer-events-none">
+                  DIRECT DRAG: {activeDragLabel}
+                </div>
+              )}
+
               <canvas
                 ref={canvasRef}
                 className="interactive-canvas w-full h-full block absolute inset-0 cursor-crosshair touch-none"
                 onMouseDown={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = e.clientX - rect.left;
+                  const y = e.clientY - rect.top;
                   if (showDualCursors) {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const x = e.clientX - rect.left;
                     const c1X = rect.width * cursor1Ratio;
                     const c2X = rect.width * cursor2Ratio;
                     if (Math.abs(x - c1X) <= 18) {
                       draggingCursorRef.current = 'c1';
+                      return;
                     } else if (Math.abs(x - c2X) <= 18) {
                       draggingCursorRef.current = 'c2';
+                      return;
                     }
+                  }
+                  isDraggingParamRef.current = true;
+                  const mapped = mapCanvasDragToParam(simulator.type, x, y, rect.width, rect.height, simulator.parameters, params);
+                  if (mapped) {
+                    handleParamChange(mapped.paramId, mapped.value);
+                    setActiveDragLabel(`${mapped.label} = ${mapped.value}`);
                   }
                 }}
                 onMouseUp={() => {
                   draggingCursorRef.current = null;
+                  isDraggingParamRef.current = false;
+                  setActiveDragLabel(null);
                 }}
                 onMouseMove={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
@@ -3852,12 +3943,21 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                   } else if (showDualCursors && draggingCursorRef.current === 'c2') {
                     const r = Math.max(cursor1Ratio + 0.03, Math.min(0.98, x / rect.width));
                     setCursor2Ratio(r);
+                  } else if (isDraggingParamRef.current) {
+                    const mapped = mapCanvasDragToParam(simulator.type, x, y, rect.width, rect.height, simulator.parameters, params);
+                    if (mapped) {
+                      handleParamChange(mapped.paramId, mapped.value);
+                      setActiveDragLabel(`${mapped.label} = ${mapped.value}`);
+                    }
+                    setProbeCoord({ x, y });
                   } else {
                     setProbeCoord({ x, y });
                   }
                 }}
                 onMouseLeave={() => {
                   draggingCursorRef.current = null;
+                  isDraggingParamRef.current = false;
+                  setActiveDragLabel(null);
                   setProbeCoord(null);
                 }}
                 onTouchStart={(e) => {
@@ -3870,9 +3970,19 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                       const c2X = rect.width * cursor2Ratio;
                       if (Math.abs(x - c1X) <= 22) {
                         draggingCursorRef.current = 'c1';
+                        setProbeCoord({ x, y });
+                        return;
                       } else if (Math.abs(x - c2X) <= 22) {
                         draggingCursorRef.current = 'c2';
+                        setProbeCoord({ x, y });
+                        return;
                       }
+                    }
+                    isDraggingParamRef.current = true;
+                    const mapped = mapCanvasDragToParam(simulator.type, x, y, rect.width, rect.height, simulator.parameters, params);
+                    if (mapped) {
+                      handleParamChange(mapped.paramId, mapped.value);
+                      setActiveDragLabel(`${mapped.label} = ${mapped.value}`);
                     }
                     setProbeCoord({ x, y });
                   }
@@ -3888,6 +3998,13 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                     } else if (showDualCursors && draggingCursorRef.current === 'c2') {
                       const r = Math.max(cursor1Ratio + 0.03, Math.min(0.98, x / rect.width));
                       setCursor2Ratio(r);
+                    } else if (isDraggingParamRef.current) {
+                      const mapped = mapCanvasDragToParam(simulator.type, x, y, rect.width, rect.height, simulator.parameters, params);
+                      if (mapped) {
+                        handleParamChange(mapped.paramId, mapped.value);
+                        setActiveDragLabel(`${mapped.label} = ${mapped.value}`);
+                      }
+                      setProbeCoord({ x, y });
                     } else {
                       setProbeCoord({ x, y });
                     }
@@ -3895,6 +4012,8 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                 }}
                 onTouchEnd={() => {
                   draggingCursorRef.current = null;
+                  isDraggingParamRef.current = false;
+                  setActiveDragLabel(null);
                   setProbeCoord(null);
                 }}
               />

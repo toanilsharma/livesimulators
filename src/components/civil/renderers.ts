@@ -1,5 +1,7 @@
 // High-fidelity HTML5 Canvas Renderers for Civil & Structural Engineering Simulators
 
+import { drawFaultPulseRing } from '../../utils/canvasEffects';
+
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
   w: number;
@@ -1601,6 +1603,9 @@ export function renderColumnBuckling(
   const actX = plotLeft + (lambdaActual / maxLam) * plotW;
   const actY = plotBot - (FcrAct / Fy) * (plotH * 0.9);
 
+  if (isBuckled) {
+    drawFaultPulseRing(ctx, actX, actY, 18, rc.t, '#f43f5e');
+  }
   ctx.fillStyle = isBuckled ? '#f43f5e' : '#10b981';
   ctx.beginPath();
   ctx.arc(actX, actY, 5.5, 0, Math.PI * 2);
@@ -1722,16 +1727,31 @@ export function renderOpenChannel(
   ctx.lineTo(chRight, bedAt(1) - y2 * yScale);
   ctx.stroke();
 
-  // Animated Flow Particles
+  // Animated Flow Particles (velocity-coupled: V1 upstream, V2 downstream + jump roller eddies)
+  const V2 = q / y2;
   ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
   for (let i = 0; i < 14; i++) {
-    const frac = ((i / 14) + t * Math.min(0.45, 0.08 * V1)) % 1;
+    const speedAvg = 0.05 * (0.5 * (V1 + V2));
+    const frac = ((i / 14) + t * Math.min(0.45, speedAvg)) % 1;
     const px = chLeft + chW * frac;
     const localDepth = frac < jumpStart ? y1 : frac > jumpEnd ? y2 : y1 + ((frac - jumpStart) / Math.max(0.01, jumpEnd - jumpStart)) * (y2 - y1);
     const py = bedAt(frac) - localDepth * yScale * (0.25 + ((i * 37) % 60) / 100);
     ctx.beginPath();
     ctx.arc(px, py, 2.2, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (isJump) {
+    // Turbulent hydraulic jump roller eddies
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+    ctx.lineWidth = 1.4;
+    for (let rIdx = 0; rIdx < 3; rIdx++) {
+      const rx = chLeft + chW * (jumpStart + 0.05 + rIdx * 0.045);
+      const ry = bedAt(jumpStart + 0.09) - (0.5 * (y1 + y2)) * yScale * 0.72;
+      const startAng = t * 7 + rIdx * 2.1;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 7 + rIdx * 2, startAng, startAng + Math.PI * 1.35);
+      ctx.stroke();
+    }
   }
 
   // Critical Depth Dashed Reference Line

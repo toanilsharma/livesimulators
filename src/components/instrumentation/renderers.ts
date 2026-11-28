@@ -1,5 +1,7 @@
-// Canvas Renderers for 8 High-Fidelity Industrial Instrumentation Simulators
+// Canvas Renderers for High-Fidelity Industrial Instrumentation Simulators
 // Adhering strictly to IEC, ISO, ISA, ASME, and NIST Standards
+
+import { drawFaultPulseRing, drawAnimatedFlowArrow } from '../../utils/canvasEffects';
 
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
@@ -2354,11 +2356,10 @@ export function renderWheatstoneBridge(
 
   // Differential taps to INA
   const inaX = cx + rArm + 42;
+  drawAnimatedFlowArrow(ctx, rightPt.x, rightPt.y, inaX, cy - 12, rc.t, '#06b6d4', Vexc / 4);
   ctx.strokeStyle = '#06b6d4';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(rightPt.x, rightPt.y);
-  ctx.lineTo(inaX, cy - 12);
   ctx.moveTo(leftPt.x, leftPt.y);
   ctx.lineTo(leftPt.x, cy + rArm + 22);
   ctx.lineTo(inaX - 10, cy + rArm + 22);
@@ -2428,6 +2429,9 @@ export function renderWheatstoneBridge(
   ctx.stroke();
 
   // Operating Point
+  if (isSat) {
+    drawFaultPulseRing(ctx, mapX(microstrain), mapY(vOut), 18, rc.t, '#f43f5e');
+  }
   ctx.fillStyle = isSat ? '#f43f5e' : '#10b981';
   ctx.beginPath();
   ctx.arc(mapX(microstrain), mapY(vOut), 5.5, 0, Math.PI * 2);

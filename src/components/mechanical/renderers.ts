@@ -1,6 +1,8 @@
 // High-Fidelity Canvas Renderers for Mechanical & Thermal Engineering Simulators
 // Adheres strictly to ASME, ISO, AGMA, and Kinematic Standards
 
+import { drawCavitationBubbles, drawThermalShimmer, drawAnimatedFlowArrow } from '../../utils/canvasEffects';
+
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
   w: number;
@@ -1541,6 +1543,9 @@ export function renderCentrifugalPump(rc: RenderContext, p: CentrifugalPumpParam
   ctx.stroke();
 
   // Suction Flange (center)
+  if (Qop > Qbep * 1.15) {
+    drawCavitationBubbles(ctx, pumpX, pumpY, rVolute * 0.55, rc.t, Math.min(1, (Qop - Qbep * 1.15) / Math.max(10, Qbep * 0.4)));
+  }
   ctx.fillStyle = '#1e293b';
   ctx.beginPath();
   ctx.arc(pumpX, pumpY, rVolute * 0.35, 0, Math.PI * 2);
@@ -2214,6 +2219,9 @@ export function renderBraytonCycle(rc: RenderContext, p: BraytonCycleParams) {
     const pulse = 0.7 + 0.3 * Math.sin(t * 8);
     ctx.fillStyle = `rgba(244, 63, 94, ${0.25 * pulse})`; ctx.strokeStyle = '#f43f5e';
     ctx.beginPath(); ctx.roundRect(combX - 28, midY - 24, 56, 48, 8); ctx.fill(); ctx.stroke();
+    drawThermalShimmer(ctx, combX - 24, midY - 46, 48, 22, t, Math.min(1, T3_C / 1400));
+    drawAnimatedFlowArrow(ctx, compX + 28, midY - 14, combX - 30, midY - 14, t, '#06b6d4', 1.3);
+    drawAnimatedFlowArrow(ctx, combX + 30, midY - 14, turbX - 28, midY - 14, t, '#f43f5e', 1.8);
 
     // Turbine Trapezoid
     ctx.fillStyle = 'rgba(245, 158, 11, 0.2)'; ctx.strokeStyle = '#f59e0b';

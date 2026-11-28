@@ -1,6 +1,8 @@
 // High-Fidelity Canvas Renderers for Electrical & Electronic Engineering Simulators
 // Adheres strictly to IEEE, IEC, and NIST Standards
 
+import { drawThermalShimmer, drawFaultPulseRing } from '../../utils/canvasEffects';
+
 export interface RenderContext {
   ctx: CanvasRenderingContext2D;
   w: number;
@@ -2866,6 +2868,7 @@ export function renderRelayTcc(rc: RenderContext, p: RelayTccParams) {
   // Trip Point Dots
   if (t1 <= 20) {
     const y1 = mapY(t1);
+    drawFaultPulseRing(ctx, fx, y1, 18, rc.t, isCoordinated ? '#06b6d4' : '#f43f5e');
     ctx.fillStyle = '#06b6d4';
     ctx.beginPath(); ctx.arc(fx, y1, 6, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -3018,6 +3021,12 @@ export function renderBatteryBms(rc: RenderContext, p: BatteryBmsParams) {
     const tripX = rX + 14 + barW * (60 / 80);
     ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(tripX, cardY + 92); ctx.lineTo(tripX, cardY + 120); ctx.stroke();
+    if (tCell > 38) {
+      drawThermalShimmer(ctx, rX + 14, cardY + 76, barW * tFrac, 22, rc.t, (tCell - 38) / 30);
+    }
+    if (tCell >= 60) {
+      drawFaultPulseRing(ctx, tripX, cardY + 106, 16, rc.t, '#f43f5e');
+    }
     ctx.fillStyle = '#ffffff';
     ctx.fillText(`T_cell: ${tCell.toFixed(1)}°C (Trip: 60°C)`, rX + 20, cardY + 110);
 
