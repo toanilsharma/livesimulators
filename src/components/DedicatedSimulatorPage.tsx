@@ -720,21 +720,23 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Total Harmonic Distortion', value: `${thdPct.toFixed(1)}%`, unit: 'THD', description: 'IEEE 519 spectral purity index', status: thdPct > 20 ? 'warning' : 'normal' });
     metrics.push({ label: 'Gibbs Phenomenon', value: waveType === 0 ? `${gibbsOvershoot.toFixed(2)}%` : '0.00%', unit: '', description: waveType === 0 ? 'Peak overshoot ringing at step discontinuity' : 'Continuous signal (uniform convergence)' });
   } else if (simulator.type === 'three_phase') {
-    const f = params['frequency'] || 50;
-    const V_ph = params['voltage'] || 230;
-    const T_L = params['loadTorque'] || 45;
-    const I_f = params['excitationCurrent'] || 5;
+    const f = params['frequency'] ?? 50;
+    const V_ph = params['voltage'] ?? 230;
+    const T_L = params['loadTorque'] ?? 45;
+    const I_f = params['excitationCurrent'] ?? 5;
 
     const syncSpeed = (120 * f) / 4;
-    const T_max = 120;
-    const deltaDeg = Math.min(85, (Math.asin(Math.min(0.95, T_L / T_max)) * 180) / Math.PI);
-    const pf = Math.min(1.0, 0.85 + (I_f - 5) * 0.03);
-    const pActive = (3 * V_ph * (T_L * 1.2) * pf) / 1000;
+    const omega_s = (2 * Math.PI * syncSpeed) / 60;
+    const T_max = 120 * (V_ph / 230) * (I_f / 5);
+    const deltaDeg = Math.min(89, (Math.asin(Math.min(0.98, T_L / Math.max(1, T_max))) * 180) / Math.PI);
+    const pfVal = Math.max(0.65, Math.min(1.0, 1.0 - Math.abs(I_f - 5) * 0.04));
+    const pfMode = I_f > 5.05 ? 'Leading' : I_f < 4.95 ? 'Lagging' : 'Unity';
+    const pActive = ((T_L * omega_s) / 1000) / 0.92;
 
     metrics.push({ label: 'Synchronous Speed', value: syncSpeed.toFixed(0), unit: 'RPM', description: 'Stator magnetic flux rotational velocity' });
     metrics.push({ label: 'Torque Angle δ', value: deltaDeg.toFixed(1), unit: '°', description: 'Rotor displacement from stator MMF', status: deltaDeg > 60 ? 'warning' : 'normal' });
-    metrics.push({ label: 'Power Factor cos(φ)', value: pf.toFixed(2), unit: pf > 0.95 ? 'Leading' : 'Lagging', description: 'Ratio of real to apparent power' });
-    metrics.push({ label: 'Active Real Power P', value: pActive.toFixed(1), unit: 'kW', description: 'Three-phase electromechanical output power' });
+    metrics.push({ label: 'Power Factor cos(φ)', value: pfVal.toFixed(2), unit: pfMode, description: 'Ratio of real to apparent power' });
+    metrics.push({ label: 'Active Real Power P', value: pActive.toFixed(1), unit: 'kW', description: 'Three-phase electromechanical input power' });
   } else if (simulator.type === 'buck_boost') {
     const D = params['dutyCycle'] || 0.6;
     const Vin = params['inputVoltage'] || 12;
@@ -802,18 +804,18 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'AISC Allowable (L/360)', value: aiscLimit.toFixed(1), unit: 'mm', description: 'AISC 360-16 maximum allowable live deflection' });
     metrics.push({ label: 'Left Reaction Force R₁', value: R1.toFixed(1), unit: 'kN', description: 'Vertical reaction support load at pin' });
   } else if (simulator.type === 'truss') {
-    const span = params['span'] || 24;
-    const H = params['height'] || 4.5;
-    const P_truck = params['liveLoad'] || 80;
-    const w_d = params['deadLoad'] || 15;
+    const span = params['span'] ?? 24;
+    const H = params['height'] ?? 4.5;
+    const P_truck = params['liveLoad'] ?? 80;
+    const w_d = params['deadLoad'] ?? 15;
     const bayL = span / 6;
 
-    const R_left = w_d * 2.5 + P_truck * 0.65;
-    const maxTension = R_left * 1.8;
-    const maxComp = R_left * 1.95;
+    const R_left = (w_d * span) / 2 + P_truck * 0.65;
+    const maxTension = R_left * (span / (4 * H));
+    const maxComp = R_left * Math.sqrt(1 + Math.pow(bayL / H, 2));
     const memL = Math.sqrt(bayL * bayL + H * H);
     const P_cr = (Math.PI * Math.PI * 200e9 * 11.5e-6) / (memL * memL * 1000);
-    const bucklingFactor = P_cr / maxComp;
+    const bucklingFactor = P_cr / Math.max(1, maxComp);
 
     metrics.push({ label: 'Max Chord Tension', value: maxTension.toFixed(1), unit: 'kN', description: 'Tensile axial force in bottom bay chord' });
     metrics.push({ label: 'Max Web Compression', value: maxComp.toFixed(1), unit: 'kN', description: 'Maximum compressive load in diagonal strut' });
@@ -870,21 +872,29 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Longest Link l', value: l.toFixed(0), unit: 'mm', description: 'Ground fixed frame base span' });
     metrics.push({ label: 'Mobility Margin', value: (sumPQ - sumSL).toFixed(0), unit: 'mm', description: 'Grashof equation slack threshold' });
   } else if (simulator.type === 'rankine') {
-    const P1 = params['boilerP'] || 80;
-    const T1 = params['turbineInletT'] || 480;
-    const P2 = params['condenserP'] || 0.08;
-    const eta_t = (params['turbineEff'] || 85) / 100;
+    const P1 = params['boilerP'] ?? 80;
+    const T1 = params['turbineInletT'] ?? 480;
+    const P2 = params['condenserP'] ?? 0.08;
+    const eta_t = (params['turbineEff'] ?? 85) / 100;
 
-    const h1 = 2800 + (T1 - 300) * 1.9 + P1 * 0.5;
-    const h2s = 2050 + P2 * 300;
+    const T1_K = T1 + 273.15;
+    const h1 = 2009.5 + 2.09 * T1 - 1.55 * P1 * (600 / T1_K);
+    const s1 = 5.69 + 2.09 * Math.log(T1_K / 573.15) - 0.4615 * Math.log(Math.max(0.1, P1) / 80);
+    const Tsat2_C = 41.5 + 28.0 * Math.log(Math.max(0.01, P2) / 0.08);
+    const hf2 = 4.186 * Tsat2_C;
+    const hfg2 = 2501.0 - 2.38 * Tsat2_C;
+    const sf2 = 4.186 * Math.log((Tsat2_C + 273.15) / 273.15);
+    const sfg2 = hfg2 / (Tsat2_C + 273.15);
+    const x2s = Math.max(0.5, Math.min(1.0, (s1 - sf2) / Math.max(0.1, sfg2)));
+    const h2s = hf2 + x2s * hfg2;
     const h2 = h1 - eta_t * (h1 - h2s);
-    const h3 = 173;
+    const h3 = hf2;
     const wp = 0.001 * (P1 - P2) * 100;
     const h4 = h3 + wp;
     const wt = h1 - h2;
-    const qin = h1 - h4;
+    const qin = Math.max(1, h1 - h4);
     const eta_th = ((wt - wp) / qin) * 100;
-    const bwr = (wp / wt) * 100;
+    const bwr = (wp / Math.max(1, wt)) * 100;
 
     metrics.push({ label: 'Cycle Thermal Efficiency η_th', value: eta_th.toFixed(2), unit: '%', description: 'Thermodynamic steam power cycle conversion' });
     metrics.push({ label: 'Turbine Specific Work W_t', value: wt.toFixed(1), unit: 'kJ/kg', description: 'Shaft enthalpy extraction in turbine' });
@@ -945,17 +955,19 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Derivative Rate Time T_d', value: td.toFixed(2), unit: 's', description: 'Error rate-of-change dampener' });
     metrics.push({ label: 'Target Setpoint SP', value: sp.toFixed(0), unit: '%', description: 'Desired regulated process operating target' });
   } else if (simulator.type === 'control_valve') {
-    const openPct = params['openingPct'] || 60;
-    const P1 = params['inletPressure'] || 6.0;
-    const P2 = params['outletPressure'] || 2.5;
-    const maxCv = params['maxCv'] || 50;
+    const openPct = params['openingPct'] ?? 60;
+    const P1 = params['inletPressure'] ?? 6.0;
+    const P2 = params['outletPressure'] ?? 2.5;
+    const maxCv = params['maxCv'] ?? 50;
 
-    const deltaP = Math.max(0.1, P1 - P2);
+    const deltaP = Math.max(0, P1 - P2);
     const travelNorm = openPct / 100;
-    const effCv = maxCv * Math.pow(50, travelNorm - 1);
-    const Q = effCv * 0.865 * Math.sqrt(deltaP);
-    const sigmaC = (P1 - 0.23) / deltaP;
-    const isCavitating = sigmaC < 1.5;
+    const effCv = openPct <= 0.5 ? 0 : maxCv * Math.pow(50, travelNorm - 1);
+    const deltaPChoked = 0.81 * Math.max(0, P1 - 0.96 * 0.023);
+    const deltaPEff = Math.min(deltaP, deltaPChoked);
+    const Q = effCv * 0.865 * Math.sqrt(deltaPEff);
+    const sigmaC = deltaP > 0.01 ? (P1 - 0.023) / deltaP : 99.9;
+    const isCavitating = deltaP > 0.01 && sigmaC < 1.5;
 
     metrics.push({ label: 'Effective Flow Coeff C_v', value: effCv.toFixed(1), unit: '', description: 'Equal-percentage throttling capacity' });
     metrics.push({ label: 'Flow Rate Q', value: Q.toFixed(1), unit: 'm³/h', description: 'Volumetric fluid throughput' });
@@ -995,15 +1007,22 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Discharge Coefficient C_d', value: Cd.toFixed(3), unit: '', description: 'Empirical Stolz discharge calibration' });
     metrics.push({ label: 'Upstream Pipe Velocity', value: v1.toFixed(2), unit: 'm/s', description: 'Mean approach fluid velocity in 100mm line' });
   } else if (simulator.type === 'cstr') {
-    const T0 = params['feedTemp'] || 300;
-    const Tc = params['coolantTemp'] || 295;
-    const F = params['flowRate'] || 15;
-    const EaOverR = params['activationEnergy'] || 8000;
-    const tau = 100 / F; // V = 100 L
+    const T0 = params['feedTemp'] ?? 300;
+    const Tc = params['coolantTemp'] ?? 295;
+    const F = params['flowRate'] ?? 15;
+    const EaOverR = params['activationEnergy'] ?? 8000;
+    const tau = 100 / Math.max(0.5, F); // V = 100 L
     const k0 = 1.2e8 / 60; // s^-1
-    // Steady state estimation
-    const estT = Tc + 0.65 * (T0 - Tc) + 35;
-    const kRate = k0 * Math.exp(-EaOverR / estT);
+    let estT = Math.max(250, Tc + 0.5 * (T0 - Tc));
+    const UA_rhoCpV = 0.08;
+    const deltaT_ad = 140;
+    for (let i = 0; i < 20; i++) {
+      const kIter = k0 * Math.exp(-EaOverR / Math.max(200, estT));
+      const xIter = (kIter * tau) / (1 + kIter * tau);
+      const nextT = (T0 / tau + UA_rhoCpV * Tc + deltaT_ad * (xIter / tau)) / (1 / tau + UA_rhoCpV);
+      estT = 0.5 * estT + 0.5 * nextT;
+    }
+    const kRate = k0 * Math.exp(-EaOverR / Math.max(200, estT));
     const conv = (kRate * tau) / (1 + kRate * tau);
     const Da = kRate * tau;
 
@@ -1266,23 +1285,38 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Mean Effective Pressure (IMEP)', value: imep_bar.toFixed(2), unit: 'bar', description: 'Average theoretical cylinder working pressure' });
     metrics.push({ label: 'Peak Pressure P_max', value: (P3 / 1e5).toFixed(1), unit: 'bar', description: 'Maximum structural cylinder combustion stress' });
   } else if (simulator.type === 'projectile') {
-    const v0 = params['launchVelocity'] || 80;
-    const angleDeg = params['launchAngle'] || 45;
-    const h0 = params['launchHeight'] || 0;
+    const v0 = params['launchVelocity'] ?? 80;
+    const angleDeg = params['launchAngle'] ?? 45;
+    const h0 = params['launchHeight'] ?? 0;
+    const Cd = params['dragCoeff'] ?? 0.47;
+    const mass = params['projectileMass'] ?? 2.0;
+    const area = params['crossSectionArea'] ?? 0.02;
     const theta = (angleDeg * Math.PI) / 180;
     const g = 9.80665;
+    const rho = 1.225;
     const v0x = v0 * Math.cos(theta);
     const v0y = v0 * Math.sin(theta);
     const tFlightVac = (v0y + Math.sqrt(v0y * v0y + 2 * g * h0)) / g;
     const rangeVac = v0x * tFlightVac;
-    const hMaxVac = h0 + (v0y * v0y) / (2 * g);
-    // Approximation for drag range
-    const Cd = params['dragCoeff'] !== undefined ? params['dragCoeff'] : 0.47;
-    const rangeEst = rangeVac * (1 - Cd * 0.35);
 
-    metrics.push({ label: 'Max Apogee (Height)', value: hMaxVac.toFixed(1), unit: 'm', description: 'Apex altitude above launch plane' });
-    metrics.push({ label: 'Flight Range (Distance)', value: rangeEst.toFixed(1), unit: 'm', description: `Vacuum ideal: ${rangeVac.toFixed(1)} m` });
-    metrics.push({ label: 'Total Flight Time', value: (tFlightVac * 0.92).toFixed(2), unit: 's', description: 'Hang time until surface impact' });
+    let posX = 0, posY = h0, vx = v0x, vy = v0y, tSim = 0, apogee = h0;
+    const dtSim = 0.01;
+    while (posY >= 0 && tSim < 100.0) {
+      const vMag = Math.sqrt(vx * vx + vy * vy);
+      const Fd = 0.5 * rho * Cd * area * vMag * vMag;
+      const ax = vMag > 1e-9 ? -(Fd * (vx / vMag)) / mass : 0;
+      const ay = -g - (vMag > 1e-9 ? (Fd * (vy / vMag)) / mass : 0);
+      vx += ax * dtSim;
+      vy += ay * dtSim;
+      posX += vx * dtSim;
+      posY += vy * dtSim;
+      tSim += dtSim;
+      if (posY > apogee) apogee = posY;
+    }
+
+    metrics.push({ label: 'Max Apogee (Height)', value: apogee.toFixed(1), unit: 'm', description: 'Apex altitude above launch plane' });
+    metrics.push({ label: 'Flight Range (Distance)', value: posX.toFixed(1), unit: 'm', description: `Vacuum ideal: ${rangeVac.toFixed(1)} m` });
+    metrics.push({ label: 'Total Flight Time', value: tSim.toFixed(2), unit: 's', description: 'Hang time until surface impact' });
     metrics.push({ label: 'Muzzle Velocity v0', value: v0.toFixed(0), unit: 'm/s', description: 'Initial kinetic launch speed' });
   } else if (simulator.type === 'photoelectric') {
     const lambda_nm = params['wavelength'] || 380;
@@ -1556,19 +1590,19 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Neutral Axis Depth c', value: `${c.toFixed(1)} mm`, unit: '', description: `Whitney block a = ${a.toFixed(1)} mm (d = ${d.toFixed(0)} mm)` });
     metrics.push({ label: 'Steel Strain ε_t', value: eps_t.toFixed(4), unit: '', description: isTensionControlled ? 'Tension-Controlled Ductile Failure' : 'Transition / Compression Failure', status: isTensionControlled ? 'normal' : 'warning' });
   } else if (simulator.type === 'column_buckling') {
-    const L = params['length'] || 6.0;
-    const P = params['axialLoad'] || 3500.0;
-    const K = params['kFactor'] || 1.0;
-    const E_GPa = params['elasticModulus'] || 200.0;
-    const Iy_cm4 = params['momentOfInertia'] || 151.0;
-    const delta0 = params['imperfection'] || 12.0;
+    const L = params['length'] ?? 6.0;
+    const P = params['axialLoad'] ?? 3500.0;
+    const K = params['kFactor'] ?? 1.0;
+    const E_GPa = params['elasticModulus'] ?? 200.0;
+    const Iy_1e6 = params['momentOfInertia'] ?? 151.0;
+    const delta0 = params['imperfection'] ?? 12.0;
 
     const KL = K * L;
-    const Pcr_kN = (Math.PI * Math.PI * (E_GPa * 1e9) * (Iy_cm4 * 1e-6)) / (KL * KL) / 1000.0;
+    const Pcr_kN = (Math.PI * Math.PI * (E_GPa * 1e9) * (Iy_1e6 * 1e-6)) / (KL * KL) / 1000.0;
     const loadRatio = P / Math.max(1, Pcr_kN);
     const pDeltaAmp = loadRatio < 0.98 ? 1.0 / (1.0 - loadRatio) : 50.0;
-    const ry_cm = Math.sqrt(Iy_cm4 / 17.1) * 10.0;
-    const slenderness = (KL * 100.0) / Math.max(1, ry_cm);
+    const ry_cm = Math.sqrt(Iy_1e6 / 1.71);
+    const slenderness = (KL * 100.0) / Math.max(0.1, ry_cm);
     const isSafe = P < Pcr_kN;
 
     metrics.push({ label: 'Euler Critical P_cr', value: Pcr_kN.toFixed(0), unit: 'kN', description: `Effective length KL = ${KL.toFixed(2)}m (K=${K.toFixed(2)})` });

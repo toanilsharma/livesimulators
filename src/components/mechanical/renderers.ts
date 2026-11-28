@@ -1212,8 +1212,8 @@ export function renderProjectile(rc: RenderContext, p: ProjectileParams) {
   while (posY >= 0 && time < 80.0) {
     const vMag = Math.sqrt(vx * vx + vy * vy);
     const Fd = 0.5 * rho * Cd * area * vMag * vMag;
-    const ax = -(Fd * (vx / vMag)) / mass;
-    const ay = -g - (Fd * (vy / vMag)) / mass;
+    const ax = vMag > 1e-9 ? -(Fd * (vx / vMag)) / mass : 0;
+    const ay = -g - (vMag > 1e-9 ? (Fd * (vy / vMag)) / mass : 0);
 
     vx += ax * dtSim;
     vy += ay * dtSim;

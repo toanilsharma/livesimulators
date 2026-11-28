@@ -910,10 +910,11 @@ async function runPrerenderRoutes() {
       staticContent = renderStaticPageContent(route.view);
     }
 
-    // Replace <div id="root"></div> with populated root containing semantic static article
+    // Inject semantic static HTML into #seo-fallback outside #root so JS-enabled browsers never flash it
+    // while crawlers without JS execution still receive 100% of the semantic content.
     html = html.replace(
-      /<div id="root">[\s\S]*?<\/div>/i,
-      `<div id="root">\n${staticContent}\n</div>`
+      /<div id="root">[\s\S]*?<\/div>(\s*<div id="seo-fallback">[\s\S]*?<\/div>|\s*<noscript id="seo-fallback">[\s\S]*?<\/noscript>)?/i,
+      `<div id="root"></div>\n    <div id="seo-fallback">\n${staticContent}\n    </div>`
     );
 
     // 4. Output route-specific index.html in dist/
@@ -943,8 +944,9 @@ async function runPrerenderRoutes() {
   notFoundHtml = setMetaTag(notFoundHtml, 'property', 'og:description', notFoundMeta.description);
   notFoundHtml = setMetaTag(notFoundHtml, 'property', 'og:image', notFoundMeta.ogImage);
   notFoundHtml = notFoundHtml.replace(
-    /<div id="root">[\s\S]*?<\/div>/i,
-    `<div id="root">
+    /<div id="root">[\s\S]*?<\/div>(\s*<div id="seo-fallback">[\s\S]*?<\/div>|\s*<noscript id="seo-fallback">[\s\S]*?<\/noscript>)?/i,
+    `<div id="root"></div>
+    <div id="seo-fallback">
       <article id="seo-static-content" style="max-width:48rem; margin:0 auto; padding:5rem 1.5rem; text-align:center; font-family:sans-serif;">
         <h1 style="font-size:4.5rem; font-weight:900; color:#f43f5e; margin:0 0 0.5rem; line-height:1;">404</h1>
         <h2 style="font-size:1.75rem; font-weight:bold; color:#ffffff; margin-bottom:1rem;">Coordinate Not Found in Numerical Field</h2>

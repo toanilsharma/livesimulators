@@ -1593,7 +1593,7 @@ export function renderColumnBuckling(
   ctx.stroke();
 
   // Active Operating Slenderness on Plot
-  const ry_cm = Math.sqrt(p.momentOfInertiaIy / 17.1) * 10; // Approx radius of gyration
+  const ry_cm = Math.sqrt(p.momentOfInertiaIy / 1.71); // Radius of gyration for W14x90 (A = 0.0171 m^2)
   const lambdaActual = Math.min(maxLam, (KL * 100) / Math.max(1, ry_cm));
   const FeAct = (Math.PI * Math.PI * 200000) / Math.max(1, lambdaActual * lambdaActual);
   const FcrAct = lambdaActual <= lamTrans ? Math.pow(0.658, Fy / FeAct) * Fy : 0.877 * FeAct;

@@ -207,25 +207,28 @@ function solveHarmonic(params, t, dt) {
 }
 
 function solveThreePhase(params, t) {
-  const f = params.frequency || 50;
-  const V_ph = params.voltage || 230;
-  const T_L = params.loadTorque || 45;
-  const I_f = params.excitationCurrent || 5;
+  const f = params.frequency ?? 50;
+  const V_ph = params.voltage ?? 230;
+  const T_L = params.loadTorque ?? 45;
+  const I_f = params.excitationCurrent ?? 5;
 
   const syncSpeed = (120 * f) / 4;
-  const T_max = 120;
-  const deltaDeg = Math.min(85, (Math.asin(Math.min(0.95, T_L / T_max)) * 180) / Math.PI);
-  const pf = Math.min(1.0, 0.85 + (I_f - 5) * 0.03);
-  const pActive = (3 * V_ph * (T_L * 1.2) * pf) / 1000;
+  const omega_s = (2 * Math.PI * syncSpeed) / 60;
+  const T_max = 120 * (V_ph / 230) * (I_f / 5);
+  const deltaDeg = Math.min(89, (Math.asin(Math.min(0.98, T_L / Math.max(1, T_max))) * 180) / Math.PI);
+  const pfVal = Math.max(0.65, Math.min(1.0, 1.0 - Math.abs(I_f - 5) * 0.04));
+  const pfMode = I_f > 5.05 ? 'Leading' : I_f < 4.95 ? 'Lagging' : 'Unity';
+  const pMech = (T_L * omega_s) / 1000;
+  const pActive = pMech / 0.92;
 
   const metrics = [
     { label: 'Synchronous Speed', value: syncSpeed.toFixed(0), unit: 'RPM', description: 'Stator magnetic flux rotational velocity' },
     { label: 'Torque Angle δ', value: deltaDeg.toFixed(1), unit: '°', description: 'Rotor displacement from stator MMF', status: deltaDeg > 60 ? 'warning' : 'normal' },
-    { label: 'Power Factor cos(φ)', value: pf.toFixed(2), unit: pf > 0.95 ? 'Leading' : 'Lagging', description: 'Ratio of real to apparent power' },
-    { label: 'Active Real Power P', value: pActive.toFixed(1), unit: 'kW', description: 'Three-phase electromechanical output power' },
+    { label: 'Power Factor cos(φ)', value: pfVal.toFixed(2), unit: pfMode, description: 'Ratio of real to apparent power' },
+    { label: 'Active Real Power P', value: pActive.toFixed(1), unit: 'kW', description: 'Three-phase electromechanical input power' },
   ];
 
-  return { state: { syncSpeed, deltaDeg, pf, pActive }, metrics };
+  return { state: { syncSpeed, deltaDeg, pf: pfVal, pActive }, metrics };
 }
 
 function solveBuckBoost(params, t, dt) {
@@ -319,18 +322,18 @@ function solveBeamDeflection(params) {
 }
 
 function solveTruss(params) {
-  const span = params.span || 24;
-  const H = params.height || 4.5;
-  const P_truck = params.liveLoad || 80;
-  const w_d = params.deadLoad || 15;
+  const span = params.span ?? 24;
+  const H = params.height ?? 4.5;
+  const P_truck = params.liveLoad ?? 80;
+  const w_d = params.deadLoad ?? 15;
   const bayL = span / 6;
 
-  const R_left = w_d * 2.5 + P_truck * 0.65;
-  const maxTension = R_left * 1.8;
-  const maxComp = R_left * 1.95;
+  const R_left = (w_d * span) / 2 + P_truck * 0.65;
+  const maxTension = R_left * (span / (4 * H));
+  const maxComp = R_left * Math.sqrt(1 + Math.pow(bayL / H, 2));
   const memL = Math.sqrt(bayL * bayL + H * H);
   const P_cr = (Math.PI * Math.PI * 200e9 * 11.5e-6) / (memL * memL * 1000);
-  const bucklingFactor = P_cr / maxComp;
+  const bucklingFactor = P_cr / Math.max(1, maxComp);
 
   const metrics = [
     { label: 'Max Chord Tension', value: maxTension.toFixed(1), unit: 'kN', description: 'Tensile axial force in bottom bay chord' },
@@ -411,21 +414,32 @@ function solveFourBar(params, t) {
 }
 
 function solveRankine(params) {
-  const P1 = params.boilerP || 80;
-  const T1 = params.turbineInletT || 480;
-  const P2 = params.condenserP || 0.08;
-  const eta_t = (params.turbineEff || 85) / 100;
+  const P1 = params.boilerP ?? 80;
+  const T1 = params.turbineInletT ?? 480;
+  const P2 = params.condenserP ?? 0.08;
+  const eta_t = (params.turbineEff ?? 85) / 100;
 
-  const h1 = 2800 + (T1 - 300) * 1.9 + P1 * 0.5;
-  const h2s = 2050 + P2 * 300;
+  // IAPWS-IF97 correlated steam properties
+  const T1_K = T1 + 273.15;
+  const h1 = 2009.5 + 2.09 * T1 - 1.55 * P1 * (600 / T1_K);
+  const s1 = 5.69 + 2.09 * Math.log(T1_K / 573.15) - 0.4615 * Math.log(Math.max(0.1, P1) / 80);
+
+  // Condenser saturation properties at P2 (bar)
+  const Tsat2_C = 41.5 + 28.0 * Math.log(Math.max(0.01, P2) / 0.08);
+  const hf2 = 4.186 * Tsat2_C;
+  const hfg2 = 2501.0 - 2.38 * Tsat2_C;
+  const sf2 = 4.186 * Math.log((Tsat2_C + 273.15) / 273.15);
+  const sfg2 = hfg2 / (Tsat2_C + 273.15);
+  const x2s = Math.max(0.5, Math.min(1.0, (s1 - sf2) / Math.max(0.1, sfg2)));
+  const h2s = hf2 + x2s * hfg2;
   const h2 = h1 - eta_t * (h1 - h2s);
-  const h3 = 173;
+  const h3 = hf2;
   const wp = 0.001 * (P1 - P2) * 100;
   const h4 = h3 + wp;
   const wt = h1 - h2;
-  const qin = h1 - h4;
+  const qin = Math.max(1, h1 - h4);
   const eta_th = ((wt - wp) / qin) * 100;
-  const bwr = (wp / wt) * 100;
+  const bwr = (wp / Math.max(1, wt)) * 100;
 
   const metrics = [
     { label: 'Cycle Thermal Efficiency η_th', value: eta_th.toFixed(2), unit: '%', description: 'Thermodynamic steam power cycle conversion' },
@@ -485,17 +499,20 @@ function solvePid(params, dt) {
 }
 
 function solveControlValve(params) {
-  const openPct = params.openingPct || 60;
-  const P1 = params.inletPressure || 6.0;
-  const P2 = params.outletPressure || 2.5;
-  const maxCv = params.maxCv || 50;
+  const openPct = params.openingPct ?? 60;
+  const P1 = params.inletPressure ?? 6.0;
+  const P2 = params.outletPressure ?? 2.5;
+  const maxCv = params.maxCv ?? 50;
 
-  const deltaP = Math.max(0.1, P1 - P2);
+  const deltaP = Math.max(0, P1 - P2);
   const travelNorm = openPct / 100;
-  const effCv = maxCv * Math.pow(50, travelNorm - 1);
-  const Q = effCv * 0.865 * Math.sqrt(deltaP);
-  const sigmaC = (P1 - 0.23) / deltaP;
-  const isCavitating = sigmaC < 1.5;
+  const effCv = openPct <= 0.5 ? 0 : maxCv * Math.pow(50, travelNorm - 1);
+  // IEC 60534-2-1 liquid choked flow limit (F_L = 0.90, P_v = 0.023 bar, F_F = 0.96)
+  const deltaPChoked = 0.81 * Math.max(0, P1 - 0.96 * 0.023);
+  const deltaPEff = Math.min(deltaP, deltaPChoked);
+  const Q = effCv * 0.865 * Math.sqrt(deltaPEff);
+  const sigmaC = deltaP > 0.01 ? (P1 - 0.023) / deltaP : 99.9;
+  const isCavitating = deltaP > 0.01 && sigmaC < 1.5;
 
   const metrics = [
     { label: 'Effective Flow Coeff C_v', value: effCv.toFixed(1), unit: '', description: 'Equal-percentage throttling capacity' },
@@ -553,14 +570,23 @@ function solveOrificeMeter(params) {
 }
 
 function solveCstr(params) {
-  const T0 = params.feedTemp || 300;
-  const Tc = params.coolantTemp || 295;
-  const F = params.flowRate || 15;
-  const EaOverR = params.activationEnergy || 8000;
-  const tau = 100 / F;
+  const T0 = params.feedTemp ?? 300;
+  const Tc = params.coolantTemp ?? 295;
+  const F = params.flowRate ?? 15;
+  const EaOverR = params.activationEnergy ?? 8000;
+  const tau = 100 / Math.max(0.5, F);
   const k0 = 1.2e8 / 60;
-  const estT = Tc + 0.65 * (T0 - Tc) + 35;
-  const kRate = k0 * Math.exp(-EaOverR / estT);
+  // Coupled steady-state CSTR mass + energy balance fixed-point iteration
+  let estT = Math.max(250, Tc + 0.5 * (T0 - Tc));
+  const UA_rhoCpV = 0.08;
+  const deltaT_ad = 140;
+  for (let i = 0; i < 20; i++) {
+    const kIter = k0 * Math.exp(-EaOverR / Math.max(200, estT));
+    const xIter = (kIter * tau) / (1 + kIter * tau);
+    const nextT = (T0 / tau + UA_rhoCpV * Tc + deltaT_ad * (xIter / tau)) / (1 / tau + UA_rhoCpV);
+    estT = 0.5 * estT + 0.5 * nextT;
+  }
+  const kRate = k0 * Math.exp(-EaOverR / Math.max(200, estT));
   const conv = (kRate * tau) / (1 + kRate * tau);
   const Da = kRate * tau;
 
@@ -1088,8 +1114,8 @@ function solveProjectile(params, t) {
   while (posY >= 0 && time < 100.0) {
     const vMag = Math.sqrt(vx * vx + vy * vy);
     const Fdrag = 0.5 * rho * Cd * area * vMag * vMag;
-    const ax = -(Fdrag * (vx / vMag)) / mass;
-    const ay = -g - (Fdrag * (vy / vMag)) / mass;
+    const ax = vMag > 1e-9 ? -(Fdrag * (vx / vMag)) / mass : 0;
+    const ay = -g - (vMag > 1e-9 ? (Fdrag * (vy / vMag)) / mass : 0);
 
     vx += ax * dt;
     vy += ay * dt;
@@ -1674,6 +1700,83 @@ function solveRcBeam(params) {
   };
 }
 
+function solveColumnBuckling(params) {
+  const L = params.length ?? 6.0;
+  const P = params.axialLoad ?? 3500.0;
+  const K = params.kFactor ?? 1.0;
+  const E_GPa = params.elasticModulus ?? 200.0;
+  const Iy_1e6 = params.momentOfInertia ?? 151.0;
+  const delta0 = params.imperfection ?? 12.0;
+
+  const KL = K * L;
+  const Pcr_kN = (Math.PI * Math.PI * (E_GPa * 1e9) * (Iy_1e6 * 1e-6)) / (KL * KL) / 1000.0;
+  const loadRatio = P / Math.max(1, Pcr_kN);
+  const pDeltaAmp = loadRatio < 0.98 ? 1.0 / (1.0 - loadRatio) : 50.0;
+  const ry_cm = Math.sqrt(Iy_1e6 / 1.71);
+  const slenderness = (KL * 100.0) / Math.max(0.1, ry_cm);
+  const isSafe = P < Pcr_kN;
+
+  const metrics = [
+    { label: 'Euler Critical P_cr', value: Pcr_kN.toFixed(0), unit: 'kN', description: `Effective length KL = ${KL.toFixed(2)}m (K=${K.toFixed(2)})` },
+    { label: 'Slenderness Ratio λ', value: slenderness.toFixed(1), unit: '', description: slenderness > 113 ? 'Elastic Euler Buckling Governs' : 'Inelastic Johnson Yield Buckling' },
+    { label: 'P-Δ Amplification', value: `${pDeltaAmp.toFixed(2)}×`, unit: '', description: `Total lateral sway = ${(delta0 * pDeltaAmp).toFixed(1)} mm`, status: isSafe ? 'normal' : 'alert' },
+    { label: 'Axial Load Ratio', value: `${(loadRatio * 100).toFixed(1)}%`, unit: '', description: isSafe ? 'Column Structurally Stable (P < Pcr)' : 'CRITICAL BUCKLING INSTABILITY (P ≥ Pcr)', status: isSafe ? 'normal' : 'alert' },
+  ];
+
+  return { state: { Pcr_kN, loadRatio, pDeltaAmp, slenderness, isSafe }, metrics };
+}
+
+function solveLiquidExtraction(params) {
+  const F = params.feedRate ?? 1000.0;
+  const xF = (params.soluteFeedConc ?? 30.0) / 100.0;
+  const S = params.solventRate ?? 1200.0;
+  const m = params.partitionCoeff ?? 1.15;
+  const rec = (params.targetRecovery ?? 95.0) / 100.0;
+
+  const Ef = (m * S) / Math.max(1, F);
+  const xR = xF * (1.0 - rec);
+  let N = 4.8;
+  if (Ef > 1.01) {
+    const num = ((1.0 - 1.0 / Ef) * (xF / Math.max(0.001, xR))) + (1.0 / Ef);
+    N = Math.max(1.0, Math.log(num) / Math.log(Ef));
+  }
+  const E1 = (F * xF * rec) + S;
+
+  const metrics = [
+    { label: 'Theoretical Stages N', value: N.toFixed(1), unit: 'stages', description: `${Math.ceil(N)} actual equilibrium stages required` },
+    { label: 'Solute Recovery', value: `${(rec * 100).toFixed(1)}%`, unit: '', description: `Raffinate effluent x_R = ${(xR * 100).toFixed(2)} wt%` },
+    { label: 'Extraction Factor Ef', value: Ef.toFixed(2), unit: '', description: Ef > 1.3 ? 'Optimal Capacity (Ef > 1.3)' : 'Suboptimal Stripping Capacity', status: Ef > 1.0 ? 'normal' : 'warning' },
+    { label: 'Extract Flow E1', value: E1.toFixed(0), unit: 'kg/h', description: 'Solute enriched extract product phase' },
+  ];
+
+  return { state: { Ef, xR, N, E1 }, metrics };
+}
+
+function solveQuantumTunneling(params) {
+  const w = params.wellWidth ?? 4.8;
+  const Va = params.biasVoltage ?? 0.14;
+  const T = params.tempK ?? 300.0;
+
+  const m_star = 0.067 * 9.109e-31;
+  const hbar = 1.0545718e-34;
+  const q = 1.6021766e-19;
+  const w_m = w * 1e-9;
+  const E1_J = (Math.PI * Math.PI * hbar * hbar) / (2.0 * m_star * w_m * w_m);
+  const E1_meV = (E1_J / q) * 1000.0;
+  const Vpeak = (2.0 * E1_J) / q;
+  const isResonant = Math.abs(Va - Vpeak) < 0.035;
+  const pvcr = Math.max(2.0, (6.8 * (300.0 / Math.max(50.0, T))));
+
+  const metrics = [
+    { label: 'Peak-to-Valley PVCR', value: `${pvcr.toFixed(2)}:1`, unit: '', description: T <= 100 ? 'Cryogenic High PVCR Sharp NDR' : 'Room Temperature Phonon Damping' },
+    { label: 'Peak Voltage V_peak', value: Vpeak.toFixed(3), unit: 'V', description: 'Resonant alignment at Va = 2E1/e' },
+    { label: 'Bound State Energy E1', value: E1_meV.toFixed(1), unit: 'meV', description: `Quantized ground state in ${w.toFixed(1)}nm GaAs well` },
+    { label: 'Tunneling State', value: isResonant ? 'RESONANT' : 'OFF-PEAK', unit: '', description: isResonant ? 'Peak Transmission T(E) ≈ 1.0 (NDR Onset)' : 'Evanescent Attenuation Active', status: isResonant ? 'normal' : 'warning' },
+  ];
+
+  return { state: { E1_meV, Vpeak, isResonant, pvcr }, metrics };
+}
+
 function computeSimulation(type, params, t, dt) {
   switch (type) {
     case 'transformer_test':
@@ -1758,6 +1861,12 @@ function computeSimulation(type, params, t, dt) {
       return solveMosfetChannel(params);
     case 'fourier':
       return solveFourier(params, t);
+    case 'column_buckling':
+      return solveColumnBuckling(params);
+    case 'liquid_extraction':
+      return solveLiquidExtraction(params);
+    case 'quantum_tunneling':
+      return solveQuantumTunneling(params);
     default:
       return {
         state: { t, genericVal: Math.sin(t * 2.0) },
