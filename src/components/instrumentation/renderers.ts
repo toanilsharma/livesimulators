@@ -195,7 +195,7 @@ export function renderCurrentLoop(
     ctx.stroke();
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 11px "IBM Plex Mono", monospace';
-    ctx.fillText('🟨 HART 1200/2200 Hz FSK ACTIVE (Bell 202)', txX + txW + 30, termPlusY + 24);
+    ctx.fillText('HART 1200/2200 Hz FSK ACTIVE (Bell 202)', txX + txW + 30, termPlusY + 24);
   }
 
   // DCS Box (Right side)
@@ -251,7 +251,7 @@ export function renderCurrentLoop(
   // Compliance Bar
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
-  ctx.fillText('⚡ 4-20mA LOOP COMPLIANCE & VOLTAGE BURDEN STRIP (IEC 60381-1):', scopeX + 15, scopeY + 18);
+  ctx.fillText('4-20mA LOOP COMPLIANCE & VOLTAGE BURDEN STRIP (IEC 60381-1):', scopeX + 15, scopeY + 18);
 
   const complianceRatio = Math.min(1.0, transmitterTerminalVoltage / 12.0);
   const barW = Math.max(20, (scopeW - 30) * complianceRatio);
@@ -269,14 +269,14 @@ export function renderCurrentLoop(
   // Explanatory Color Key & Legend
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText('🟦 BLUE LINE = (+) 4-20mA Loop Current', scopeX + 15, scopeY + 60);
+  ctx.fillText('CH1 CYAN = (+) 4-20mA Loop Current', scopeX + 15, scopeY + 60);
   ctx.fillStyle = '#fbbf24';
-  ctx.fillText('🟨 YELLOW WAVE = HART FSK Digital Signal (1.2/2.2 kHz)', scopeX + 310, scopeY + 60);
+  ctx.fillText('CH2 AMBER = HART FSK Digital Signal (1.2/2.2 kHz)', scopeX + 300, scopeY + 60);
 
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#f8fafc';
   ctx.fillText(
-    `NAMUR NE 43: ${calculatedCurrent <= 3.6 ? '🚨 SENSOR FAULT (NE43 LOW)' : calculatedCurrent >= 21.0 ? '🚨 SENSOR FAULT (NE43 HIGH)' : '✅ NORMAL MEASUREMENT'} | CURRENT: ${calculatedCurrent.toFixed(2)} mA | TOTAL LOOP BURDEN: ${(wireResistance + loadResistance)} Ω`,
+    `NAMUR NE 43: ${calculatedCurrent <= 3.6 ? 'FAULT: SENSOR LOW (NE43)' : calculatedCurrent >= 21.0 ? 'FAULT: SENSOR HIGH (NE43)' : 'NORMAL MEASUREMENT'} | CURRENT: ${calculatedCurrent.toFixed(2)} mA | TOTAL LOOP BURDEN: ${(wireResistance + loadResistance)} Ω`,
     scopeX + 15,
     scopeY + 80
   );
@@ -814,13 +814,13 @@ export function renderPidLoop(
   ctx.stroke();
 
   // Legend Header with clear color indicators
-  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#10b981';
-  ctx.fillText('🟩 GREEN: SP (Target)', chartX + 48, chartY + 18);
+  ctx.fillText('CH1: SP (Target)', chartX + 48, chartY + 18);
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText('🟦 BLUE: PV (Actual Level)', chartX + 225, chartY + 18);
+  ctx.fillText('CH2: PV (Actual Level)', chartX + 215, chartY + 18);
   ctx.fillStyle = '#f59e0b';
-  ctx.fillText('🟨 AMBER: MV (Valve %)', chartX + 420, chartY + 18);
+  ctx.fillText('CH3: MV (Valve %)', chartX + 410, chartY + 18);
 
   // Bottom Status Bar & Diagram Guide
   const btmY = 275;
@@ -1800,7 +1800,7 @@ export function renderBodePlot(rc: RenderContext, p: BodePlotParams) {
   ctx.setLineDash([]);
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#f59e0b';
-  ctx.fillText('🟨 0 dB UNITY GAIN (Phase Margin Frequency Crossover)', bodeLeft + 10, zeroDbY - 6);
+  ctx.fillText('0 dB UNITY GAIN (Phase Margin Frequency Crossover)', bodeLeft + 10, zeroDbY - 6);
 
   // Draw Magnitude curve
   ctx.strokeStyle = '#10b981';
@@ -1849,7 +1849,7 @@ export function renderBodePlot(rc: RenderContext, p: BodePlotParams) {
   ctx.setLineDash([]);
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ef4444';
-  ctx.fillText('🟥 -180° CRITICAL PHASE LIMIT (Gain Margin Crossover)', bodeLeft + 10, m180Y - 6);
+  ctx.fillText('-180° CRITICAL PHASE LIMIT (Gain Margin Crossover)', bodeLeft + 10, m180Y - 6);
 
   // Draw Phase curve
   ctx.strokeStyle = '#06b6d4';
@@ -1896,9 +1896,9 @@ export function renderBodePlot(rc: RenderContext, p: BodePlotParams) {
   // Titles for Bode plots
   ctx.font = 'bold 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#10b981';
-  ctx.fillText('🟩 BODE MAGNITUDE |G(jω)| (dB)', bodeLeft, magTop - 8);
+  ctx.fillText('BODE MAGNITUDE |G(jω)| (dB)', bodeLeft, magTop - 8);
   ctx.fillStyle = '#06b6d4';
-  ctx.fillText('🟦 BODE PHASE ∠G(jω) (deg)', bodeLeft, phaseTop - 8);
+  ctx.fillText('BODE PHASE ∠G(jω) (deg)', bodeLeft, phaseTop - 8);
 
   ctx.restore();
 
@@ -1917,7 +1917,7 @@ export function renderBodePlot(rc: RenderContext, p: BodePlotParams) {
   // Title
   ctx.font = 'bold 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#c084fc';
-  ctx.fillText('🟪 POLAR NYQUIST DIAGRAM & CAUCHY STABILITY', nyqX + 14, nyqY + 24);
+  ctx.fillText('POLAR NYQUIST DIAGRAM & CAUCHY STABILITY', nyqX + 14, nyqY + 24);
 
   const nyqCx = nyqX + nyqW * 0.58;
   const nyqCy = nyqY + nyqH * 0.52;
@@ -1960,7 +1960,7 @@ export function renderBodePlot(rc: RenderContext, p: BodePlotParams) {
 
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ef4444';
-  ctx.fillText('🔴 CRITICAL (-1, j0)', critX - 68, critY - 10);
+  ctx.fillText('CRITICAL (-1, j0)', critX - 58, critY - 10);
 
   // Draw Nyquist Contour G(jw) for w: 0.05 -> 150
   ctx.strokeStyle = '#c084fc';
@@ -2012,7 +2012,7 @@ export function renderBodePlot(rc: RenderContext, p: BodePlotParams) {
 
   ctx.font = 'bold 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = isStable ? '#10b981' : '#ef4444';
-  ctx.fillText(isStable ? '✓ SYSTEM ASYMPTOTICALLY STABLE' : '⚠ UNSTABLE / CAUCHY ENCIRCLEMENT', nyqX + 22, nyqY + nyqH - 34);
+  ctx.fillText(isStable ? 'SYSTEM ASYMPTOTICALLY STABLE' : 'UNSTABLE / CAUCHY ENCIRCLEMENT', nyqX + 22, nyqY + nyqH - 34);
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#cbd5e1';
   ctx.fillText(`PM = ${pm_deg !== null ? pm_deg.toFixed(1) + '°' : '>180°'} | GM = ${gm_db !== null ? gm_db.toFixed(1) + ' dB' : '∞'} | N = 0 Encirclements`, nyqX + 22, nyqY + nyqH - 18);

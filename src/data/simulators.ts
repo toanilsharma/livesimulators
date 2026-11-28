@@ -223,11 +223,13 @@ export const FEATURED_ELECTRICAL_SIMULATORS: SimulatorItem[] = [
       { id: 'inputVoltage', name: 'Input Voltage', symbol: 'V_in', min: 5, max: 48, step: 1, default: 12, unit: 'V', description: 'DC primary source voltage' },
       { id: 'switchingFreq', name: 'Switching Freq', symbol: 'f_sw', min: 20, max: 300, step: 10, default: 100, unit: 'kHz', description: 'MOSFET gate drive switching frequency' },
       { id: 'inductance', name: 'Power Inductor', symbol: 'L', min: 10, max: 300, step: 10, default: 120, unit: 'µH', description: 'Energy storage choke (dictates CCM vs DCM threshold)' },
+      { id: 'loadResistance', name: 'Load Resistance', symbol: 'R_load', min: 5, max: 100, step: 5, default: 20, unit: 'Ω', description: 'Output load resistance (controls current & DCM boundary)' },
     ],
     presetNames: [
-      { label: 'Buck Mode (D = 0.35)', values: { dutyCycle: 0.35, inputVoltage: 24, switchingFreq: 100, inductance: 150 } },
-      { label: 'Boost Mode (D = 0.70)', values: { dutyCycle: 0.70, inputVoltage: 12, switchingFreq: 120, inductance: 100 } },
-      { label: 'High Frequency Low Ripple', values: { dutyCycle: 0.55, inputVoltage: 12, switchingFreq: 250, inductance: 200 } },
+      { label: 'Buck Mode (D = 0.35)', values: { dutyCycle: 0.35, inputVoltage: 24, switchingFreq: 100, inductance: 150, loadResistance: 20 } },
+      { label: 'Boost Mode (D = 0.70)', values: { dutyCycle: 0.70, inputVoltage: 12, switchingFreq: 120, inductance: 100, loadResistance: 20 } },
+      { label: 'DCM Mode (Light Load)', values: { dutyCycle: 0.25, inputVoltage: 12, switchingFreq: 40, inductance: 40, loadResistance: 60 } },
+      { label: 'High Frequency Low Ripple', values: { dutyCycle: 0.55, inputVoltage: 12, switchingFreq: 250, inductance: 200, loadResistance: 20 } },
     ],
     tags: ['Volt-Second Balance', 'CCM / DCM Boundary', 'PWM Ripple Current', 'Switching Loss'],
     keyMetrics: [

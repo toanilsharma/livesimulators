@@ -209,13 +209,14 @@ The inverting buck-boost switching converter converts DC potentials per $V_{\tex
 - **Equation Description**: Ideal voltage transfer ratio and peak-to-peak inductor current ripple.
 - **Supporting Analytical Formulations**:
   - **Governing Equation (Conservation of Energy & Volt-Second Balance)**: `V_out = -V_in(D / 1 - D), Δ I_L = (V_in D / L f_sw)` — Ideal voltage transfer ratio and peak-to-peak inductor current ripple.
-    - *Variables*: `D` (PWM Duty Cycle): Ratio of MOSFET ON-time to total switching period [dimensionless]; `V_in` (Input Voltage): DC primary source voltage [V]; `f_sw` (Switching Freq): MOSFET gate drive switching frequency [kHz]; `L` (Power Inductor): Energy storage choke (dictates CCM vs DCM threshold) [µH]
+    - *Variables*: `D` (PWM Duty Cycle): Ratio of MOSFET ON-time to total switching period [dimensionless]; `V_in` (Input Voltage): DC primary source voltage [V]; `f_sw` (Switching Freq): MOSFET gate drive switching frequency [kHz]; `L` (Power Inductor): Energy storage choke (dictates CCM vs DCM threshold) [µH]; `R_load` (Load Resistance): Output load resistance (controls current & DCM boundary) [Ω]
 
 #### Input Parameters & Operational Range Limits
 - `D` — **PWM Duty Cycle**: Default `0.6 unitless`, Range `[0.15 to 0.85 unitless]`, Step `0.02`. Ratio of MOSFET ON-time to total switching period
 - `V_in` — **Input Voltage**: Default `12 V`, Range `[5 to 48 V]`, Step `1`. DC primary source voltage
 - `f_sw` — **Switching Freq**: Default `100 kHz`, Range `[20 to 300 kHz]`, Step `10`. MOSFET gate drive switching frequency
 - `L` — **Power Inductor**: Default `120 µH`, Range `[10 to 300 µH]`, Step `10`. Energy storage choke (dictates CCM vs DCM threshold)
+- `R_load` — **Load Resistance**: Default `20 Ω`, Range `[5 to 100 Ω]`, Step `5`. Output load resistance (controls current & DCM boundary)
 
 #### Output Observables & Key Performance Metrics
 - **Output Voltage** [V]: Real-time Float64 calculated metric (vOut).

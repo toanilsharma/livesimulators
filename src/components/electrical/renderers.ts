@@ -278,12 +278,12 @@ export function renderRlcCircuit(rc: RenderContext, p: RlcParams) {
     ctx.lineWidth = 1;
     ctx.strokeRect(scopeX + 10, scopeY + 8, Math.min(scopeW - 20, 480), 32);
 
-    ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#06b6d4';
-    ctx.fillText('🟦 BLUE: CH1 Generator v(t)', scopeX + 18, scopeY + 28);
+    ctx.fillText('CH1: Generator v(t)', scopeX + 18, scopeY + 28);
     ctx.fillStyle = '#f59e0b';
-    ctx.fillText(`🟨 YELLOW: CH2 Loop Current i(t) [Lag: ${(phi * 180 / Math.PI).toFixed(1)}°]`, scopeX + 225, scopeY + 28);
+    ctx.fillText(`CH2: Loop Current i(t) [Lag: ${(phi * 180 / Math.PI).toFixed(1)}°]`, scopeX + 185, scopeY + 28);
 
     // Axis indicator
     ctx.font = 'bold 11px "IBM Plex Mono", monospace';
@@ -398,17 +398,17 @@ export function renderThreePhase(rc: RenderContext, p: ThreePhaseParams) {
 
     ctx.font = 'bold 11px "IBM Plex Mono", monospace';
     ctx.fillStyle = '#10b981';
-    ctx.fillText('🟩 B_net: Revolving MMF Vector', dialCenterX - 65, dialCenterY + dialRadius + 22);
+    ctx.fillText('B_net: Revolving MMF Vector', dialCenterX - 65, dialCenterY + dialRadius + 22);
   }
 
   // Legend
-  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ef4444';
-  ctx.fillText('🟥 Phase R (0° Ref)', 40, 36);
+  ctx.fillText('[R] Phase R (0° Ref)', 40, 36);
   ctx.fillStyle = '#eab308';
-  ctx.fillText('🟨 Phase Y (-120° Lag)', 220, 36);
+  ctx.fillText('[Y] Phase Y (-120° Lag)', 210, 36);
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText('🟦 Phase B (-240° Lag)', 420, 36);
+  ctx.fillText('[B] Phase B (-240° Lag)', 400, 36);
 }
 
 // ---------------------------------------------------------------------------
@@ -416,97 +416,413 @@ export function renderThreePhase(rc: RenderContext, p: ThreePhaseParams) {
 // ---------------------------------------------------------------------------
 export interface BuckBoostParams {
   dutyCycle: number; // D (0.1 - 0.9)
-  inputVoltage: number; // Vin
+  inputVoltage: number; // Vin (V)
   switchingFreq: number; // kHz
   inductance: number; // uH
+  loadResistance?: number; // Ohm
 }
 
 export function renderBuckBoost(rc: RenderContext, p: BuckBoostParams) {
   const { ctx, w, h, t } = rc;
-  const { dutyCycle, inputVoltage, switchingFreq, inductance } = p;
+  const { dutyCycle: D, inputVoltage: Vin, switchingFreq: fswKhz, inductance: L_uH } = p;
+  const Rload = p.loadResistance ?? 20;
+  const fsw = fswKhz * 1e3;
+  const L = L_uH * 1e-6;
+
+  // Exact CCM vs DCM physics
+  const Lcrit = ((1 - D) * (1 - D) * Rload) / (2 * fsw);
+  const isCCM = L > Lcrit;
+  const deltaIL = (Vin * D) / (L * fsw);
+
+  let Vout = 0;
+  let ILavg = 0;
+  let Ipeak = 0;
+  let Imin = 0;
+  let D2 = 1 - D;
+
+  if (isCCM) {
+    Vout = -Vin * (D / (1 - D));
+    const Iout = Math.abs(Vout) / Rload;
+    ILavg = Iout / (1 - D);
+    Ipeak = ILavg + deltaIL / 2;
+    Imin = Math.max(0, ILavg - deltaIL / 2);
+  } else {
+    Vout = -Vin * D * Math.sqrt(Rload / (2 * L * fsw));
+    Ipeak = deltaIL;
+    Imin = 0;
+    D2 = Math.min(1 - D, (Vin * D) / Math.max(0.01, Math.abs(Vout)));
+    ILavg = 0.5 * Ipeak * (D + D2);
+  }
+
+  const Ts_us = 1000 / fswKhz;
 
   ctx.fillStyle = '#070b14';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.font = 'bold 13px "Inter", "IBM Plex Mono", sans-serif';
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillText('IEEE PES • SYNCHRONOUS BUCK-BOOST DC-DC CONVERTER (PWM DYNAMICS)', 24, 26);
-
-  const D = dutyCycle;
-  const midY1 = h * 0.28;
-  const midY2 = h * 0.62;
-
-  // Waveform 1: MOSFET Gate Drive PWM
+  // Header Banner + Live Vout & Mode Badge
   ctx.font = 'bold 12px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#06b6d4';
-  ctx.fillText(`🟦 BLUE: MOSFET Gate Drive PWM (D = ${(D * 100).toFixed(0)}%, f_sw = ${switchingFreq} kHz)`, 24, midY1 - 42);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('IEEE Std 1573 • INVERTING BUCK-BOOST CONVERTER', 20, 24);
 
-  ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
-  ctx.fillStyle = '#94a3b8';
-  ctx.fillText(`[HIGH = Switch Closed (Inductor Charges from Vin = ${inputVoltage}V) | LOW = Switch Open]`, 24, midY1 - 25);
+  const modeColor = isCCM ? '#10b981' : '#f59e0b';
+  const modeLabel = isCCM ? 'CCM (Continuous)' : 'DCM (Discontinuous)';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = modeColor;
+  ctx.fillText(`${modeLabel} | V_out = ${Vout.toFixed(2)} V | T_s = ${Ts_us.toFixed(1)} µs`, 20, 42);
+
+  const plotLeft = 58;
+  const hasSchematic = w >= 620;
+  const plotRight = hasSchematic ? Math.round(w * 0.63) : w - 24;
+  const plotW = Math.max(120, plotRight - plotLeft);
+
+  // Frequency-scaled timebase: 20 kHz -> ~2.4 cycles, 100 kHz -> ~4.5 cycles, 300 kHz -> ~8.5 cycles
+  const visibleCycles = 2.0 + (fswKhz / 45);
+  const periodW = plotW / visibleCycles;
+  const scrollOffset = (t * 45) % periodW;
+
+  // --- CHANNEL 1: MOSFET Gate Drive PWM v_GS(t) ---
+  const ch1Top = 64;
+  const ch1Bot = Math.round(h * 0.36);
+  const ch1HighY = ch1Top + 26;
+  const ch1LowY = ch1Bot - 10;
+
+  // Channel 1 Badge
+  ctx.fillStyle = 'rgba(6, 182, 212, 0.16)';
+  ctx.strokeStyle = '#06b6d4';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(20, ch1Top - 2, 38, 16, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText('CH1', 27, ch1Top + 10);
+
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#22d3ee';
+  ctx.fillText(`Gate PWM v_GS(t)  [D = ${(D * 100).toFixed(0)}%, f_sw = ${fswKhz} kHz]`, 64, ch1Top + 10);
+
+  // 0V baseline for CH1
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, ch1LowY);
+  ctx.lineTo(plotRight, ch1LowY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = '9px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText('12V', 24, ch1HighY + 4);
+  ctx.fillText('0V', 28, ch1LowY + 4);
 
   ctx.strokeStyle = '#06b6d4';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.shadowColor = '#06b6d4';
-  ctx.shadowBlur = 6;
+  ctx.shadowBlur = 5;
   ctx.beginPath();
-  const periodW = Math.min(100, (w - 60) / 5);
-  for (let x = 24; x < w - 24; x++) {
-    const phase = ((x - 24 + t * 80) % periodW) / periodW;
-    const y = phase < D ? midY1 - 18 : midY1 + 18;
-    if (x === 24) ctx.moveTo(x, y);
+  for (let px = 0; px <= plotW; px++) {
+    const x = plotLeft + px;
+    const phase = ((px + scrollOffset) % periodW) / periodW;
+    const y = phase < D ? ch1HighY : ch1LowY;
+    if (px === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Waveform 2: Triangular Inductor Current i_L(t)
-  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#f59e0b';
-  ctx.fillText(`🟨 YELLOW: Inductor Current i_L(t) [Continuous Conduction Mode CCM]`, 24, midY2 - 42);
+  // --- CHANNEL 2: Inductor Current i_L(t) (Scaled by I_peak, I_min, CCM vs DCM) ---
+  const ch2Top = Math.round(h * 0.44);
+  const ch2Bot = h - 58;
+  const ch2ZeroY = ch2Bot - 10;
+  const ch2MaxY = ch2Top + 28;
+  const ch2AmpH = Math.max(40, ch2ZeroY - ch2MaxY);
 
-  ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
-  ctx.fillStyle = '#94a3b8';
-  ctx.fillText(`[Ramps UP storing magnetic energy (di/dt = Vin/L) | Ramps DOWN delivering energy to load]`, 24, midY2 - 25);
+  // Dynamic current scale so ripple & DC offset changes are clearly visible
+  const scaleMaxA = Math.max(2.0, Math.ceil(Ipeak * 1.2 * 2) / 2);
+  const mapCurrentToY = (amps: number) => ch2ZeroY - Math.min(1.05, amps / scaleMaxA) * ch2AmpH;
 
+  // Channel 2 Badge
+  ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
   ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 3;
-  ctx.shadowColor = '#f59e0b';
-  ctx.shadowBlur = 6;
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let x = 24; x < w - 24; x++) {
-    const phase = ((x - 24 + t * 80) % periodW) / periodW;
-    let ramp = 0;
-    if (phase < D) {
-      ramp = (phase / D) * 44;
+  ctx.roundRect(20, ch2Top - 2, 38, 16, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText('CH2', 27, ch2Top + 10);
+
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText(
+    `Inductor Current i_L(t)  [I_pk=${Ipeak.toFixed(2)}A, I_avg=${ILavg.toFixed(2)}A, ΔI_L=${deltaIL.toFixed(2)}A]`,
+    64,
+    ch2Top + 10
+  );
+
+  // 0 A baseline
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, ch2ZeroY);
+  ctx.lineTo(plotRight, ch2ZeroY);
+  ctx.stroke();
+
+  // I_avg reference line
+  const avgY = mapCurrentToY(ILavg);
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, avgY);
+  ctx.lineTo(plotRight, avgY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Y-axis scale ticks
+  ctx.font = '9px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#64748b';
+  ctx.fillText(`${scaleMaxA.toFixed(1)}A`, 20, ch2MaxY + 4);
+  ctx.fillText('0.0A', 24, ch2ZeroY + 3);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillText(`avg`, 28, Math.max(ch2MaxY + 14, Math.min(ch2ZeroY - 8, avgY + 3)));
+
+  // Plot actual i_L(t) in Amps
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = '#f59e0b';
+  ctx.shadowBlur = 5;
+  ctx.beginPath();
+  for (let px = 0; px <= plotW; px++) {
+    const x = plotLeft + px;
+    const phase = ((px + scrollOffset) % periodW) / periodW;
+    let iAmps = 0;
+    if (isCCM) {
+      if (phase < D) {
+        iAmps = Imin + (phase / Math.max(0.001, D)) * (Ipeak - Imin);
+      } else {
+        iAmps = Ipeak - ((phase - D) / Math.max(0.001, 1 - D)) * (Ipeak - Imin);
+      }
     } else {
-      ramp = 44 - ((phase - D) / (1 - D)) * 44;
+      if (phase < D) {
+        iAmps = (phase / Math.max(0.001, D)) * Ipeak;
+      } else if (phase < D + D2) {
+        iAmps = Ipeak * (1 - (phase - D) / Math.max(0.001, D2));
+      } else {
+        iAmps = 0; // DCM zero-current dead-time
+      }
     }
-    const y = midY2 + 20 - ramp;
-    if (x === 24) ctx.moveTo(x, y);
+    const y = mapCurrentToY(iAmps);
+    if (px === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Bottom Legend & Operation Card
-  const legY = h - 50;
+  // --- Bottom Telemetry & Physics Summary Bar ---
+  const legY = h - 42;
   ctx.fillStyle = 'rgba(8, 14, 27, 0.95)';
-  ctx.fillRect(24, legY, w - 48, 42);
-  ctx.strokeStyle = '#0284c7';
+  ctx.fillRect(20, legY, w - 40, 34);
+  ctx.strokeStyle = isCCM ? 'rgba(16, 185, 129, 0.4)' : 'rgba(245, 158, 11, 0.5)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(24, legY, w - 48, 42);
+  ctx.strokeRect(20, legY, w - 40, 34);
 
-  ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
-  ctx.fillStyle = '#06b6d4';
-  ctx.fillText('🟦 BLUE = Gate PWM Signal', 36, legY + 18);
-  ctx.fillStyle = '#cbd5e1';
-  ctx.fillText(': Controls switch ON/OFF ratio.', 195, legY + 18);
+  ctx.font = '10.5px "IBM Plex Mono", monospace';
+  ctx.fillStyle = modeColor;
+  const statusDesc = isCCM
+    ? `CCM ACTIVE (L=${L_uH}µH > L_crit=${(Lcrit * 1e6).toFixed(1)}µH) | I_min=${Imin.toFixed(2)}A > 0`
+    : `DCM ACTIVE (L=${L_uH}µH ≤ L_crit=${(Lcrit * 1e6).toFixed(1)}µH) | Zero-current dead-time = ${((1 - D - D2) * 100).toFixed(0)}%`;
+  ctx.fillText(statusDesc, 30, legY + 21);
 
-  ctx.fillStyle = '#f59e0b';
-  ctx.fillText('🟨 YELLOW = Inductor Current', 36, legY + 34);
-  ctx.fillStyle = '#cbd5e1';
-  ctx.fillText(': Energy storage choke (L = ' + inductance + ' µH). Triangular waveform confirms Continuous Conduction Mode (CCM).', 215, legY + 34);
+  // --- RIGHT PANEL: Live Animated Power-Stage Topology Schematic ---
+  if (hasSchematic) {
+    const schX = plotRight + 16;
+    const schY = 54;
+    const schW = w - schX - 20;
+    const schH = legY - schY - 10;
+
+    ctx.fillStyle = 'rgba(11, 18, 32, 0.92)';
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(schX, schY, schW, schH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Slowed switching phase (0..1) so human eye can track Q1 ON vs D1 OFF vs DCM dead-time
+    const simPhase = (t * 0.45) % 1;
+    const isOn = simPhase < D;
+    const isFreewheel = !isOn && (isCCM || simPhase < D + D2);
+    const isDeadTime = !isOn && !isFreewheel;
+
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('POWER STAGE TOPOLOGY', schX + 12, schY + 18);
+
+    // Schematic coordinates
+    const leftRailX = schX + 28;
+    const midRailX = schX + Math.round(schW * 0.46);
+    const capRailX = schX + Math.round(schW * 0.72);
+    const rightRailX = schX + schW - 24;
+    const topBusY = schY + 58;
+    const botBusY = schY + schH - 54;
+    const midBusY = Math.round((topBusY + botBusY) / 2);
+
+    // Base wires (dimmed)
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    // Bottom ground rail
+    ctx.moveTo(leftRailX, botBusY);
+    ctx.lineTo(rightRailX, botBusY);
+    // Input source vertical
+    ctx.moveTo(leftRailX, botBusY);
+    ctx.lineTo(leftRailX, topBusY);
+    // Top rail from Vin to Q1 to node A (midRailX)
+    ctx.moveTo(leftRailX, topBusY);
+    ctx.lineTo(midRailX, topBusY);
+    // Inductor shunt branch (midRailX)
+    ctx.moveTo(midRailX, topBusY);
+    ctx.lineTo(midRailX, botBusY);
+    // Diode branch (midRailX -> capRailX)
+    ctx.moveTo(midRailX, topBusY);
+    ctx.lineTo(rightRailX, topBusY);
+    // Cap & Load vertical branches
+    ctx.moveTo(capRailX, topBusY);
+    ctx.lineTo(capRailX, botBusY);
+    ctx.moveTo(rightRailX, topBusY);
+    ctx.lineTo(rightRailX, botBusY);
+    ctx.stroke();
+
+    // Highlight active conduction loop
+    ctx.lineWidth = 2.5;
+    if (isOn) {
+      ctx.strokeStyle = '#06b6d4';
+      ctx.beginPath();
+      ctx.moveTo(leftRailX, botBusY);
+      ctx.lineTo(leftRailX, topBusY);
+      ctx.lineTo(midRailX, topBusY);
+      ctx.lineTo(midRailX, botBusY);
+      ctx.lineTo(leftRailX, botBusY);
+      ctx.stroke();
+    } else if (isFreewheel) {
+      ctx.strokeStyle = '#10b981';
+      ctx.beginPath();
+      ctx.moveTo(midRailX, botBusY);
+      ctx.lineTo(midRailX, topBusY);
+      ctx.lineTo(rightRailX, topBusY);
+      ctx.lineTo(rightRailX, botBusY);
+      ctx.lineTo(midRailX, botBusY);
+      ctx.stroke();
+    }
+
+    // Animated current dots along active loop
+    const dotPhase = (t * 2.2) % 1;
+    const drawDot = (x: number, y: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    };
+    if (isOn) {
+      drawDot(leftRailX + (midRailX - leftRailX) * dotPhase, topBusY, '#22d3ee');
+      drawDot(midRailX, topBusY + (botBusY - topBusY) * dotPhase, '#fbbf24');
+    } else if (isFreewheel) {
+      drawDot(midRailX + (rightRailX - midRailX) * dotPhase, topBusY, '#34d399');
+      drawDot(rightRailX, topBusY + (botBusY - topBusY) * dotPhase, '#34d399');
+    }
+
+    // Component 1: V_in Source circle
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = isOn ? '#22d3ee' : '#64748b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(leftRailX, midBusY, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = 'bold 9px "IBM Plex Mono", monospace';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(`${Vin}V`, leftRailX - 9, midBusY + 3);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('Vin', leftRailX - 8, topBusY - 8);
+
+    // Component 2: MOSFET Q1 (top rail between leftRailX & midRailX)
+    const q1X = Math.round((leftRailX + midRailX) / 2);
+    ctx.fillStyle = isOn ? '#083344' : '#0f172a';
+    ctx.strokeStyle = isOn ? '#22d3ee' : '#475569';
+    ctx.beginPath();
+    ctx.roundRect(q1X - 16, topBusY - 10, 32, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isOn ? '#22d3ee' : '#64748b';
+    ctx.fillText(isOn ? 'Q1 ON' : 'Q1', q1X - (isOn ? 13 : 6), topBusY + 3);
+
+    // Component 3: Shunt Inductor L (vertical on midRailX)
+    ctx.fillStyle = !isDeadTime ? '#451a03' : '#0f172a';
+    ctx.strokeStyle = !isDeadTime ? '#f59e0b' : '#475569';
+    ctx.beginPath();
+    ctx.roundRect(midRailX - 13, midBusY - 18, 26, 36, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = !isDeadTime ? '#fbbf24' : '#64748b';
+    ctx.fillText('L', midRailX - 3, midBusY - 2);
+    ctx.font = '8px "IBM Plex Mono", monospace';
+    ctx.fillText(`${L_uH}µH`, midRailX - 11, midBusY + 10);
+
+    // Component 4: Diode D1 (top rail between midRailX & capRailX)
+    const d1X = Math.round((midRailX + capRailX) / 2);
+    ctx.fillStyle = isFreewheel ? '#064e3b' : '#0f172a';
+    ctx.strokeStyle = isFreewheel ? '#10b981' : '#475569';
+    ctx.beginPath();
+    ctx.roundRect(d1X - 16, topBusY - 10, 32, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = 'bold 9px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isFreewheel ? '#34d399' : '#64748b';
+    ctx.fillText(isFreewheel ? 'D1 ON' : 'D1', d1X - (isFreewheel ? 13 : 6), topBusY + 3);
+
+    // Component 5: C_out & R_load + Inverted Output Readout
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath();
+    ctx.roundRect(capRailX - 10, midBusY - 12, 20, 24, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('C', capRailX - 3, midBusY + 3);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.roundRect(rightRailX - 13, midBusY - 14, 26, 28, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fda4af';
+    ctx.fillText(`${Rload}Ω`, rightRailX - 10, midBusY + 3);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillText(`${Vout.toFixed(1)}V`, rightRailX - 24, topBusY - 8);
+
+    // Bottom Live State Badge inside Schematic Card
+    const badgeY = schY + schH - 34;
+    ctx.fillStyle = isOn ? 'rgba(6, 182, 212, 0.14)' : isFreewheel ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)';
+    ctx.strokeStyle = isOn ? '#06b6d4' : isFreewheel ? '#10b981' : '#f59e0b';
+    ctx.beginPath();
+    ctx.roundRect(schX + 10, badgeY, schW - 20, 24, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = isOn ? '#22d3ee' : isFreewheel ? '#34d399' : '#fbbf24';
+    const phaseText = isOn
+      ? `PHASE: DT_s (Q1 ON -> L Charging)`
+      : isFreewheel
+        ? `PHASE: (1-D)T_s (D1 ON -> Load)`
+        : `PHASE: DCM Dead-Time (i_L = 0 A)`;
+    ctx.fillText(phaseText, schX + 18, badgeY + 15);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -661,12 +977,15 @@ export function renderTransmissionLine(rc: RenderContext, p: TransmissionLinePar
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Forward Wave (Ghost Cyan)
+  // Forward Wave (Ghost Cyan) & Net Standing Wave scaled by RF frequency (lambda = c / f)
+  const spatialCycles = Math.max(1.5, Math.min(12.0, (frequency / 300) * 4.0));
+  const wavelengthM = 300 / Math.max(1, frequency);
+
   ctx.strokeStyle = 'rgba(6, 182, 212, 0.35)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   for (let x = 0; x <= lineW; x++) {
-    const pos = (x / lineW) * 8 * Math.PI;
+    const pos = (x / lineW) * spatialCycles * 2 * Math.PI;
     const inc = Math.sin(pos - t * 6);
     const y = midY - inc * 35;
     if (x === 0) ctx.moveTo(lineStart + x, y);
@@ -679,7 +998,7 @@ export function renderTransmissionLine(rc: RenderContext, p: TransmissionLinePar
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   for (let x = 0; x <= lineW; x++) {
-    const pos = (x / lineW) * 8 * Math.PI;
+    const pos = (x / lineW) * spatialCycles * 2 * Math.PI;
     const inc = Math.sin(pos - t * 6);
     const ref = gamma * Math.sin(pos + t * 6);
     const y = midY - (inc + ref) * 35;
@@ -693,12 +1012,12 @@ export function renderTransmissionLine(rc: RenderContext, p: TransmissionLinePar
   ctx.fillRect(lineEnd - 6, midY - 25, 12, 50);
   ctx.font = 'bold 10px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ef4444';
-  ctx.fillText(`Z_L: ${ZL}Ω`, lineEnd - 35, midY - 35);
+  ctx.fillText(`Z_L: ${ZL}Ω`, lineEnd - 45, midY - 35);
 
-  // VSWR Metric Overlay
-  ctx.font = '10px "IBM Plex Mono", monospace';
+  // VSWR & Wavelength Metric Overlay
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = vswr > 2 ? '#ef4444' : '#10b981';
-  ctx.fillText(`VSWR = ${vswr.toFixed(2)}:1 | |Γ| = ${absGamma.toFixed(3)}`, lineStart + 15, midY - 70);
+  ctx.fillText(`VSWR = ${vswr.toFixed(2)}:1 | |Γ| = ${absGamma.toFixed(3)} | λ = ${wavelengthM.toFixed(2)} m (${frequency} MHz)`, lineStart + 10, midY - 70);
 }
 
 // ---------------------------------------------------------------------------
@@ -1048,7 +1367,7 @@ export function renderOpAmp(rc: RenderContext, p: OpAmpParams) {
 
   ctx.font = 'bold 10px "IBM Plex Mono", monospace';
   ctx.fillStyle = isSaturated ? '#ef4444' : '#10b981';
-  ctx.fillText(isSaturated ? '⚠ RAIL SATURATION CLIPPING' : '✓ LINEAR ACTIVE MODE', oscX + oscW - 210, oscY + 28);
+  ctx.fillText(isSaturated ? 'ALERT: RAIL SATURATION CLIPPING' : 'STATUS: LINEAR ACTIVE MODE', oscX + oscW - 220, oscY + 28);
 
   ctx.restore();
 }
@@ -1322,11 +1641,11 @@ export function renderRcTransient(rc: RenderContext, p: RcTransientParams) {
   ctx.strokeRect(oscX + 10, oscY + 8, oscW - 20, 34);
   ctx.font = 'bold 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#06b6d4';
-  ctx.fillText(`🟦 V(t): ${(circuitType === 0 ? (isCharging ? V0 * (1 - expTerm) : V0 * expTerm) : 0).toFixed(2)} V`, oscX + 20, oscY + 30);
+  ctx.fillText(`CH1 V(t): ${(circuitType === 0 ? (isCharging ? V0 * (1 - expTerm) : V0 * expTerm) : 0).toFixed(2)} V`, oscX + 20, oscY + 30);
   ctx.fillStyle = '#10b981';
-  ctx.fillText(`🟩 i(t): ${(Imax * expTerm * 1e3).toFixed(1)} mA`, oscX + 220, oscY + 30);
+  ctx.fillText(`CH2 i(t): ${(Imax * expTerm * 1e3).toFixed(1)} mA`, oscX + 215, oscY + 30);
   ctx.fillStyle = '#f59e0b';
-  ctx.fillText(`🟨 τ = ${(tau * 1e3).toFixed(2)} ms`, oscX + oscW - 160, oscY + 30);
+  ctx.fillText(`τ = ${(tau * 1e3).toFixed(2)} ms`, oscX + oscW - 140, oscY + 30);
 
   // Bottom Color Legend Strip
   const rcLegY = oscY + oscH - 30;
@@ -1338,11 +1657,11 @@ export function renderRcTransient(rc: RenderContext, p: RcTransientParams) {
 
   ctx.font = 'bold 10px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#06b6d4';
-  ctx.fillText('🟦 BLUE = Voltage V(t)', oscX + 20, rcLegY + 16);
+  ctx.fillText('CH1 CYAN = Voltage V(t)', oscX + 20, rcLegY + 16);
   ctx.fillStyle = '#10b981';
-  ctx.fillText('🟩 GREEN = Current i(t)', oscX + 200, rcLegY + 16);
+  ctx.fillText('CH2 GREEN = Current i(t)', oscX + 200, rcLegY + 16);
   ctx.fillStyle = '#f59e0b';
-  ctx.fillText('🟨 DASHED = Time Constant τ (63.2% rise)', oscX + 380, rcLegY + 16);
+  ctx.fillText('DASHED = Time Constant τ (63.2% rise)', oscX + 380, rcLegY + 16);
 
   ctx.restore();
 }
@@ -2142,10 +2461,10 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
   ctx.fill();
   ctx.stroke();
 
-  ctx.font = 'bold 12px "IBM Plex Mono", monospace';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#f43f5e';
   ctx.textAlign = 'left';
-  ctx.fillText('🔴 MAXIMUM POWER POINT (MPP)', badgeX + 10, badgeY + 18);
+  ctx.fillText('MAXIMUM POWER POINT (MPP)', badgeX + 10, badgeY + 18);
 
   ctx.font = 'bold 12px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ffffff';
@@ -2162,34 +2481,34 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
 
   const colW = plotW / 4;
   // Box 1: Solar Irradiance
-  ctx.font = 'bold 12px "Inter", "IBM Plex Mono", sans-serif';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#f59e0b';
   ctx.textAlign = 'left';
-  ctx.fillText('☀️ IRRADIANCE G', plotLeft + 12, 34);
+  ctx.fillText('IRRADIANCE G', plotLeft + 12, 34);
   ctx.font = 'bold 13px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(`${G.toFixed(0)} W/m²`, plotLeft + 12, 52);
 
   // Box 2: Temperature
-  ctx.font = 'bold 12px "Inter", "IBM Plex Mono", sans-serif';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText('🌡️ CELL TEMP Tc', plotLeft + colW + 12, 34);
+  ctx.fillText('CELL TEMP Tc', plotLeft + colW + 12, 34);
   ctx.font = 'bold 13px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(`${Tc.toFixed(0)} °C`, plotLeft + colW + 12, 52);
 
   // Box 3: Limits (Voc, Isc)
-  ctx.font = 'bold 12px "Inter", "IBM Plex Mono", sans-serif';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#06b6d4';
-  ctx.fillText('⚡ LIMITS (Voc / Isc)', plotLeft + colW * 2 + 12, 34);
+  ctx.fillText('LIMITS (Voc / Isc)', plotLeft + colW * 2 + 12, 34);
   ctx.font = 'bold 13px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(`${Voc.toFixed(1)}V | ${Iph.toFixed(2)}A`, plotLeft + colW * 2 + 12, 52);
 
   // Box 4: Peak Wattage
-  ctx.font = 'bold 12px "Inter", "IBM Plex Mono", sans-serif';
+  ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#10b981';
-  ctx.fillText('🟢 PEAK HARVEST (P_MPP)', plotLeft + colW * 3 + 12, 34);
+  ctx.fillText('PEAK HARVEST (P_MPP)', plotLeft + colW * 3 + 12, 34);
   ctx.font = 'bold 14px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#34d399';
   ctx.fillText(`${Pmax.toFixed(1)} Watts`, plotLeft + colW * 3 + 12, 52);
@@ -2205,23 +2524,23 @@ export function renderSolarPv(rc: RenderContext, p: SolarPvParams) {
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#38bdf8';
   ctx.textAlign = 'left';
-  ctx.fillText('📖 DIAGRAM GUIDE & COLOR IDENTIFIER (What do the lines mean?):', plotLeft + 12, legY + 18);
+  ctx.fillText('DIAGRAM GUIDE & CURVE IDENTIFIER:', plotLeft + 12, legY + 18);
 
   ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
 
   // Item 1: Blue Line
   ctx.fillStyle = '#06b6d4';
-  ctx.fillText('🟦 BLUE LINE = I-V Curve (Current vs Voltage)', plotLeft + 12, legY + 36);
+  ctx.fillText('CH1 CYAN = I-V Curve (Current vs Voltage)', plotLeft + 12, legY + 36);
   ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
   ctx.fillStyle = '#cbd5e1';
-  ctx.fillText(': Generated DC Current (Amperes). Flat until the knee voltage, then drops to 0 at Voc.', plotLeft + 335, legY + 36);
+  ctx.fillText(': Generated DC Current (Amperes). Flat until the knee voltage, then drops to 0 at Voc.', plotLeft + 320, legY + 36);
 
   // Item 2: Yellow Line
   ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
   ctx.fillStyle = '#f59e0b';
-  ctx.fillText('🟨 YELLOW LINE = P-V Curve (Power vs Voltage)', plotLeft + 12, legY + 54);
+  ctx.fillText('CH2 AMBER = P-V Curve (Power vs Voltage)', plotLeft + 12, legY + 54);
   ctx.fillStyle = '#cbd5e1';
-  ctx.fillText(': Usable Electrical Power (Watts = Volts × Amps). Peaks at the Maximum Power Point (MPP).', plotLeft + 335, legY + 54);
+  ctx.fillText(': Usable Electrical Power (Watts = Volts × Amps). Peaks at the Maximum Power Point (MPP).', plotLeft + 320, legY + 54);
 }
 
 

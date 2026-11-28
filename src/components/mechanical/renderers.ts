@@ -368,7 +368,7 @@ export function renderHarmonicOscillator(rc: RenderContext, p: HarmonicParams) {
 
     ctx.font = 'bold 12px "IBM Plex Mono", monospace';
     ctx.fillStyle = '#f472b6';
-    ctx.fillText('🟪 PINK: FREQUENCY RESPONSE AMPLIFICATION M(r)', specX + 16, specY + 24);
+    ctx.fillText('CH2 MAGENTA: FREQUENCY RESPONSE AMPLIFICATION M(r)', specX + 16, specY + 24);
 
     ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
     ctx.fillStyle = '#94a3b8';
@@ -452,7 +452,7 @@ export function renderHarmonicOscillator(rc: RenderContext, p: HarmonicParams) {
 
     ctx.font = 'bold 11px "IBM Plex Mono", monospace';
     ctx.fillStyle = '#ef4444';
-    ctx.fillText('🔴 Natural Resonance (r = 1.0)', plotX + resPx + 6, plotY + 18);
+    ctx.fillText('Natural Resonance (r = 1.0)', plotX + resPx + 6, plotY + 18);
 
     // Bottom Legend Inside Box
     const legY = specY + specH - 42;
@@ -463,7 +463,7 @@ export function renderHarmonicOscillator(rc: RenderContext, p: HarmonicParams) {
 
     ctx.font = '11px "Inter", "IBM Plex Mono", sans-serif';
     ctx.fillStyle = '#f472b6';
-    ctx.fillText('🟪 Pink Curve = Amplification M(r)', specX + 25, legY + 20);
+    ctx.fillText('MAGENTA Curve = Amplification M(r)', specX + 25, legY + 20);
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText(': Multiplier of static force displacement. Peaks when exciter matches ω_n = √(k/m).', specX + 245, legY + 20);
   }

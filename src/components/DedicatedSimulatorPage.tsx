@@ -277,8 +277,9 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     setTimeout(() => setActionToast(null), 3000);
   };
 
-  // Export menu & worksheet snapshot states
+  // Export, Display & worksheet snapshot states
   const [exportMenuOpen, setExportMenuOpen] = useState<boolean>(false);
+  const [displayMenuOpen, setDisplayMenuOpen] = useState<boolean>(false);
   const [worksheetSnapshotUrl, setWorksheetSnapshotUrl] = useState<string>('');
 
   // Stateful URL Permalinks & LMS iframe serialization
@@ -738,21 +739,32 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Power Factor cos(φ)', value: pfVal.toFixed(2), unit: pfMode, description: 'Ratio of real to apparent power' });
     metrics.push({ label: 'Active Real Power P', value: pActive.toFixed(1), unit: 'kW', description: 'Three-phase electromechanical input power' });
   } else if (simulator.type === 'buck_boost') {
-    const D = params['dutyCycle'] || 0.6;
-    const Vin = params['inputVoltage'] || 12;
-    const fsw = (params['switchingFreq'] || 100) * 1e3;
-    const L = (params['inductance'] || 120) * 1e-6;
-    const Rload = 20;
-    const Vout = -Vin * (D / (1 - D));
-    const deltaIL = (Vin * D) / (L * fsw);
-    const Iout = Math.abs(Vout) / Rload;
-    const ILavg = Iout / (1 - D);
-    const isCCM = ILavg > deltaIL / 2;
+    const D = params['dutyCycle'] ?? 0.6;
+    const Vin = params['inputVoltage'] ?? 12;
+    const fsw = (params['switchingFreq'] ?? 100) * 1e3;
+    const L = (params['inductance'] ?? 120) * 1e-6;
+    const Rload = params['loadResistance'] ?? 20;
 
-    metrics.push({ label: 'Output Voltage V_out', value: Vout.toFixed(2), unit: 'V', description: 'Regulated inverted DC rail voltage' });
+    const Lcrit = ((1 - D) * (1 - D) * Rload) / (2 * fsw);
+    const isCCM = L > Lcrit;
+    const deltaIL = (Vin * D) / (L * fsw);
+
+    let Vout = 0;
+    let ILavg = 0;
+    if (isCCM) {
+      Vout = -Vin * (D / (1 - D));
+      const Iout = Math.abs(Vout) / Rload;
+      ILavg = Iout / (1 - D);
+    } else {
+      Vout = -Vin * D * Math.sqrt(Rload / (2 * L * fsw));
+      const D2 = (Vin * D) / Math.max(0.01, Math.abs(Vout));
+      ILavg = 0.5 * deltaIL * Math.min(1, D + D2);
+    }
+
+    metrics.push({ label: 'Output Voltage V_out', value: Vout.toFixed(2), unit: 'V', description: isCCM ? 'Regulated inverted DC rail (CCM)' : 'Load-dependent inverted DC rail (DCM)' });
     metrics.push({ label: 'Inductor Ripple ΔI_L', value: deltaIL.toFixed(2), unit: 'A', description: 'Peak-to-peak AC magnetic choke ripple' });
     metrics.push({ label: 'Average Inductor Current', value: ILavg.toFixed(2), unit: 'A', description: 'Mean DC current sustained by inductor' });
-    metrics.push({ label: 'Conduction Mode', value: isCCM ? 'CCM Continuous' : 'DCM Discontinuous', unit: '', description: 'Inductor current continuity status', status: isCCM ? 'normal' : 'warning' });
+    metrics.push({ label: 'Conduction Mode', value: isCCM ? 'CCM Continuous' : 'DCM Discontinuous', unit: '', description: `L_crit = ${(Lcrit * 1e6).toFixed(1)} µH`, status: isCCM ? 'normal' : 'warning' });
   } else if (simulator.type === 'sallen_key') {
     const fc = params['cutoffFreq'] || 1500;
     const Q = params['qualityFactor'] || 0.707;
@@ -2002,10 +2014,11 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         });
       } else if (simulator.type === 'buck_boost') {
         renderBuckBoost(rc, {
-          dutyCycle: params['dutyCycle'] || 0.60,
-          inputVoltage: params['inputVoltage'] || 12,
-          switchingFreq: params['switchingFreq'] || 100,
-          inductance: params['inductance'] || 120,
+          dutyCycle: params['dutyCycle'] ?? 0.60,
+          inputVoltage: params['inputVoltage'] ?? 12,
+          switchingFreq: params['switchingFreq'] ?? 100,
+          inductance: params['inductance'] ?? 120,
+          loadResistance: params['loadResistance'] ?? 20,
         });
 
       } else if (simulator.type === 'sallen_key') {
@@ -3059,32 +3072,26 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
       {/* 2. Semantic Page Header: <h1> Title, Discipline Badge, and Concise 1-Sentence Technical Summary */}
       {!isEmbedMode && (
-        <header className="px-3 sm:px-6 py-3 bg-slate-950 border-b border-slate-800 shrink-0">
-          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 font-mono text-[11px] font-bold uppercase tracking-wider">
-              {simulator.disciplineName}
-            </span>
-            <span className="text-slate-600 text-xs">•</span>
-            <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300 font-mono text-[11px]">
-              {simulator.difficulty} Level
-            </span>
-            <span className="text-slate-600 text-xs">•</span>
-            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[11px]">
-              {simulator.badge}
-            </span>
-            {simulator.standardReference && (
-              <>
-                <span className="text-slate-600 text-xs">•</span>
-                <span className="px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/30 text-blue-400 font-mono text-[11px] truncate max-w-xs">
+        <header className="px-3 sm:px-5 py-1.5 sm:py-2 bg-slate-950 border-b border-slate-800 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight leading-tight m-0">
+                {simulator.title}
+              </h1>
+              <span className="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 font-mono text-[10px] font-bold uppercase tracking-wider">
+                {simulator.disciplineName}
+              </span>
+              {simulator.standardReference && (
+                <span className="hidden md:inline-block px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/30 text-blue-400 font-mono text-[10px] truncate max-w-xs">
                   {simulator.standardReference.split('/')[0].trim()}
                 </span>
-              </>
-            )}
+              )}
+            </div>
+            <span className="hidden lg:inline-block px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[10px]">
+              {simulator.badge}
+            </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight m-0 mb-1">
-            {simulator.title}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-4xl m-0 font-sans">
+          <p className="text-xs text-slate-300 leading-snug max-w-5xl m-0 mt-0.5 font-sans line-clamp-1" title={simulator.description}>
             {simulator.description}
           </p>
         </header>
@@ -3186,66 +3193,68 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
               <span className="hidden md:inline">Scope Cursors</span>
             </button>
 
-            {/* Classroom Projector Mode Toggle (1-Click Light Palette) */}
-            <button
-              data-nosnippet="true"
-              aria-hidden="true"
-              onClick={toggleProjectorMode}
-              className={`px-2 py-1 rounded-lg border text-xs font-mono font-bold transition-all flex items-center gap-1.5 ${
-                isProjectorMode
-                  ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-md ring-2 ring-amber-400/30'
-                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-              title="Toggle 1-Click Classroom Projector Mode (High-contrast lecture hall palette, 3px waveforms & 1.35x fonts)"
-            >
-              <Sun className={`w-3.5 h-3.5 ${isProjectorMode ? 'text-slate-950 fill-slate-950' : 'text-amber-400'}`} />
-              <span className="hidden md:inline">Projector</span>
-            </button>
+            {/* Display Options Popover (Projector, CRT, SOA, Grid) */}
+            <div className="relative" data-nosnippet="true">
+              <button
+                data-nosnippet="true"
+                aria-hidden="true"
+                onClick={() => setDisplayMenuOpen(!displayMenuOpen)}
+                className={`px-2 py-1 rounded-lg border text-xs font-mono font-bold transition-all flex items-center gap-1 ${
+                  isProjectorMode || isCrtMode || showSoaOverlay
+                    ? 'bg-slate-800 border-cyan-500/50 text-cyan-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white'
+                }`}
+                title="Display modes: Projector, CRT Phosphor, SOA Zone, Background Grid"
+              >
+                <Sun className={`w-3.5 h-3.5 ${isProjectorMode ? 'text-amber-400' : 'text-cyan-400'}`} />
+                <span className="hidden md:inline">Display</span>
+                <ChevronDown className="w-2.5 h-2.5 text-slate-400" />
+              </button>
 
-            {/* CRT Phosphor Glow Mode Toggle */}
-            <button
-              data-nosnippet="true"
-              aria-hidden="true"
-              onClick={toggleCrtMode}
-              className={`px-2 py-1 rounded-lg border text-xs font-mono font-bold transition-all flex items-center gap-1.5 ${
-                isCrtMode && !isProjectorMode
-                  ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300 shadow-sm'
-                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-              title="Toggle authentic CRT green phosphor glow & scanline raster"
-            >
-              <Tv className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden md:inline">CRT Mode</span>
-            </button>
-
-            {/* Safe Operating Area (SOA) Plot Toggle */}
-            <button
-              data-nosnippet="true"
-              aria-hidden="true"
-              onClick={() => setShowSoaOverlay(!showSoaOverlay)}
-              className={`px-2 py-1 rounded-lg border text-xs font-mono font-bold transition-all flex items-center gap-1.5 ${
-                showSoaOverlay
-                  ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-300 shadow-sm'
-                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-              }`}
-              title="Toggle Safe Operating Area (SOA) vs Alarm/Trip Shading on Canvas"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden md:inline">SOA Plot</span>
-            </button>
-
-            {/* Grid Toggle */}
-            <button
-              data-nosnippet="true"
-              aria-hidden="true"
-              onClick={() => setShowGrid(!showGrid)}
-              className={`p-1.5 rounded-lg border text-xs transition-colors hidden sm:block ${
-                showGrid ? 'bg-slate-800 border-slate-700 text-cyan-400' : 'bg-slate-950 border-slate-800 text-slate-500'
-              }`}
-              title="Toggle background grid"
-            >
-              <Grid className="w-3.5 h-3.5" />
-            </button>
+              {displayMenuOpen && (
+                <div
+                  className="absolute right-0 top-full mt-1.5 w-52 rounded-xl bg-slate-900/98 border border-slate-700 shadow-2xl p-1.5 z-50 font-mono text-xs space-y-1 animate-in fade-in zoom-in-95 duration-150"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    onClick={() => { toggleProjectorMode(); setDisplayMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-colors ${
+                      isProjectorMode ? 'bg-amber-400 text-slate-950 font-bold' : 'text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5"><Sun className="w-3.5 h-3.5" /> Projector Mode</span>
+                    <span className="text-[10px]">{isProjectorMode ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    onClick={() => { toggleCrtMode(); setDisplayMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-colors ${
+                      isCrtMode && !isProjectorMode ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5"><Tv className="w-3.5 h-3.5 text-emerald-400" /> CRT Phosphor</span>
+                    <span className="text-[10px]">{isCrtMode && !isProjectorMode ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    onClick={() => { setShowSoaOverlay(!showSoaOverlay); setDisplayMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-colors ${
+                      showSoaOverlay ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> SOA Plot</span>
+                    <span className="text-[10px]">{showSoaOverlay ? 'ON' : 'OFF'}</span>
+                  </button>
+                  <button
+                    onClick={() => { setShowGrid(!showGrid); setDisplayMenuOpen(false); }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-colors ${
+                      showGrid ? 'bg-slate-800 text-cyan-300 font-bold' : 'text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5"><Grid className="w-3.5 h-3.5 text-cyan-400" /> Grid Overlay</span>
+                    <span className="text-[10px]">{showGrid ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* Reset Parameters */}
             <button
@@ -3429,42 +3438,6 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         </aside>
       )}
 
-      {/* Top Flagship Simulator Embed Panel (Prompt Requirements 1-3) */}
-      {TOP_FLAGSHIP_EMBED_SLUGS.includes(simulator.id as any) && !isEmbedMode && (
-        <div data-nosnippet="" className="px-2 sm:px-3 pt-1.5 pb-0 shrink-0">
-          <details className="p-2 sm:px-3 sm:py-2 bg-slate-900/90 border border-purple-500/30 rounded-xl text-xs shadow-sm">
-            <summary className="font-mono font-bold text-purple-300 cursor-pointer hover:text-purple-200 select-none flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Code className="w-3.5 h-3.5 text-purple-400" />
-                <span>Embed this lab</span>
-              </span>
-              <span className="text-[10px] font-normal text-slate-500 hidden sm:inline">Click to reveal LMS iframe snippet</span>
-            </summary>
-            <div className="mt-2 space-y-1.5 pt-1.5 border-t border-slate-800/80">
-              <textarea
-                readOnly
-                rows={9}
-                onClick={(e) => {
-                  const target = e.target as HTMLTextAreaElement;
-                  target.select();
-                  const snippet = getEmbedSnippet(simulator.id, simulator.title, 'responsive');
-                  navigator.clipboard.writeText(snippet);
-                  if (typeof (window as any).gtag === 'function') {
-                    (window as any).gtag('event', 'embed_copy', { simulator: simulator.title });
-                  }
-                  trackEmbedCopy(simulator.title);
-                }}
-                className="w-full bg-slate-950 text-purple-300 border border-slate-800 rounded-lg p-2 font-mono text-[11px] focus:outline-none focus:border-purple-500 cursor-pointer select-all resize-y leading-relaxed"
-                defaultValue={getEmbedSnippet(simulator.id, simulator.title, 'responsive')}
-              />
-              <p className="text-[11px] text-slate-400 m-0">
-                Click snippet to copy. Includes responsive 16:9 container and automatic canonical attribution.
-              </p>
-            </div>
-          </details>
-        </div>
-      )}
-
       {/* Snapshot Toast notification */}
       {snapshotToast && (
         <div className="fixed top-14 right-4 z-50 px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs shadow-2xl flex items-center gap-1.5 animate-bounce">
@@ -3516,8 +3489,8 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
           isEmbedMode
             ? 'h-full flex-1 p-0'
             : isFullscreen
-              ? 'h-[calc(100vh-60px)] min-h-[640px] p-2'
-              : 'h-[calc(100vh-250px)] min-h-[580px] max-h-[1100px] p-1.5 sm:p-2.5'
+              ? 'h-[calc(100vh-60px)] min-h-[600px] p-2'
+              : 'h-[calc(100vh-195px)] min-h-[530px] max-h-[960px] p-1.5 sm:p-2'
         } overflow-hidden`}
       >
         <div className={`h-full w-full ${isEmbedMode ? 'flex flex-col' : 'grid grid-cols-1 lg:grid-cols-12 gap-2 sm:gap-2.5'} overflow-hidden`}>
@@ -3823,7 +3796,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                   title={`Inject industrial fault: ${faultPreset.title} (${faultPreset.standardReference})`}
                 >
                   <AlertTriangle className={`w-3 h-3 text-rose-400 ${isFaultActive ? 'animate-bounce' : 'animate-pulse'}`} />
-                  <span>Inject Fault: {faultPreset.title.split('&')[0].trim()}</span>
+                  <span>Inject Fault</span>
                 </button>
 
                 {simulator.presetNames && simulator.presetNames.map((preset, idx) => (
@@ -3839,13 +3812,13 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
               </div>
 
               {/* Scrollable Parameter List */}
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1 pt-1.5 space-y-2 custom-scrollbar">
+              <div className="flex-1 min-h-0 overflow-y-auto pr-1 pt-1 space-y-1.5 custom-scrollbar">
                 {simulator.parameters.map((p) => {
                   const val = params[p.id] ?? p.default;
                   return (
                     <div
                       key={p.id}
-                      className="p-2 rounded-lg bg-slate-950/80 border border-slate-800/90 space-y-1 shadow-inner"
+                      className="p-1.5 rounded-lg bg-slate-950/80 border border-slate-800/90 space-y-1 shadow-inner"
                     >
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-slate-200 truncate pr-1">
@@ -3919,7 +3892,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
             {/* Bottom Deck: Quick Reference Intelligence & Theory Console */}
             <div
-              className={`h-[195px] sm:h-[210px] shrink-0 flex flex-col bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden shadow-lg ${
+              className={`h-[155px] sm:h-[170px] shrink-0 flex flex-col bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden shadow-lg ${
                 mobileTab === 'parameters' ? 'hidden' : 'flex'
               }`}
             >
@@ -4360,6 +4333,42 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
         </div>
       </main>
+
+      {/* Flagship Simulator LMS Embed Panel (placed below workbench to keep simulator above the fold) */}
+      {TOP_FLAGSHIP_EMBED_SLUGS.includes(simulator.id as any) && !isEmbedMode && (
+        <div data-nosnippet="" className="px-2 sm:px-4 py-2 shrink-0 bg-slate-950/80 border-t border-slate-800/70">
+          <details className="p-2 sm:px-3 sm:py-2 bg-slate-900/90 border border-purple-500/30 rounded-xl text-xs shadow-sm">
+            <summary className="font-mono font-bold text-purple-300 cursor-pointer hover:text-purple-200 select-none flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Code className="w-3.5 h-3.5 text-purple-400" />
+                <span>Embed this lab</span>
+              </span>
+              <span className="text-[10px] font-normal text-slate-500 hidden sm:inline">Click to reveal LMS iframe snippet</span>
+            </summary>
+            <div className="mt-2 space-y-1.5 pt-1.5 border-t border-slate-800/80">
+              <textarea
+                readOnly
+                rows={9}
+                onClick={(e) => {
+                  const target = e.target as HTMLTextAreaElement;
+                  target.select();
+                  const snippet = getEmbedSnippet(simulator.id, simulator.title, 'responsive');
+                  navigator.clipboard.writeText(snippet);
+                  if (typeof (window as any).gtag === 'function') {
+                    (window as any).gtag('event', 'embed_copy', { simulator: simulator.title });
+                  }
+                  trackEmbedCopy(simulator.title);
+                }}
+                className="w-full bg-slate-950 text-purple-300 border border-slate-800 rounded-lg p-2 font-mono text-[11px] focus:outline-none focus:border-purple-500 cursor-pointer select-all resize-y leading-relaxed"
+                defaultValue={getEmbedSnippet(simulator.id, simulator.title, 'responsive')}
+              />
+              <p className="text-[11px] text-slate-400 m-0">
+                Click snippet to copy. Includes responsive 16:9 container and automatic canonical attribution.
+              </p>
+            </div>
+          </details>
+        </div>
+      )}
 
       {/* 4. Secondary Engineering Documentation & Standards (Second Priority - Rendered Below Workbench) */}
       {!isEmbedMode && (

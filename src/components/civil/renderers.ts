@@ -277,7 +277,7 @@ export function renderBeamBending(rc: RenderContext, p: BeamBendingParams) {
   // Max deflection marker
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
-  ctx.fillText(`🟦 δ_max = ${p.maxDeflectionMm.toFixed(2)} mm (Allowable L/360: ${p.deflectionLimitAisc.toFixed(1)} mm)`, startX + spanPx * 0.28, beamY + 36);
+  ctx.fillText(`δ_max = ${p.maxDeflectionMm.toFixed(2)} mm (Allowable L/360: ${p.deflectionLimitAisc.toFixed(1)} mm)`, startX + spanPx * 0.28, beamY + 36);
 
   // =========================================================================
   // 5. SHEAR FORCE DIAGRAM (SFD)
@@ -287,7 +287,7 @@ export function renderBeamBending(rc: RenderContext, p: BeamBendingParams) {
   
   ctx.fillStyle = '#10b981';
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
-  ctx.fillText('🟩 SHEAR FORCE DIAGRAM V(x) [kN]', startX, sfdBaseY - sfdHeight - 6);
+  ctx.fillText('SHEAR FORCE DIAGRAM V(x) [kN]', startX, sfdBaseY - sfdHeight - 6);
 
   // SFD Zero Baseline
   ctx.strokeStyle = '#475569';
@@ -353,7 +353,7 @@ export function renderBeamBending(rc: RenderContext, p: BeamBendingParams) {
 
   ctx.fillStyle = '#f59e0b';
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
-  ctx.fillText('🟨 BENDING MOMENT DIAGRAM M(x) [kN·m]', startX, bmdBaseY - bmdHeight - 6);
+  ctx.fillText('BENDING MOMENT DIAGRAM M(x) [kN·m]', startX, bmdBaseY - bmdHeight - 6);
 
   // BMD Zero Baseline
   ctx.strokeStyle = '#475569';
@@ -413,10 +413,10 @@ export function renderBeamBending(rc: RenderContext, p: BeamBendingParams) {
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   if (p.isDeflectionPass) {
     ctx.fillStyle = '#10b981';
-    ctx.fillText('✓ AISC L/360 SERVICEABILITY PASS', endX - 230, 22);
+    ctx.fillText('PASS: AISC L/360 SERVICEABILITY', endX - 230, 22);
   } else {
     ctx.fillStyle = '#f43f5e';
-    ctx.fillText('⚠ DEFLECTION EXCEEDS AISC L/360', endX - 220, 22);
+    ctx.fillText('FAIL: DEFLECTION EXCEEDS AISC L/360', endX - 245, 22);
   }
 
   // 7. On-Canvas Color Guide Box
@@ -429,11 +429,11 @@ export function renderBeamBending(rc: RenderContext, p: BeamBendingParams) {
 
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText('🟦 BLUE = Deflection δ(x)', startX + 12, legY + 19);
+  ctx.fillText('CYAN = Deflection δ(x)', startX + 12, legY + 19);
   ctx.fillStyle = '#10b981';
-  ctx.fillText('🟩 GREEN = Shear Force V(x)', startX + 220, legY + 19);
+  ctx.fillText('GREEN = Shear Force V(x)', startX + 220, legY + 19);
   ctx.fillStyle = '#f59e0b';
-  ctx.fillText('🟨 YELLOW = Bending Moment M(x)', startX + 430, legY + 19);
+  ctx.fillText('AMBER = Bending Moment M(x)', startX + 430, legY + 19);
 }
 
 // =========================================================================
@@ -639,19 +639,19 @@ export function renderTrussAnalysis(rc: RenderContext, p: TrussParams) {
   // Tension
   ctx.fillStyle = '#06b6d4';
   ctx.fillRect(startX + 15, legendY + 13, 16, 5);
-  ctx.fillText(`🟦 TENSION (+T): Max +${p.maxTensionKn.toFixed(1)} kN (Elongation Force)`, startX + 38, legendY + 20);
+  ctx.fillText(`TENSION (+T): Max +${p.maxTensionKn.toFixed(1)} kN (Elongation Force)`, startX + 38, legendY + 20);
 
   // Compression
   ctx.fillStyle = '#f97316';
   ctx.fillRect(startX + 15, legendY + 31, 16, 5);
-  ctx.fillText(`🟧 COMPRESSION (-C): Max -${p.maxCompressionKn.toFixed(1)} kN (Euler P_cr = ${p.eulerCriticalKn.toFixed(1)} kN)`, startX + 38, legendY + 38);
+  ctx.fillText(`COMPRESSION (-C): Max -${p.maxCompressionKn.toFixed(1)} kN (Euler P_cr = ${p.eulerCriticalKn.toFixed(1)} kN)`, startX + 38, legendY + 38);
 
   // Zero-force and buckling
   ctx.fillStyle = '#94a3b8';
-  ctx.fillText('⬜ DASHED: Zero-Force Member', startX + bridgeSpanPx - 240, legendY + 20);
+  ctx.fillText('DASHED: Zero-Force Member', startX + bridgeSpanPx - 240, legendY + 20);
   const bucklingOk = p.maxCompressionKn <= p.eulerCriticalKn;
   ctx.fillStyle = bucklingOk ? '#10b981' : '#f43f5e';
-  ctx.fillText(bucklingOk ? '✓ BUCKLING SAFE' : '⚠ BUCKLING COLLAPSE RISK', startX + bridgeSpanPx - 240, legendY + 38);
+  ctx.fillText(bucklingOk ? 'STATUS: BUCKLING SAFE' : 'ALERT: BUCKLING COLLAPSE RISK', startX + bridgeSpanPx - 240, legendY + 38);
 }
 
 // =========================================================================
@@ -899,10 +899,10 @@ export function renderSeismicIsolation(rc: RenderContext, p: SeismicParams) {
   ctx.font = 'bold 10px monospace';
   if (p.isDriftPass) {
     ctx.fillStyle = '#10b981';
-    ctx.fillText('✓ ASCE 7-22 DRIFT PASS', scopeX + 8, scopeY + 75);
+    ctx.fillText('ASCE 7-22 DRIFT PASS', scopeX + 8, scopeY + 75);
   } else {
     ctx.fillStyle = '#f43f5e';
-    ctx.fillText('⚠ EXCEEDS 2% DRIFT LIMIT', scopeX + 8, scopeY + 75);
+    ctx.fillText('EXCEEDS 2% DRIFT LIMIT', scopeX + 8, scopeY + 75);
   }
 }
 

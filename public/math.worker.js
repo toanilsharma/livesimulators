@@ -232,25 +232,36 @@ function solveThreePhase(params, t) {
 }
 
 function solveBuckBoost(params, t, dt) {
-  const D = params.dutyCycle || 0.6;
-  const Vin = params.inputVoltage || 12;
-  const fsw = (params.switchingFreq || 100) * 1e3;
-  const L = (params.inductance || 120) * 1e-6;
-  const Rload = 20;
-  const Vout = -Vin * (D / (1 - D));
+  const D = params.dutyCycle ?? 0.6;
+  const Vin = params.inputVoltage ?? 12;
+  const fsw = (params.switchingFreq ?? 100) * 1e3;
+  const L = (params.inductance ?? 120) * 1e-6;
+  const Rload = params.loadResistance ?? 20;
+
+  const Lcrit = ((1 - D) * (1 - D) * Rload) / (2 * fsw);
+  const isCCM = L > Lcrit;
   const deltaIL = (Vin * D) / (L * fsw);
-  const Iout = Math.abs(Vout) / Rload;
-  const ILavg = Iout / (1 - D);
-  const isCCM = ILavg > deltaIL / 2;
+
+  let Vout = 0;
+  let ILavg = 0;
+  if (isCCM) {
+    Vout = -Vin * (D / (1 - D));
+    const Iout = Math.abs(Vout) / Rload;
+    ILavg = Iout / (1 - D);
+  } else {
+    Vout = -Vin * D * Math.sqrt(Rload / (2 * L * fsw));
+    const D2 = (Vin * D) / Math.max(0.01, Math.abs(Vout));
+    ILavg = 0.5 * deltaIL * Math.min(1, D + D2);
+  }
 
   const metrics = [
-    { label: 'Output Voltage V_out', value: Vout.toFixed(2), unit: 'V', description: 'Regulated inverted DC rail voltage' },
+    { label: 'Output Voltage V_out', value: Vout.toFixed(2), unit: 'V', description: isCCM ? 'Regulated inverted DC rail (CCM)' : 'Load-dependent inverted DC rail (DCM)' },
     { label: 'Inductor Ripple ΔI_L', value: deltaIL.toFixed(2), unit: 'A', description: 'Peak-to-peak AC magnetic choke ripple' },
     { label: 'Average Inductor Current', value: ILavg.toFixed(2), unit: 'A', description: 'Mean DC current sustained by inductor' },
-    { label: 'Conduction Mode', value: isCCM ? 'CCM Continuous' : 'DCM Discontinuous', unit: '', description: 'Inductor current continuity status', status: isCCM ? 'normal' : 'warning' },
+    { label: 'Conduction Mode', value: isCCM ? 'CCM Continuous' : 'DCM Discontinuous', unit: '', description: `L_crit = ${(Lcrit * 1e6).toFixed(1)} µH`, status: isCCM ? 'normal' : 'warning' },
   ];
 
-  return { state: { Vout, deltaIL, ILavg, isCCM }, metrics };
+  return { state: { Vout, deltaIL, ILavg, isCCM, Lcrit }, metrics };
 }
 
 function solveSallenKey(params) {

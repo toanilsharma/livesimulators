@@ -339,15 +339,15 @@ export function renderDistillationColumn(rc: RenderContext, p: DistillationParam
 
   ctx.font = 'bold 10px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#c084fc';
-  ctx.fillText('🟪 VLE Curve', mLeft + 6, mcLegY + 16);
+  ctx.fillText('VLE Curve', mLeft + 10, mcLegY + 16);
   ctx.fillStyle = '#f59e0b';
-  ctx.fillText('🟨 Feed q-Line', mLeft + 85, mcLegY + 16);
+  ctx.fillText('Feed q-Line', mLeft + 82, mcLegY + 16);
   ctx.fillStyle = '#06b6d4';
-  ctx.fillText('🟦 Rectifying', mLeft + 180, mcLegY + 16);
+  ctx.fillText('Rectifying', mLeft + 168, mcLegY + 16);
   ctx.fillStyle = '#10b981';
-  ctx.fillText('🟩 Stripping', mLeft + 270, mcLegY + 16);
+  ctx.fillText('Stripping', mLeft + 248, mcLegY + 16);
   ctx.fillStyle = '#ec4899';
-  ctx.fillText('🌸 Stages', mLeft + 355, mcLegY + 16);
+  ctx.fillText('Stages', mLeft + 322, mcLegY + 16);
 }
 
 // ---------------------------------------------------------------------------
@@ -601,9 +601,9 @@ export function renderHeatExchanger(rc: RenderContext, p: HeatExchangerParams) {
 
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#f43f5e';
-  ctx.fillText('🟥 RED LINE = Hot Fluid Th(z)', gLeft + 12, exLegY + 17);
+  ctx.fillText('ROSE LINE = Hot Fluid Th(z)', gLeft + 12, exLegY + 17);
   ctx.fillStyle = '#06b6d4';
-  ctx.fillText('🟦 BLUE LINE = Cold Fluid Tc(z)', gLeft + 220, exLegY + 17);
+  ctx.fillText('CYAN LINE = Cold Fluid Tc(z)', gLeft + 220, exLegY + 17);
 }
 
 // ---------------------------------------------------------------------------
