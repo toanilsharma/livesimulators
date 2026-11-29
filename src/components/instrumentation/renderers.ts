@@ -672,6 +672,8 @@ export function renderPidLoop(
       pv: number;
       integral: number;
       lastError: number;
+      lastPv?: number;
+      filteredDeriv?: number;
       historyPv: number[];
       historySp: number[];
       historyMv: number[];
@@ -681,19 +683,32 @@ export function renderPidLoop(
   const { ctx, w, h, dt } = rc;
   const { setpoint, kp, ti, td, disturbanceInflow, pidState } = data;
 
-  // Real ODE step update
+  // Real ODE step update with derivative-on-measurement filter & conditional anti-windup
+  const safeDt = Math.max(0.001, Math.min(0.05, dt));
   const error = setpoint - pidState.pv;
-  pidState.integral += error * dt;
-  pidState.integral = Math.max(-40, Math.min(40, pidState.integral)); // Anti-windup
-  const derivative = (error - pidState.lastError) / Math.max(0.001, dt);
+  const rawDeriv = pidState.lastPv !== undefined ? -(pidState.pv - pidState.lastPv) / safeDt : 0;
+  const tauF = Math.max(0.05, 0.1 * td);
+  const alphaF = safeDt / (tauF + safeDt);
+  pidState.filteredDeriv = (pidState.filteredDeriv ?? 0) + alphaF * (rawDeriv - (pidState.filteredDeriv ?? 0));
+  pidState.lastPv = pidState.pv;
   pidState.lastError = error;
 
-  let mv = kp * error + (kp / Math.max(0.1, ti)) * pidState.integral + kp * td * derivative;
+  const ki = kp / Math.max(0.1, ti);
+  const pTerm = kp * error;
+  const dTerm = kp * td * pidState.filteredDeriv;
+  const mvPre = pTerm + ki * pidState.integral + dTerm;
+  const isSaturatedHigh = mvPre >= 100 && error > 0;
+  const isSaturatedLow = mvPre <= 0 && error < 0;
+  if (!isSaturatedHigh && !isSaturatedLow) {
+    pidState.integral = Math.max(-100, Math.min(100, pidState.integral + error * safeDt));
+  }
+
+  let mv = pTerm + ki * pidState.integral + dTerm;
   mv = Math.max(0, Math.min(100, mv));
 
   const inflowRate = (mv / 100.0) * 20.0 + disturbanceInflow * 0.15;
   const outflowRate = Math.sqrt(Math.max(0, pidState.pv)) * 2.2;
-  pidState.pv += (inflowRate - outflowRate) * dt * 2.5;
+  pidState.pv += (inflowRate - outflowRate) * safeDt * 2.5;
   pidState.pv = Math.max(0, Math.min(100, pidState.pv));
 
   pidState.historyPv.shift();

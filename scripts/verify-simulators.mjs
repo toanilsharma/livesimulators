@@ -200,6 +200,48 @@ assert(semiRenderer.includes('ILLUSTRATIVE RTD NDR I-V CURVE'), 'Quantum tunneli
 const qtRes = compute('quantum_tunneling', { barrierHeight: 0.25, barrierWidth: 2.8, wellWidth: 4.8, biasVoltage: 0.14, tempK: 300 }, 0, 0.016);
 assert(qtRes.metrics.some(m => m.description.includes('Approx.') || m.description.includes('conceptual')), 'Quantum tunneling metrics must disclose approximate/conceptual RTD model');
 
+// Benchmark 21: Distillation Column Analytical q-line Intersection & Pinch Detection
+const dcSatLiq = compute('distillation_column', { refluxRatio: 2.2, feedComposition: 0.45, relativeVolatility: 2.4, feedCondition: 1.0 }, 0, 0.016);
+assert(Math.abs(dcSatLiq.state.xq - 0.45) < 1e-4, 'Distillation q=1.0 xq expected 0.45');
+assert(Math.abs(dcSatLiq.state.rMin - 1.3521) < 0.002, `Distillation q=1.0 Rmin expected ~1.3521, got ${dcSatLiq.state.rMin}`);
+assert.strictEqual(dcSatLiq.state.isPinched, false, 'R=2.2 > Rmin must not be pinched');
+
+const dcSatVap = compute('distillation_column', { refluxRatio: 3.2, feedComposition: 0.45, relativeVolatility: 2.4, feedCondition: 0.0 }, 0, 0.016);
+assert(Math.abs(dcSatVap.state.yq - 0.45) < 1e-4, `Distillation q=0.0 yq expected 0.45, got ${dcSatVap.state.yq}`);
+assert(Math.abs(dcSatVap.state.xq - 0.2542) < 0.001, `Distillation q=0.0 xq expected ~0.2542, got ${dcSatVap.state.xq}`);
+assert(Math.abs(dcSatVap.state.rMin - 2.5541) < 0.002, `Distillation q=0.0 Rmin expected ~2.5541, got ${dcSatVap.state.rMin}`);
+
+const dcTwoPhase = compute('distillation_column', { refluxRatio: 2.5, feedComposition: 0.45, relativeVolatility: 2.4, feedCondition: 0.5 }, 0, 0.016);
+assert(Math.abs(dcTwoPhase.state.rMin - 1.8454) < 0.002, `Distillation q=0.5 Rmin expected ~1.8454, got ${dcTwoPhase.state.rMin}`);
+
+const dcPinch = compute('distillation_column', { refluxRatio: 1.1, feedComposition: 0.45, relativeVolatility: 2.4, feedCondition: 1.0 }, 0, 0.016);
+assert.strictEqual(dcPinch.state.isPinched, true, 'R=1.1 <= Rmin=1.3521 must flag pinch');
+
+// Benchmark 22: Gas Absorption Kremser + Colburn NTU_OG (A = 1 limit & A < 1)
+const gaNominal = compute('gas_absorption', { gasFlow: 18, liquidGasRatio: 2.8, inletGasConc: 8.0, henryConstant: 1.2 }, 0, 0.016);
+assert(Math.abs(gaNominal.state.eff - 0.9804) < 0.001, `Gas absorption A=2.333 eff expected ~0.9804, got ${gaNominal.state.eff}`);
+assert(Math.abs(gaNominal.state.NTU - 5.931) < 0.02, `Gas absorption A=2.333 Colburn NTU expected ~5.931, got ${gaNominal.state.NTU}`);
+const gaUnity = compute('gas_absorption', { gasFlow: 18, liquidGasRatio: 1.2, inletGasConc: 8.0, henryConstant: 1.2 }, 0, 0.016);
+assert(!Number.isNaN(gaUnity.state.eff) && Math.abs(gaUnity.state.eff - 0.80) < 1e-4, `Gas absorption A=1.0 eff expected 0.80, got ${gaUnity.state.eff}`);
+assert(!Number.isNaN(gaUnity.state.NTU) && Math.abs(gaUnity.state.NTU - 4.0) < 1e-3, `Gas absorption A=1.0 NTU expected 4.0, got ${gaUnity.state.NTU}`);
+const gaLowA = compute('gas_absorption', { gasFlow: 18, liquidGasRatio: 1.0, inletGasConc: 8.0, henryConstant: 2.0 }, 0, 0.016);
+assert(gaLowA.state.eff < 0.50 && Math.abs(gaLowA.state.eff - 0.4839) < 0.001, `Gas absorption A=0.5 eff expected ~0.4839, got ${gaLowA.state.eff}`);
+assert(Math.abs(gaLowA.state.NTU - 2.7726) < 0.01, `Gas absorption A=0.5 Colburn NTU expected ~2.7726, got ${gaLowA.state.NTU}`);
+
+// Benchmark 23: Projectile Motion RK4 + Ground-Crossing Interpolation
+const projVac = compute('projectile', { launchVelocity: 80, launchAngle: 45, launchHeight: 0, dragCoeff: 0, projectileMass: 2.0, crossSectionArea: 0.02 }, 0, 0.016);
+assert(Math.abs(projVac.state.rangeDrag - projVac.state.rangeVac) < 0.01, `Vacuum RK4 range ${projVac.state.rangeDrag} must match analytical ${projVac.state.rangeVac}`);
+assert(Math.abs(projVac.state.apogee - 163.1546) < 0.01, `Vacuum RK4 apogee expected ~163.1546, got ${projVac.state.apogee}`);
+assert(Math.abs(projVac.state.tFlightDrag - 11.5368) < 0.002, `Vacuum RK4 flight time expected ~11.5368, got ${projVac.state.tFlightDrag}`);
+const projHighDrag = compute('projectile', { launchVelocity: 300, launchAngle: 45, launchHeight: 0, dragCoeff: 0.47, projectileMass: 0.5, crossSectionArea: 0.05 }, 0, 0.016);
+assert(Math.abs(projHighDrag.state.rangeDrag - 102.5253) < 0.02, `High-drag RK4 range expected ~102.5253, got ${projHighDrag.state.rangeDrag}`);
+assert(Math.abs(projHighDrag.state.apogee - 62.1640) < 0.02, `High-drag RK4 apogee expected ~62.1640, got ${projHighDrag.state.apogee}`);
+
+// Benchmark 24: PID Controller Derivative Filter, Conditional Anti-Windup & Reset
+const instRenderer = fs.readFileSync('src/components/instrumentation/renderers.ts', 'utf8');
+assert(instRenderer.includes('filteredDeriv') && instRenderer.includes('isSaturatedHigh'), 'renderPidLoop must implement derivative filtering and conditional anti-windup');
+assert(dsp.includes("if (simulator.type === 'pid')") && dsp.includes('filteredDeriv: 0'), 'handleResetDefaults must reset pidStateRef');
+
 // Verify all simulators execute cleanly without NaN metrics at default params
 for (const s of ALL_AVAILABLE_SIMULATORS) {
   const defaults = {};

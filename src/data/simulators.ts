@@ -2276,7 +2276,7 @@ export const FEATURED_CHEMICAL_SIMULATORS: SimulatorItem[] = [
     tagline: 'Simulate countercurrent solvent scrubbing, calculate packing height Z via HTU-NTU, and detect Sherwood flooding limits.',
     description: 'Models continuous gas scrubbing in a random/structured packed bed absorption column (e.g. acid gas CO2/H2S removal with chemical solvent). Solves Whitman two-film interphase mass transfer, computes packing depth Z = HTU x NTU, and monitors hydraulic flooding limits.',
     governingEquation: 'N_A = K_y(y - y^*), \\quad Z = \\text{HTU}_{OG} \\cdot \\text{NTU}_{OG}, \\quad \\text{NTU}_{OG} = \\int_{y_2}^{y_1} \\frac{dy}{y - y^*}',
-    equationDescription: 'Interphase mass transfer flux and packed column height based on overall gas-phase transfer units.',
+    equationDescription: 'Interphase mass transfer flux and packed column height based on Colburn dilute-gas NTU_OG (pure solvent x_in = 0, N = 4 equivalent Kremser stages).',
     physicalLaw: "Whitman Two-Film Theory & Sherwood-Eckert Flooding Hydrodynamics",
     accentColor: '#8b5cf6',
     type: 'gas_absorption',

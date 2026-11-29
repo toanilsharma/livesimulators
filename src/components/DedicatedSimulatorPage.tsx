@@ -491,6 +491,8 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     pv: number;
     integral: number;
     lastError: number;
+    lastPv?: number;
+    filteredDeriv?: number;
     historyPv: number[];
     historySp: number[];
     historyMv: number[];
@@ -498,6 +500,8 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     pv: 30,
     integral: 0,
     lastError: 0,
+    lastPv: 30,
+    filteredDeriv: 0,
     historyPv: new Array(80).fill(30),
     historySp: new Array(80).fill(65),
     historyMv: new Array(80).fill(50),
@@ -671,6 +675,19 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     });
     setParams(init);
     timeRef.current = 0;
+    if (simulator.type === 'pid') {
+      const spInit = init['setpoint'] ?? 65;
+      pidStateRef.current = {
+        pv: 30,
+        integral: 0,
+        lastError: 0,
+        lastPv: 30,
+        filteredDeriv: 0,
+        historyPv: new Array(80).fill(30),
+        historySp: new Array(80).fill(spInit),
+        historyMv: new Array(80).fill(50),
+      };
+    }
     trackParameterChange('reset_defaults');
     if (mathWorkerRef.current) {
       mathWorkerRef.current.reset(simulator.type, init);
@@ -1118,47 +1135,57 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Effective Barrier Height', value: netBarrier.toFixed(2), unit: 'eV', description: 'Conduction band electron barrier' });
     metrics.push({ label: 'Peak Junction E-Field', value: eMaxKvc.toFixed(1), unit: 'kV/cm', description: 'Maximum electrostatic gradient at junction' });
   } else if (simulator.type === 'distillation_column') {
-    const R = params['refluxRatio'] || 2.2;
-    const zF = params['feedComposition'] || 0.45;
-    const alpha = params['relativeVolatility'] || 2.4;
-    const q = params['feedCondition'] || 1.0;
+    const R = Math.max(0.2, params['refluxRatio'] ?? 2.2);
+    const zF = Math.max(0.05, Math.min(0.95, params['feedComposition'] ?? 0.45));
+    const alpha = Math.max(1.05, params['relativeVolatility'] ?? 2.4);
+    const q = params['feedCondition'] !== undefined ? params['feedCondition'] : 1.0;
     const xD = 0.95;
     const xB = 0.05;
     const vleY = (x: number) => (alpha * x) / (1 + (alpha - 1) * x);
     let xq = zF;
     let yq = vleY(zF);
-    if (Math.abs(q - 1.0) >= 0.01) {
-      for (let testX = 0.05; testX <= 0.95; testX += 0.01) {
-        const qY = (q / (q - 1)) * testX - zF / (q - 1);
-        if (Math.abs(qY - vleY(testX)) < 0.03) {
-          xq = testX;
-          yq = vleY(testX);
-          break;
-        }
-      }
+    if (Math.abs(q - 1.0) < 1e-6) {
+      xq = zF;
+      yq = vleY(zF);
+    } else if (Math.abs(q) < 1e-6) {
+      yq = zF;
+      xq = zF / (alpha - (alpha - 1) * zF);
+    } else {
+      const A = (alpha - 1) * q;
+      const B = q - (alpha - 1) * zF - alpha * (q - 1);
+      const C = -zF;
+      const disc = Math.max(0, B * B - 4 * A * C);
+      const r1 = (-B + Math.sqrt(disc)) / (2 * A);
+      const r2 = (-B - Math.sqrt(disc)) / (2 * A);
+      xq = (r1 > 0 && r1 < 1) ? r1 : r2;
+      yq = vleY(xq);
     }
-    const rMin = Math.max(0.2, (xD - yq) / Math.max(0.01, yq - xq));
-    // Estimate theoretical stages
+    const rMin = Math.max(0.05, (xD - yq) / Math.max(1e-4, yq - xq));
+    const isPinched = R <= rMin;
+    const xOp = Math.max(xB + 0.001, Math.min(xD - 0.001, (xD * (q - 1) + zF * (R + 1)) / Math.max(0.05, q + R)));
+    const yOp = (R / (R + 1)) * xOp + xD / (R + 1);
+    const slopeStrip = (yOp - xB) / Math.max(1e-4, xOp - xB);
+
     let curX = xD;
     let curY = xD;
     let stageCount = 0;
-    for (let s = 0; s < 30 && curX > xB; s++) {
+    for (let s = 0; s < 50 && curX > xB; s++) {
       stageCount++;
       const nextX = Math.max(0.01, curY / (alpha - (alpha - 1) * curY));
       let nextY = curY;
-      if (nextX >= xq) {
+      if (nextX >= xOp) {
         nextY = (R / (R + 1)) * nextX + xD / (R + 1);
       } else {
-        const slopeStrip = (yq - xB) / Math.max(0.001, xq - xB);
         nextY = xB + slopeStrip * (nextX - xB);
       }
+      if (nextX >= curX - 1e-6) break;
       curX = nextX;
       curY = nextY;
     }
     const qReboiler = 125 * (R + 1) * 0.85;
 
-    metrics.push({ label: 'Theoretical Stages N', value: stageCount.toString(), unit: 'trays', description: 'McCabe-Thiele equilibrium stages including reboiler' });
-    metrics.push({ label: 'Min Reflux Ratio R_min', value: rMin.toFixed(2), unit: '', description: 'Pinch boundary infinite-tray reflux ratio' });
+    metrics.push({ label: 'Theoretical Stages N', value: isPinched ? '∞ (Pinch)' : stageCount.toString(), unit: isPinched ? '' : 'trays', description: isPinched ? `Infeasible: R (${R.toFixed(2)}) <= R_min (${rMin.toFixed(2)})` : 'McCabe-Thiele equilibrium stages including reboiler', status: isPinched ? 'alert' : 'normal' });
+    metrics.push({ label: 'Min Reflux Ratio R_min', value: rMin.toFixed(2), unit: '', description: `Pinch intersection (${xq.toFixed(3)}, ${yq.toFixed(3)})` });
     metrics.push({ label: 'Distillate Purity xD', value: (xD * 100).toFixed(1), unit: '%', description: 'Overhead light key molar purity' });
     metrics.push({ label: 'Reboiler Heat Duty', value: qReboiler.toFixed(1), unit: 'kW', description: 'Thermal vapor boil-up duty required' });
   } else if (simulator.type === 'heat_exchanger') {
@@ -1184,21 +1211,36 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Hot Outlet Th,out', value: ThOut.toFixed(1), unit: '°C', description: 'Process fluid temperature exiting tubes' });
     metrics.push({ label: 'Cold Outlet Tc,out', value: TcOut.toFixed(1), unit: '°C', description: 'Cooling fluid temperature exiting shell nozzle' });
   } else if (simulator.type === 'gas_absorption') {
-    const G = params['gasFlow'] || 18;
-    const LG = params['liquidGasRatio'] || 2.8;
-    const yIn = (params['inletGasConc'] || 8.0) / 100;
-    const H = params['henryConstant'] || 1.2;
+    const G = Math.max(1, params['gasFlow'] || 18);
+    const LG = Math.max(0.1, params['liquidGasRatio'] || 2.8);
+    const yIn = Math.max(0.001, (params['inletGasConc'] || 8.0) / 100);
+    const H = Math.max(0.1, params['henryConstant'] || 1.2);
+    const N = 4;
     const A = LG / H;
-    const eff = Math.min(0.995, Math.max(0.4, (A - Math.pow(1 / A, 3)) / (A - Math.pow(1 / A, 4))));
+    let eff: number;
+    if (Math.abs(A - 1.0) < 1e-5) {
+      eff = N / (N + 1);
+    } else {
+      const aN1 = Math.pow(A, N + 1);
+      eff = (aN1 - A) / (aN1 - 1);
+    }
+    eff = Math.min(0.999, Math.max(0.01, eff));
     const yOut = yIn * (1 - eff);
-    const NTU = Math.max(1.2, Math.log((yIn - 0) / Math.max(0.0001, yOut - 0)) * (A / Math.max(0.1, A - 1)));
+    const ratio = yIn / Math.max(1e-9, yOut);
+    let NTU: number;
+    if (Math.abs(A - 1.0) < 1e-5) {
+      NTU = ratio - 1;
+    } else {
+      const invA = 1 / A;
+      NTU = Math.log(Math.max(1e-6, ratio * (1 - invA) + invA)) / (1 - invA);
+    }
     const HTU = 0.65;
     const packedHeightZ = NTU * HTU;
     const floodRatio = Math.min(1.2, (G / 38) * Math.sqrt(LG / 2.5) * 0.72);
 
-    metrics.push({ label: 'Removal Efficiency η', value: (eff * 100).toFixed(1), unit: '%', description: 'Fraction of pollutant gas removed by solvent' });
+    metrics.push({ label: 'Removal Efficiency η', value: (eff * 100).toFixed(1), unit: '%', description: A < 1.0 ? `Absorption-limited (A = ${A.toFixed(2)} < 1)` : `Kremser ${N}-stage dilute scrubbing` });
     metrics.push({ label: 'Packed Bed Depth Z', value: packedHeightZ.toFixed(2), unit: 'm', description: 'Required depth of structured/random packing' });
-    metrics.push({ label: 'Transfer Units NTU_OG', value: NTU.toFixed(2), unit: '', description: 'Dimensionless mass transfer difficulty' });
+    metrics.push({ label: 'Transfer Units NTU_OG', value: NTU.toFixed(2), unit: '', description: 'Colburn overall gas-phase transfer units' });
     metrics.push({ label: 'Flooding Limit Fraction', value: (floodRatio * 100).toFixed(0), unit: '%', description: 'Sherwood hydrodynamic flooding ratio', status: floodRatio >= 0.85 ? 'alert' : floodRatio >= 0.7 ? 'warning' : 'normal' });
   } else if (simulator.type === 'sic_switching') {
     const Vdc = params['busVoltage'] || 600;
@@ -1367,17 +1409,30 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
     let posX = 0, posY = h0, vx = v0x, vy = v0y, tSim = 0, apogee = h0;
     const dtSim = 0.01;
+    const dragK = (0.5 * rho * Cd * area) / Math.max(1e-6, mass);
+    const deriv = (cvx: number, cvy: number) => {
+      const vMag = Math.sqrt(cvx * cvx + cvy * cvy);
+      return [cvx, cvy, -dragK * vMag * cvx, -g - dragK * vMag * cvy];
+    };
     while (posY >= 0 && tSim < 100.0) {
-      const vMag = Math.sqrt(vx * vx + vy * vy);
-      const Fd = 0.5 * rho * Cd * area * vMag * vMag;
-      const ax = vMag > 1e-9 ? -(Fd * (vx / vMag)) / mass : 0;
-      const ay = -g - (vMag > 1e-9 ? (Fd * (vy / vMag)) / mass : 0);
-      vx += ax * dtSim;
-      vy += ay * dtSim;
-      posX += vx * dtSim;
-      posY += vy * dtSim;
+      const prevX = posX, prevY = posY, prevT = tSim;
+      const k1 = deriv(vx, vy);
+      const k2 = deriv(vx + 0.5 * dtSim * k1[2], vy + 0.5 * dtSim * k1[3]);
+      const k3 = deriv(vx + 0.5 * dtSim * k2[2], vy + 0.5 * dtSim * k2[3]);
+      const k4 = deriv(vx + dtSim * k3[2], vy + dtSim * k3[3]);
+      posX += (dtSim / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      posY += (dtSim / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      vx += (dtSim / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+      vy += (dtSim / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
       tSim += dtSim;
       if (posY > apogee) apogee = posY;
+      if (posY < 0) {
+        const f = prevY / Math.max(1e-12, prevY - posY);
+        posX = prevX + f * (posX - prevX);
+        tSim = prevT + f * dtSim;
+        posY = 0;
+        break;
+      }
     }
 
     metrics.push({ label: 'Max Apogee (Height)', value: apogee.toFixed(1), unit: 'm', description: 'Apex altitude above launch plane' });

@@ -23,10 +23,10 @@ export function renderDistillationColumn(rc: RenderContext, p: DistillationParam
   const { ctx, w, h, t } = rc;
   const { refluxRatio, feedComposition, relativeVolatility, feedCondition } = p;
 
-  const R = Math.max(0.6, refluxRatio);
-  const zF = Math.max(0.15, Math.min(0.85, feedComposition));
-  const alpha = Math.max(1.15, relativeVolatility);
-  const q = Math.max(0.01, feedCondition);
+  const R = Math.max(0.2, refluxRatio);
+  const zF = Math.max(0.05, Math.min(0.95, feedComposition));
+  const alpha = Math.max(1.05, relativeVolatility);
+  const q = feedCondition;
 
   const xD = 0.95;
   const xB = 0.05;
@@ -236,25 +236,32 @@ export function renderDistillationColumn(rc: RenderContext, p: DistillationParam
   }
   ctx.stroke();
 
-  // Feed q-line intersection point (xq, yq)
+  // Analytical feed q-line / VLE pinch intersection (xq, yq)
   let xq = zF;
-  let yq = zF;
-  if (Math.abs(q - 1.0) < 0.001) {
+  let yq = vleY(zF);
+  if (Math.abs(q - 1.0) < 1e-6) {
     xq = zF;
     yq = vleY(zF);
+  } else if (Math.abs(q) < 1e-6) {
+    yq = zF;
+    xq = zF / (alpha - (alpha - 1) * zF);
   } else {
-    for (let testX = 0.05; testX <= 0.95; testX += 0.005) {
-      const qY = (q / (q - 1)) * testX - zF / (q - 1);
-      const vY = vleY(testX);
-      if (Math.abs(qY - vY) < 0.02) {
-        xq = testX;
-        yq = vY;
-        break;
-      }
-    }
+    const A = (alpha - 1) * q;
+    const B = q - (alpha - 1) * zF - alpha * (q - 1);
+    const C = -zF;
+    const disc = Math.max(0, B * B - 4 * A * C);
+    const r1 = (-B + Math.sqrt(disc)) / (2 * A);
+    const r2 = (-B - Math.sqrt(disc)) / (2 * A);
+    xq = (r1 > 0 && r1 < 1) ? r1 : r2;
+    yq = vleY(xq);
   }
 
-  // Draw feed q-line from (zF, zF)
+  // Analytical operating-line / q-line intersection (xOp, yOp)
+  const xOp = Math.max(xB + 0.001, Math.min(xD - 0.001, (xD * (q - 1) + zF * (R + 1)) / Math.max(0.05, q + R)));
+  const yOp = (R / (R + 1)) * xOp + xD / (R + 1);
+  const slopeStrip = (yOp - xB) / Math.max(1e-4, xOp - xB);
+
+  // Draw feed q-line from (zF, zF) to pinch (xq, yq)
   ctx.strokeStyle = '#f59e0b';
   ctx.lineWidth = 2;
   ctx.setLineDash([4, 3]);
@@ -264,20 +271,20 @@ export function renderDistillationColumn(rc: RenderContext, p: DistillationParam
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Rectifying Operating Line from (xD, xD) through (xq, yq)
+  // Rectifying Operating Line from (xD, xD) to (xOp, yOp)
   ctx.strokeStyle = '#06b6d4';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(mLeft + xD * mSize, mBottom - xD * mSize);
-  ctx.lineTo(mLeft + xq * mSize, mBottom - yq * mSize);
+  ctx.lineTo(mLeft + xOp * mSize, mBottom - yOp * mSize);
   ctx.stroke();
 
-  // Stripping Operating Line from (xB, xB) to (xq, yq)
+  // Stripping Operating Line from (xB, xB) to (xOp, yOp)
   ctx.strokeStyle = '#10b981';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(mLeft + xB * mSize, mBottom - xB * mSize);
-  ctx.lineTo(mLeft + xq * mSize, mBottom - yq * mSize);
+  ctx.lineTo(mLeft + xOp * mSize, mBottom - yOp * mSize);
   ctx.stroke();
 
   // Stepped Equilibrium Stages (McCabe-Thiele Staircase)
@@ -290,38 +297,39 @@ export function renderDistillationColumn(rc: RenderContext, p: DistillationParam
   ctx.beginPath();
   ctx.moveTo(mLeft + curX * mSize, mBottom - curY * mSize);
 
-  for (let s = 0; s < 25 && curX > xB; s++) {
+  for (let s = 0; s < 50 && curX > xB; s++) {
     stageCount++;
     const nextX = Math.max(0.01, curY / (alpha - (alpha - 1) * curY));
     ctx.lineTo(mLeft + nextX * mSize, mBottom - curY * mSize);
 
     let nextY = curY;
-    if (nextX >= xq) {
+    if (nextX >= xOp) {
       nextY = (R / (R + 1)) * nextX + xD / (R + 1);
     } else {
-      const slopeStrip = (yq - xB) / Math.max(0.001, xq - xB);
       nextY = xB + slopeStrip * (nextX - xB);
     }
 
     ctx.lineTo(mLeft + nextX * mSize, mBottom - nextY * mSize);
+    if (nextX >= curX - 1e-6) break;
     curX = nextX;
     curY = nextY;
   }
   ctx.stroke();
 
-  // Minimum reflux ratio R_min estimation
-  const rMin = Math.max(0.2, (xD - yq) / Math.max(0.01, yq - xq));
+  // Minimum reflux ratio R_min from analytical pinch (xq, yq)
+  const rMin = Math.max(0.05, (xD - yq) / Math.max(1e-4, yq - xq));
+  const isPinched = R <= rMin;
 
   // Telemetry HUD overlay in top-right of plot
   ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-  ctx.strokeStyle = '#334155';
+  ctx.strokeStyle = isPinched ? '#ef4444' : '#334155';
   ctx.lineWidth = 1.2;
   ctx.fillRect(plotX + plotW - 195, plotY + 10, 185, 82);
   ctx.strokeRect(plotX + plotW - 195, plotY + 10, 185, 82);
 
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
-  ctx.fillStyle = '#ec4899';
-  ctx.fillText(`Stages N: ${stageCount} trays`, plotX + plotW - 185, plotY + 28);
+  ctx.fillStyle = isPinched ? '#ef4444' : '#ec4899';
+  ctx.fillText(isPinched ? 'Stages N: PINCH (∞)' : `Stages N: ${stageCount} trays`, plotX + plotW - 185, plotY + 28);
   ctx.fillStyle = '#06b6d4';
   ctx.fillText(`Reflux R: ${R.toFixed(2)} (Rmin: ${rMin.toFixed(2)})`, plotX + plotW - 185, plotY + 44);
   ctx.fillStyle = '#c084fc';
@@ -625,12 +633,27 @@ export function renderGasAbsorption(rc: RenderContext, p: GasAbsorptionParams) {
   const yIn = Math.max(0.5, inletGasConc) / 100;
   const H = Math.max(0.2, henryConstant);
 
-  // Absorption factor A = L / (H * G)
+  // Absorption factor A = L / (H * G), N = 4 equivalent stages
+  const N = 4;
   const A = LG / H;
-  const eff = Math.min(0.995, Math.max(0.4, (A - Math.pow(1 / A, 3)) / (A - Math.pow(1 / A, 4))));
+  let eff: number;
+  if (Math.abs(A - 1.0) < 1e-5) {
+    eff = N / (N + 1);
+  } else {
+    const aN1 = Math.pow(A, N + 1);
+    eff = (aN1 - A) / (aN1 - 1);
+  }
+  eff = Math.min(0.999, Math.max(0.01, eff));
   const yOut = yIn * (1 - eff);
 
-  const NTU = Math.max(1.2, Math.log((yIn - 0) / Math.max(0.0001, yOut - 0)) * (A / Math.max(0.1, A - 1)));
+  const ratio = yIn / Math.max(1e-9, yOut);
+  let NTU: number;
+  if (Math.abs(A - 1.0) < 1e-5) {
+    NTU = ratio - 1;
+  } else {
+    const invA = 1 / A;
+    NTU = Math.log(Math.max(1e-6, ratio * (1 - invA) + invA)) / (1 - invA);
+  }
   const HTU = 0.65;
   const packedHeightZ = NTU * HTU;
 

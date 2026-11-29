@@ -2796,9 +2796,9 @@ Packed gas absorption column mass transfer calculates total packing height via $
 #### Governing Mathematical Equations & Physics Formulas
 - **Primary Equation (Plain Text)**: `N_A = K_y(y - y^*), Z = HTU _OG · NTU _OG, NTU _OG = ∫_y_2^y_1 (dy / y - y^*)`
 - **Primary Equation (LaTeX)**: `$$N_A = K_y(y - y^*), \quad Z = \text{HTU}_{OG} \cdot \text{NTU}_{OG}, \quad \text{NTU}_{OG} = \int_{y_2}^{y_1} \frac{dy}{y - y^*}$$`
-- **Equation Description**: Interphase mass transfer flux and packed column height based on overall gas-phase transfer units.
+- **Equation Description**: Interphase mass transfer flux and packed column height based on Colburn dilute-gas NTU_OG (pure solvent x_in = 0, N = 4 equivalent Kremser stages).
 - **Supporting Analytical Formulations**:
-  - **Governing Equation (Whitman Two-Film Theory & Sherwood-Eckert Flooding Hydrodynamics)**: `N_A = K_y(y - y^*), Z = HTU _OG · NTU _OG, NTU _OG = ∫_y_2^y_1 (dy / y - y^*)` — Interphase mass transfer flux and packed column height based on overall gas-phase transfer units.
+  - **Governing Equation (Whitman Two-Film Theory & Sherwood-Eckert Flooding Hydrodynamics)**: `N_A = K_y(y - y^*), Z = HTU _OG · NTU _OG, NTU _OG = ∫_y_2^y_1 (dy / y - y^*)` — Interphase mass transfer flux and packed column height based on Colburn dilute-gas NTU_OG (pure solvent x_in = 0, N = 4 equivalent Kremser stages).
     - *Variables*: `G_m` (Inlet Gas Flow Rate): Molar flow rate of gas feed stream [kmol/h]; `L/G` (Solvent Liquid/Gas Ratio): Molar ratio of descending liquid solvent to ascending gas [dimensionless]; `y_{in}` (Inlet Solute Conc y_in): Pollutant mole percentage in raw entering gas [%]; `H` (Henry's Law Slope H): Equilibrium vapor-liquid distribution partition coefficient [dimensionless]
 
 #### Input Parameters & Operational Range Limits

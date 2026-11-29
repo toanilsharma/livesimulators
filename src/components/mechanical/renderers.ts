@@ -1200,7 +1200,7 @@ export function renderProjectile(rc: RenderContext, p: ProjectileParams) {
   const v0x = v0 * Math.cos(theta);
   const v0y = v0 * Math.sin(theta);
 
-  // Compute numerical flight trajectory with quadratic drag
+  // Compute numerical flight trajectory with quadratic drag (RK4 + ground interpolation)
   const dtSim = 0.01;
   let posX = 0;
   let posY = h0;
@@ -1210,23 +1210,37 @@ export function renderProjectile(rc: RenderContext, p: ProjectileParams) {
   let apogee = h0;
   const dragTrajX: number[] = [posX];
   const dragTrajY: number[] = [posY];
+  const dragK = (0.5 * rho * Cd * area) / Math.max(1e-6, mass);
+  const deriv = (cvx: number, cvy: number) => {
+    const vMag = Math.sqrt(cvx * cvx + cvy * cvy);
+    return [cvx, cvy, -dragK * vMag * cvx, -g - dragK * vMag * cvy];
+  };
 
-  while (posY >= 0 && time < 80.0) {
-    const vMag = Math.sqrt(vx * vx + vy * vy);
-    const Fd = 0.5 * rho * Cd * area * vMag * vMag;
-    const ax = vMag > 1e-9 ? -(Fd * (vx / vMag)) / mass : 0;
-    const ay = -g - (vMag > 1e-9 ? (Fd * (vy / vMag)) / mass : 0);
+  while (posY >= 0 && time < 100.0) {
+    const prevX = posX, prevY = posY, prevT = time;
+    const k1 = deriv(vx, vy);
+    const k2 = deriv(vx + 0.5 * dtSim * k1[2], vy + 0.5 * dtSim * k1[3]);
+    const k3 = deriv(vx + 0.5 * dtSim * k2[2], vy + 0.5 * dtSim * k2[3]);
+    const k4 = deriv(vx + dtSim * k3[2], vy + dtSim * k3[3]);
 
-    vx += ax * dtSim;
-    vy += ay * dtSim;
-    posX += vx * dtSim;
-    posY += vy * dtSim;
+    posX += (dtSim / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    posY += (dtSim / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    vx += (dtSim / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+    vy += (dtSim / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
     time += dtSim;
 
     if (posY > apogee) apogee = posY;
     if (posY >= 0) {
       dragTrajX.push(posX);
       dragTrajY.push(posY);
+    } else {
+      const f = prevY / Math.max(1e-12, prevY - posY);
+      posX = prevX + f * (posX - prevX);
+      time = prevT + f * dtSim;
+      posY = 0;
+      dragTrajX.push(posX);
+      dragTrajY.push(0);
+      break;
     }
   }
 
