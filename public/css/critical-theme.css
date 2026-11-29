@@ -1,0 +1,4 @@
+html, body { background-color: #080d16; color: #e2e8f0; margin: 0; }
+html[data-theme="light"], html[data-theme="light"] body { background-color: #f8fafc; color: #0f172a; }
+.js-enabled #seo-static-content,
+.js-enabled #seo-fallback { display: none !important; }

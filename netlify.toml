@@ -90,7 +90,7 @@
   to = "/index.html"
   status = 200
 
-# Sitewide Security & Policy Headers
+# Sitewide Security & Policy Headers (Report-Only CSP Stage A)
 [[headers]]
   for = "/*"
   [headers.values]
@@ -98,6 +98,24 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self' https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-src https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+
+# LMS Embed Path Exceptions (placed after "/*" so Netlify overrides frame-ancestors per path)
+# Trade-off: frame-ancestors https: permits any HTTPS parent LMS (Canvas, Moodle, Blackboard, etc.)
+[[headers]]
+  for = "/embed/*"
+  [headers.values]
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self'; frame-src 'none'; frame-ancestors https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+
+[[headers]]
+  for = "/simulator/*"
+  [headers.values]
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self'; frame-src 'none'; frame-ancestors https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+
+[[headers]]
+  for = "/lab/*"
+  [headers.values]
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self' https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-src https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-ancestors https:; object-src 'none'; base-uri 'self'; form-action 'self'"
 
 # Explicit Headers for AI Crawlers & LLM Discovery Files
 [[headers]]
