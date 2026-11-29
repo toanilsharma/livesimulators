@@ -2,72 +2,11 @@
 <html lang="en">
   <head>
     <!-- Consent-First Google Analytics 4 Bootloader (Strictly blocked until consent === 'accepted') -->
-    <script>
-      (function () {
-        var CONSENT_KEY = 'livesim_cookie_consent';
-        function hasAcceptedConsent() {
-          try {
-            var m = document.cookie.match(/(?:^|;\s*)livesim_cookie_consent=([^;]*)/);
-            if (m) {
-              return decodeURIComponent(m[1]) === 'accepted';
-            }
-            return localStorage.getItem(CONSENT_KEY) === 'accepted';
-          } catch (e) {
-            return false;
-          }
-        }
-
-        window.__lsInitAnalytics = function () {
-          if (window.__lsGaInitialized) return;
-          window.__lsGaInitialized = true;
-          window['ga-disable-G-WX8V8HH57V'] = false;
-          window['ga-disable-GT-MKRVD4QN'] = false;
-
-          window.dataLayer = window.dataLayer || [];
-          if (typeof window.gtag !== 'function') {
-            window.gtag = function () { window.dataLayer.push(arguments); };
-          }
-
-          if (!document.querySelector('script[data-ls-ga="true"]')) {
-            var s = document.createElement('script');
-            s.async = true;
-            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-WX8V8HH57V';
-            s.setAttribute('data-ls-ga', 'true');
-            document.head.appendChild(s);
-          }
-
-          window.gtag('js', new Date());
-          window.gtag('consent', 'default', { analytics_storage: 'granted' });
-          window.gtag('config', 'G-WX8V8HH57V', {
-            linker: { domains: ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in'] }
-          });
-          window.gtag('config', 'GT-MKRVD4QN', {
-            send_page_view: false,
-            linker: { domains: ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in'] }
-          });
-        };
-
-        if (hasAcceptedConsent()) {
-          window.__lsInitAnalytics();
-        }
-      })();
-    </script>
+    <script src="/js/ga-consent-init.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <script>
-      document.documentElement.classList.add('js-enabled');
-      try {
-        if (localStorage.getItem('livesimulators_theme') === 'light') {
-          document.documentElement.setAttribute('data-theme', 'light');
-        }
-      } catch (e) {}
-    </script>
-    <style>
-      html, body { background-color: #080d16; color: #e2e8f0; margin: 0; }
-      html[data-theme="light"], html[data-theme="light"] body { background-color: #f8fafc; color: #0f172a; }
-      .js-enabled #seo-static-content,
-      .js-enabled #seo-fallback { display: none !important; }
-    </style>
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/css/critical-theme.css" />
     <title>Interactive Engineering Simulators & Virtual Labs | LiveSimulators</title>
     <link rel="canonical" href="https://livesimulators.com/" />
     <meta name="description" content="Free interactive engineering simulations and virtual laboratories. Don't just read engineering — see it happen with real-time physics in your browser." />
@@ -102,7 +41,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
     <!-- Structured Data: Organization & WebSite -->
     <script type="application/ld+json" id="seo-jsonld">
     {
@@ -149,13 +87,7 @@
     </form>
 
     <script type="module" src="/src/main.tsx"></script>
-    <script>
-      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js').catch(function() {});
-        });
-      }
-    </script>
+    <script src="/js/sw-register.js"></script>
   </body>
 </html>
 

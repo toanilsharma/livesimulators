@@ -6,26 +6,10 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="Static Netlify form detection endpoint for LiveSimulators contact submissions." />
     <link rel="canonical" href="https://livesimulators.com/contact/" />
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WX8V8HH57V"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-WX8V8HH57V', {
-        'linker': {
-          'domains': ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in']
-        }
-      });
-      gtag('config', 'GT-MKRVD4QN', {
-        'linker': {
-          'domains': ['livesimulators.com', 'mech.livesimulators.com', 'designcalculators.co.in']
-        }
-      });
-
-      console.log('[Google Analytics 4] Measurement ID linked: G-WX8V8HH57V (Tag: GT-MKRVD4QN). Verify link in Google Analytics → Admin → Product Links → Search Console.');
-    </script>
+    <!-- Consent-First Google Analytics 4 Bootloader -->
+    <script src="/js/ga-consent-init.js"></script>
+    <link rel="stylesheet" href="/css/static-consent-ui.css" />
+    <script src="/js/static-consent-ui.js"></script>
     <title>LiveSimulators - Contact Form</title>
   </head>
   <body>

@@ -18,71 +18,11 @@
   to = "/llms-full.txt"
   status = 200
 
+# Explicit static file pass-through redirects (prevent SPA fallback interception)
 [[redirects]]
   from = "/sitemap.xml"
   to = "/sitemap.xml"
   status = 200
-
-# 301 Redirect non-trailing-slash routes to standardized trailing-slash URLs
-[[redirects]]
-  from = "/simulator/:slug"
-  to = "/simulator/:slug/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/department/:dept"
-  to = "/department/:dept/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/lab/:lab"
-  to = "/lab/:lab/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/about"
-  to = "/about/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/comparison"
-  to = "/comparison/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/contact"
-  to = "/contact/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/cookie-policy"
-  to = "/cookie-policy/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/disclaimer"
-  to = "/disclaimer/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/privacy-policy"
-  to = "/privacy-policy/"
-  status = 301
-  force = true
-
-[[redirects]]
-  from = "/terms"
-  to = "/terms/"
-  status = 301
-  force = true
 
 # Client-side Single Page Application fallback rule
 [[redirects]]
@@ -90,7 +30,7 @@
   to = "/index.html"
   status = 200
 
-# Sitewide Security & Policy Headers
+# Sitewide Security & Policy Headers (Enforced CSP Stage B)
 [[headers]]
   for = "/*"
   [headers.values]
@@ -98,6 +38,24 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self' https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-src https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+
+# LMS Embed Path Exceptions (placed after "/*" so Netlify overrides frame-ancestors per path)
+# Trade-off: frame-ancestors https: permits any HTTPS parent LMS (Canvas, Moodle, Blackboard, etc.)
+[[headers]]
+  for = "/embed/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self'; frame-src 'none'; frame-ancestors https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/simulator/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self'; frame-src 'none'; frame-ancestors https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/lab/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com; worker-src 'self'; child-src 'self' https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-src https://powerelectronics.livesimulators.com https://powersystemlab.netlify.app https://upslab.netlify.app https://electrolive.livesimulators.com https://mech.livesimulators.com; frame-ancestors https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
 
 # Explicit Headers for AI Crawlers & LLM Discovery Files
 [[headers]]
