@@ -18,61 +18,11 @@
   to = "/llms-full.txt"
   status = 200
 
+# Explicit static file pass-through redirects (prevent SPA fallback interception)
 [[redirects]]
   from = "/sitemap.xml"
   to = "/sitemap.xml"
   status = 200
-
-# 301 Redirect non-trailing-slash routes to standardized trailing-slash URLs (only when no static file exists)
-[[redirects]]
-  from = "/simulator/:slug"
-  to = "/simulator/:slug/"
-  status = 301
-
-[[redirects]]
-  from = "/department/:dept"
-  to = "/department/:dept/"
-  status = 301
-
-[[redirects]]
-  from = "/lab/:lab"
-  to = "/lab/:lab/"
-  status = 301
-
-[[redirects]]
-  from = "/about"
-  to = "/about/"
-  status = 301
-
-[[redirects]]
-  from = "/comparison"
-  to = "/comparison/"
-  status = 301
-
-[[redirects]]
-  from = "/contact"
-  to = "/contact/"
-  status = 301
-
-[[redirects]]
-  from = "/cookie-policy"
-  to = "/cookie-policy/"
-  status = 301
-
-[[redirects]]
-  from = "/disclaimer"
-  to = "/disclaimer/"
-  status = 301
-
-[[redirects]]
-  from = "/privacy-policy"
-  to = "/privacy-policy/"
-  status = 301
-
-[[redirects]]
-  from = "/terms"
-  to = "/terms/"
-  status = 301
 
 # Client-side Single Page Application fallback rule
 [[redirects]]
