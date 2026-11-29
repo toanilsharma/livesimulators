@@ -11,6 +11,7 @@ const SUITES = [
   { name: 'Civil & Chemical Analytical Benchmarks', script: 'scripts/verify-civil-chemical-benchmarks.mjs', useTsx: false },
   { name: 'Priority 2 Mechanical/Control/Thermal Benchmarks', script: 'scripts/verify-priority2-benchmarks.mjs', useTsx: true },
   { name: 'Priority 3 Empirical & Semiconductor Benchmarks', script: 'scripts/verify-priority3-benchmarks.mjs', useTsx: false },
+  { name: '52-Simulator Boundary & Sensitivity Guard', script: 'scripts/verify-parameter-boundaries.mjs', useTsx: true },
 ];
 
 const suiteResults = [];
