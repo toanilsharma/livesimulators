@@ -287,30 +287,50 @@ function solveSallenKey(params) {
 }
 
 function solveTransmissionLine(params) {
-  const ZL = params.loadImpedance || 50;
-  const Z0 = params.lineImpedance || 50;
-  const f = params.frequency || 300;
+  const ZL = params.loadImpedance !== undefined ? params.loadImpedance : 50;
+  const Z0 = Math.max(1, params.lineImpedance || 50);
+  const f = Math.max(1, params.frequency || 300);
+  const l = Math.max(0, params.lineLength !== undefined ? params.lineLength : 2.0);
   const gamma = (ZL - Z0) / (ZL + Z0);
   const absGamma = Math.abs(gamma);
   const vswr = (1 + absGamma) / Math.max(0.001, 1 - absGamma);
   const returnLoss = absGamma > 0 ? -20 * Math.log10(absGamma) : 99.9;
   const wavelength = 300 / f;
 
+  // Ideal lossless line input impedance: Zin = Z0 * (ZL + j*Z0*tan(beta*l)) / (Z0 + j*ZL*tan(beta*l))
+  const beta = (2 * Math.PI) / wavelength;
+  const betaL = beta * l;
+  const c = Math.cos(betaL);
+  const s = Math.sin(betaL);
+  const numR = Z0 * ZL * c;
+  const numI = Z0 * Z0 * s;
+  const denR = Z0 * c;
+  const denI = ZL * s;
+  const denSq = Math.max(1e-12, denR * denR + denI * denI);
+  const zinR = (numR * denR + numI * denI) / denSq;
+  const zinX = (numI * denR - numR * denI) / denSq;
+  const zinMag = Math.hypot(zinR, zinX);
+  const zinPhaseDeg = Math.atan2(zinX, zinR) * (180 / Math.PI);
+  const gammaLoadPhase = gamma < 0 ? 180 : 0;
+  const rawGammaPhase = gammaLoadPhase - (2 * betaL * 180) / Math.PI;
+  const gammaPhaseDeg = ((rawGammaPhase + 180) % 360 + 360) % 360 - 180;
+  const xSign = zinX >= 0 ? '+' : '-';
+
   const metrics = [
-    { label: 'Reflection Coeff |Γ|', value: absGamma.toFixed(3), unit: '', description: 'Fraction of incident voltage wave reflected' },
-    { label: 'VSWR', value: vswr.toFixed(2), unit: ':1', description: 'Voltage Standing Wave Ratio (1.0 is ideal)', status: vswr > 2.0 ? 'warning' : 'normal' },
+    { label: 'Reflection Coeff |Γ|', value: absGamma.toFixed(3), unit: '', description: `∠Γ_in = ${gammaPhaseDeg.toFixed(1)}° (l = ${l.toFixed(2)} m)` },
+    { label: 'VSWR', value: vswr.toFixed(2), unit: ':1', description: 'Constant along lossless line (1.0 is ideal)', status: vswr > 2.0 ? 'warning' : 'normal' },
     { label: 'Return Loss', value: returnLoss > 50 ? '>50' : returnLoss.toFixed(1), unit: 'dB', description: 'RF power reflection attenuation' },
-    { label: 'Carrier Wavelength λ', value: wavelength.toFixed(2), unit: 'm', description: 'Spatial period of TEM guided wave' },
+    { label: 'Input Impedance Z_in', value: `${zinR.toFixed(1)} ${xSign} j${Math.abs(zinX).toFixed(1)}`, unit: 'Ω', description: `|Z_in| = ${zinMag.toFixed(1)} Ω ∠${zinPhaseDeg.toFixed(1)}° (λ = ${wavelength.toFixed(2)} m)` },
   ];
 
-  return { state: { absGamma, vswr, returnLoss, wavelength }, metrics };
+  return { state: { absGamma, vswr, returnLoss, wavelength, lineLength: l, betaL, zinR, zinX, zinMag, zinPhaseDeg, gammaPhaseDeg }, metrics };
 }
 
 function solveBeamDeflection(params) {
-  const L = params.span || 6;
-  const P = params.pointLoad || 45;
-  const a = params.loadPos || 3;
-  const q = params.udl || 12;
+  const L = params.span ?? 6;
+  const P = params.pointLoad ?? 45;
+  const a = Math.min(L, Math.max(0, params.loadPos ?? 3));
+  const q = params.udl ?? 12;
   const b = L - a;
 
   const R1 = (P * b) / L + (q * L) / 2;
@@ -319,7 +339,7 @@ function solveBeamDeflection(params) {
 
   const E = 200e9;
   const I = 84.9e-6;
-  const delta_mid = ((P * Math.min(a, b) * (3 * L * L - 4 * Math.min(a, b) * Math.min(a, b))) / (48 * E * I) + (5 * (q * 1000) * Math.pow(L, 4)) / (384 * E * I)) * 1000;
+  const delta_mid = (((P * 1000) * Math.min(a, b) * (3 * L * L - 4 * Math.min(a, b) * Math.min(a, b))) / (48 * E * I) + (5 * (q * 1000) * Math.pow(L, 4)) / (384 * E * I)) * 1000;
   const aiscLimit = (L * 1000) / 360;
 
   const metrics = [
@@ -536,10 +556,10 @@ function solveControlValve(params) {
 }
 
 function solveCurrentLoop(params) {
-  const pv = params.processPressure || 6.5;
-  const Rwire = params.wireResistance || 25;
-  const Rload = params.loadResistance || 250;
-  const Vs = params.supplyVoltage || 24;
+  const pv = params.processPressure ?? 6.5;
+  const Rwire = params.wireResistance ?? 25;
+  const Rload = params.loadResistance ?? 250;
+  const Vs = params.supplyVoltage ?? 24;
 
   const loopMa = 4 + 16 * (pv / 10);
   const I_amp = loopMa * 1e-3;
@@ -562,6 +582,7 @@ function solveOrificeMeter(params) {
   const d = params.boreD || 60;
   const Q = params.flowRateQ || 45;
   const rho = params.fluidDensity || 1000;
+  const tempC = params.temp !== undefined ? params.temp : 25;
   const D = 100;
 
   const beta = d / D;
@@ -572,12 +593,12 @@ function solveOrificeMeter(params) {
 
   const metrics = [
     { label: 'Beta Diameter Ratio β', value: beta.toFixed(3), unit: '', description: 'd/D restriction ratio (ISO 5167 recommended 0.2–0.75)' },
-    { label: 'Differential Pressure ΔP', value: deltaP_mbar.toFixed(1), unit: 'mbar', description: 'Flange tap pressure difference across plate' },
+    { label: 'Differential Pressure ΔP', value: deltaP_mbar.toFixed(1), unit: 'mbar', description: `Flange tap ΔP at ρ=${rho} kg/m³ (T=${tempC}°C operating context)` },
     { label: 'Discharge Coefficient C_d', value: Cd.toFixed(3), unit: '', description: 'Empirical Stolz discharge calibration' },
     { label: 'Upstream Pipe Velocity', value: v1.toFixed(2), unit: 'm/s', description: 'Mean approach fluid velocity in 100mm line' },
   ];
 
-  return { state: { beta, deltaP_mbar, Cd, v1 }, metrics };
+  return { state: { beta, deltaP_mbar, Cd, v1, tempC }, metrics };
 }
 
 function solveCstr(params) {
@@ -883,9 +904,21 @@ function solveFourier(params, t) {
   const N = Math.round(params.harmonicsCount || 7);
   const f0 = params.fundamentalFreq || 50.0;
   const waveType = Math.round(params.waveformType || 0);
+  const noisePct = Math.max(0, params.noiseLevel !== undefined ? params.noiseLevel : 0);
 
   const sampleCount = 128;
   const samples = new Float64Array(sampleCount);
+
+  // Deterministic Mulberry32 PRNG for reproducible additive noise
+  let rng = 0x9e3779b9 ^ (N * 2654435761) ^ (waveType * 2246822519);
+  const nextUniform = () => {
+    rng = (rng + 0x6D2B79F5) | 0;
+    let z = Math.imul(rng ^ (rng >>> 15), 1 | rng);
+    z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z;
+    return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+  };
+  const noiseScale = (noisePct / 100.0) * Math.sqrt(3.0); // Uniform[-1,1]*sqrt(3) has unit RMS
+  let noiseSqSum = 0.0;
 
   for (let idx = 0; idx < sampleCount; idx++) {
     const tau = (idx / sampleCount) * 4.0 * Math.PI + t * (f0 * 0.05);
@@ -900,17 +933,23 @@ function solveFourier(params, t) {
         sum += (2.0 / Math.PI) * (1.0 / n) * Math.sin(n * tau);
       }
     }
-    samples[idx] = sum;
+    const noiseSample = noisePct > 0 ? (2.0 * nextUniform() - 1.0) * noiseScale : 0.0;
+    noiseSqSum += noiseSample * noiseSample;
+    samples[idx] = sum + noiseSample;
   }
+
+  const noiseRms = Math.sqrt(noiseSqSum / sampleCount);
+  const baseThd = 1.0 / Math.sqrt(N);
+  const effectiveThdPct = Math.sqrt(baseThd * baseThd + Math.pow(noisePct / 100.0, 2)) * 100.0;
 
   const metrics = [
     { label: 'Harmonic Limit N', value: N.toString(), unit: 'terms', description: 'Number of synthesized Fourier components' },
     { label: 'Fundamental Freq f₀', value: f0.toFixed(0), unit: 'Hz', description: 'Base frequency of primary harmonic' },
-    { label: 'THD Distortion', value: (100.0 / Math.sqrt(N)).toFixed(1), unit: '%', description: 'Total Harmonic Distortion approximation' },
+    { label: 'THD+N Distortion', value: `${effectiveThdPct.toFixed(1)}%`, unit: '', description: noisePct > 0 ? `Includes ${noisePct.toFixed(0)}% additive noise (RMS ${noiseRms.toFixed(3)})` : 'Total Harmonic Distortion approximation' },
     { label: 'Gibbs Overshoot', value: '8.95%', unit: '', description: 'Discontinuous jump phenomenon overshoot' },
   ];
 
-  return { state: { samples: Array.from(samples) }, metrics };
+  return { state: { samples: Array.from(samples), noiseLevel: noisePct, noiseRms, effectiveThdPct }, metrics };
 }
 
 function solveOpAmp(params, t) {
@@ -1846,15 +1885,16 @@ function solveColumnBuckling(params) {
   const ry_cm = Math.sqrt(Iy_1e6 / 1.71);
   const slenderness = (KL * 100.0) / Math.max(0.1, ry_cm);
   const isSafe = P < Pcr_kN;
+  const totalSwayMm = delta0 * pDeltaAmp;
 
   const metrics = [
     { label: 'Euler Critical P_cr', value: Pcr_kN.toFixed(0), unit: 'kN', description: `Effective length KL = ${KL.toFixed(2)}m (K=${K.toFixed(2)})` },
     { label: 'Slenderness Ratio λ', value: slenderness.toFixed(1), unit: '', description: slenderness > 113 ? 'Elastic Euler Buckling Governs' : 'Inelastic Johnson Yield Buckling' },
-    { label: 'P-Δ Amplification', value: `${pDeltaAmp.toFixed(2)}×`, unit: '', description: `Total lateral sway = ${(delta0 * pDeltaAmp).toFixed(1)} mm`, status: isSafe ? 'normal' : 'alert' },
+    { label: 'P-Δ Amplification', value: `${pDeltaAmp.toFixed(2)}×`, unit: '', description: `Total lateral sway = ${totalSwayMm.toFixed(1)} mm`, status: isSafe ? 'normal' : 'alert' },
     { label: 'Axial Load Ratio', value: `${(loadRatio * 100).toFixed(1)}%`, unit: '', description: isSafe ? 'Column Structurally Stable (P < Pcr)' : 'CRITICAL BUCKLING INSTABILITY (P ≥ Pcr)', status: isSafe ? 'normal' : 'alert' },
   ];
 
-  return { state: { Pcr_kN, loadRatio, pDeltaAmp, slenderness, isSafe }, metrics };
+  return { state: { Pcr_kN, loadRatio, pDeltaAmp, slenderness, totalSwayMm, isSafe }, metrics };
 }
 
 function solveLiquidExtraction(params) {

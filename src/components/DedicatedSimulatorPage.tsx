@@ -776,13 +776,14 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         harmonicPowerSum += Math.pow(1 / n, 2);
       }
     }
-    const thdPct = Math.sqrt(harmonicPowerSum) * 100;
+    const baseThd = Math.sqrt(harmonicPowerSum);
+    const thdPct = Math.sqrt(baseThd * baseThd + Math.pow(noise / 100, 2)) * 100;
     const gibbsOvershoot = waveType === 0 ? (harmonics > 1 ? 8.95 : 0) : 0;
     const waveName = waveType === 0 ? 'Square Wave' : waveType === 1 ? 'Triangle Wave' : 'Sawtooth Wave';
 
     metrics.push({ label: 'Synthesized Waveform', value: waveName, unit: '', description: `Harmonic partial sum up to n = ${harmonics}` });
     metrics.push({ label: 'Fundamental Freq f₀', value: f0.toFixed(0), unit: 'Hz', description: 'Base repetition rate of periodic signal' });
-    metrics.push({ label: 'Total Harmonic Distortion', value: `${thdPct.toFixed(1)}%`, unit: 'THD', description: 'IEEE 519 spectral purity index', status: thdPct > 20 ? 'warning' : 'normal' });
+    metrics.push({ label: 'THD+N Distortion', value: `${thdPct.toFixed(1)}%`, unit: '', description: noise > 0 ? `Includes ${noise.toFixed(0)}% additive noise` : 'IEEE 519 spectral purity index', status: thdPct > 20 ? 'warning' : 'normal' });
     metrics.push({ label: 'Gibbs Phenomenon', value: waveType === 0 ? `${gibbsOvershoot.toFixed(2)}%` : '0.00%', unit: '', description: waveType === 0 ? 'Peak overshoot ringing at step discontinuity' : 'Continuous signal (uniform convergence)' });
   } else if (simulator.type === 'three_phase') {
     const f = params['frequency'] ?? 50;
@@ -846,24 +847,40 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Damping Factor ζ', value: damping.toFixed(3), unit: '', description: '0.707 indicates Butterworth maximally flat response' });
     metrics.push({ label: 'Cutoff Frequency f_c', value: fc.toString(), unit: 'Hz', description: '-3 dB transition bandwidth limit' });
   } else if (simulator.type === 'transmission_line') {
-    const ZL = params['loadImpedance'] || 50;
-    const Z0 = params['lineImpedance'] || 50;
-    const f = params['frequency'] || 300;
+    const ZL = params['loadImpedance'] !== undefined ? params['loadImpedance'] : 50;
+    const Z0 = Math.max(1, params['lineImpedance'] || 50);
+    const f = Math.max(1, params['frequency'] || 300);
+    const l = Math.max(0, params['lineLength'] !== undefined ? params['lineLength'] : 2.0);
     const gamma = (ZL - Z0) / (ZL + Z0);
     const absGamma = Math.abs(gamma);
     const vswr = (1 + absGamma) / Math.max(0.001, 1 - absGamma);
     const returnLoss = absGamma > 0 ? -20 * Math.log10(absGamma) : 99.9;
     const wavelength = 300 / f;
 
-    metrics.push({ label: 'Reflection Coeff |Γ|', value: absGamma.toFixed(3), unit: '', description: 'Fraction of incident voltage wave reflected' });
-    metrics.push({ label: 'VSWR', value: vswr.toFixed(2), unit: ':1', description: 'Voltage Standing Wave Ratio (1.0 is ideal)', status: vswr > 2.0 ? 'warning' : 'normal' });
+    const betaL = (2 * Math.PI * l) / wavelength;
+    const c = Math.cos(betaL);
+    const s = Math.sin(betaL);
+    const denR = Z0 * c;
+    const denI = ZL * s;
+    const denSq = Math.max(1e-12, denR * denR + denI * denI);
+    const zinR = (Z0 * ZL * c * denR + Z0 * Z0 * s * denI) / denSq;
+    const zinX = (Z0 * Z0 * s * denR - Z0 * ZL * c * denI) / denSq;
+    const zinMag = Math.hypot(zinR, zinX);
+    const zinPhaseDeg = Math.atan2(zinX, zinR) * (180 / Math.PI);
+    const gammaLoadPhase = gamma < 0 ? 180 : 0;
+    const rawGammaPhase = gammaLoadPhase - (2 * betaL * 180) / Math.PI;
+    const gammaPhaseDeg = ((rawGammaPhase + 180) % 360 + 360) % 360 - 180;
+    const xSign = zinX >= 0 ? '+' : '-';
+
+    metrics.push({ label: 'Reflection Coeff |Γ|', value: absGamma.toFixed(3), unit: '', description: `∠Γ_in = ${gammaPhaseDeg.toFixed(1)}° (l = ${l.toFixed(2)} m)` });
+    metrics.push({ label: 'VSWR', value: vswr.toFixed(2), unit: ':1', description: 'Constant along lossless line (1.0 is ideal)', status: vswr > 2.0 ? 'warning' : 'normal' });
     metrics.push({ label: 'Return Loss', value: returnLoss > 50 ? '>50' : returnLoss.toFixed(1), unit: 'dB', description: 'RF power reflection attenuation' });
-    metrics.push({ label: 'Carrier Wavelength λ', value: wavelength.toFixed(2), unit: 'm', description: 'Spatial period of TEM guided wave' });
+    metrics.push({ label: 'Input Impedance Z_in', value: `${zinR.toFixed(1)} ${xSign} j${Math.abs(zinX).toFixed(1)}`, unit: 'Ω', description: `|Z_in| = ${zinMag.toFixed(1)} Ω ∠${zinPhaseDeg.toFixed(1)}° (λ = ${wavelength.toFixed(2)} m)` });
   } else if (simulator.type === 'beam_deflection') {
-    const L = params['span'] || 6;
-    const P = params['pointLoad'] || 45;
-    const a = params['loadPos'] || 3;
-    const q = params['udl'] || 12;
+    const L = params['span'] ?? 6;
+    const P = params['pointLoad'] ?? 45;
+    const a = Math.min(L, Math.max(0, params['loadPos'] ?? 3));
+    const q = params['udl'] ?? 12;
     const b = L - a;
 
     const R1 = (P * b) / L + (q * L) / 2;
@@ -872,7 +889,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
 
     const E = 200e9;
     const I = 84.9e-6;
-    const delta_mid = ((P * Math.min(a, b) * (3 * L * L - 4 * Math.min(a, b) * Math.min(a, b))) / (48 * E * I) + (5 * (q * 1000) * Math.pow(L, 4)) / (384 * E * I)) * 1000;
+    const delta_mid = (((P * 1000) * Math.min(a, b) * (3 * L * L - 4 * Math.min(a, b) * Math.min(a, b))) / (48 * E * I) + (5 * (q * 1000) * Math.pow(L, 4)) / (384 * E * I)) * 1000;
     const aiscLimit = (L * 1000) / 360;
 
     metrics.push({ label: 'Peak Bending Moment', value: maxM.toFixed(1), unit: 'kN·m', description: 'Maximum internal flexural bending moment' });
@@ -1050,10 +1067,10 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Pressure Drop ΔP', value: deltaP.toFixed(2), unit: 'bar', description: 'Throttling differential across seat ring' });
     metrics.push({ label: 'Cavitation Index σ_c', value: sigmaC.toFixed(2), unit: '', description: 'Incipient cavitation safety threshold', status: isCavitating ? 'alert' : 'normal' });
   } else if (simulator.type === 'current_loop') {
-    const pv = params['processPressure'] || 6.5;
-    const Rwire = params['wireResistance'] || 25;
-    const Rload = params['loadResistance'] || 250;
-    const Vs = params['supplyVoltage'] || 24;
+    const pv = params['processPressure'] ?? 6.5;
+    const Rwire = params['wireResistance'] ?? 25;
+    const Rload = params['loadResistance'] ?? 250;
+    const Vs = params['supplyVoltage'] ?? 24;
 
     const loopMa = 4 + 16 * (pv / 10);
     const I_amp = loopMa * 1e-3;
@@ -1070,6 +1087,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     const d = params['boreD'] || 60;
     const Q = params['flowRateQ'] || 45;
     const rho = params['fluidDensity'] || 1000;
+    const tempC = params['temp'] !== undefined ? params['temp'] : 25;
     const D = 100;
 
     const beta = d / D;
@@ -1079,7 +1097,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     const deltaP_mbar = ((0.5 * rho * Math.pow(v1, 2) * (1 - Math.pow(beta, 4))) / (Math.pow(Cd, 2) * Math.pow(beta, 4))) / 100;
 
     metrics.push({ label: 'Beta Diameter Ratio β', value: beta.toFixed(3), unit: '', description: 'd/D restriction ratio (ISO 5167 recommended 0.2–0.75)' });
-    metrics.push({ label: 'Differential Pressure ΔP', value: deltaP_mbar.toFixed(1), unit: 'mbar', description: 'Flange tap pressure difference across plate' });
+    metrics.push({ label: 'Differential Pressure ΔP', value: deltaP_mbar.toFixed(1), unit: 'mbar', description: `Flange tap ΔP at ρ=${rho} kg/m³ (T=${tempC}°C operating context)` });
     metrics.push({ label: 'Discharge Coefficient C_d', value: Cd.toFixed(3), unit: '', description: 'Empirical Stolz discharge calibration' });
     metrics.push({ label: 'Upstream Pipe Velocity', value: v1.toFixed(2), unit: 'm/s', description: 'Mean approach fluid velocity in 100mm line' });
   } else if (simulator.type === 'cstr') {
@@ -2371,9 +2389,10 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         });
       } else if (simulator.type === 'transmission_line') {
         renderTransmissionLine(rc, {
-          loadImpedance: params['loadImpedance'] || 50,
+          loadImpedance: params['loadImpedance'] !== undefined ? params['loadImpedance'] : 50,
           lineImpedance: params['lineImpedance'] || 50,
           frequency: params['frequency'] || 300,
+          lineLength: params['lineLength'] !== undefined ? params['lineLength'] : 2.0,
         });
 
       } else if (simulator.type === 'four_bar') {
@@ -2618,6 +2637,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         const harmonics = Math.round(params['harmonicsCount'] || 7);
         const f0 = params['fundamentalFreq'] || 50;
         const waveType = Math.round(params['waveformType'] || 0);
+        const noisePct = Math.max(0, params['noiseLevel'] !== undefined ? params['noiseLevel'] : 0);
         const midY = h * 0.44;
         const plotW = w - 60;
 
@@ -2629,29 +2649,53 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Composite waveform
+        const workerSamples: number[] | null =
+          latestWorkerTypeRef.current === 'fourier' &&
+          Array.isArray(latestWorkerStateRef.current?.samples) &&
+          latestWorkerStateRef.current.samples.length > 0
+            ? latestWorkerStateRef.current.samples
+            : null;
+
+        // Composite waveform (prefers authoritative worker samples matching CSV export)
         ctx.strokeStyle = '#ec4899';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        for (let i = 0; i <= plotW; i++) {
-          const x = 30 + i;
-          const tau = (i / plotW) * 4 * Math.PI + localTime * (f0 * 0.05);
-          let sum = 0;
-
-          for (let n = 1; n <= harmonics; n += 2) {
-            if (waveType === 0) {
-              sum += (4 / Math.PI) * (1 / n) * Math.sin(n * tau);
-            } else if (waveType === 1) {
-              const sign = ((n - 1) / 2) % 2 === 0 ? 1 : -1;
-              sum += (8 / (Math.PI * Math.PI)) * sign * (1 / (n * n)) * Math.sin(n * tau);
-            } else {
-              sum += (2 / Math.PI) * (1 / n) * Math.sin(n * tau);
-            }
+        if (workerSamples) {
+          for (let i = 0; i < workerSamples.length; i++) {
+            const x = 30 + (i / (workerSamples.length - 1)) * plotW;
+            const y = midY - workerSamples[i] * (h * 0.22);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
           }
+        } else {
+          let rng = 0x9e3779b9 ^ (harmonics * 2654435761) ^ (waveType * 2246822519);
+          const nextU = () => {
+            rng = (rng + 0x6D2B79F5) | 0;
+            let z = Math.imul(rng ^ (rng >>> 15), 1 | rng);
+            z = (z + Math.imul(z ^ (z >>> 7), 61 | z)) ^ z;
+            return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+          };
+          const noiseScale = (noisePct / 100) * Math.sqrt(3);
+          for (let i = 0; i <= 127; i++) {
+            const x = 30 + (i / 127) * plotW;
+            const tau = (i / 128) * 4 * Math.PI + localTime * (f0 * 0.05);
+            let sum = 0;
 
-          const y = midY - sum * (h * 0.22);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+            for (let n = 1; n <= harmonics; n += 2) {
+              if (waveType === 0) {
+                sum += (4 / Math.PI) * (1 / n) * Math.sin(n * tau);
+              } else if (waveType === 1) {
+                const sign = ((n - 1) / 2) % 2 === 0 ? 1 : -1;
+                sum += (8 / (Math.PI * Math.PI)) * sign * (1 / (n * n)) * Math.sin(n * tau);
+              } else {
+                sum += (2 / Math.PI) * (1 / n) * Math.sin(n * tau);
+              }
+            }
+            const noiseSample = noisePct > 0 ? (2 * nextU() - 1) * noiseScale : 0;
+            const y = midY - (sum + noiseSample) * (h * 0.22);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
         }
         ctx.stroke();
 

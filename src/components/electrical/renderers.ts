@@ -942,11 +942,13 @@ export interface TransmissionLineParams {
   loadImpedance: number; // ZL
   lineImpedance: number; // Z0
   frequency: number; // MHz
+  lineLength?: number; // m
 }
 
 export function renderTransmissionLine(rc: RenderContext, p: TransmissionLineParams) {
   const { ctx, w, h, t } = rc;
   const { loadImpedance, lineImpedance, frequency } = p;
+  const l = Math.max(0, p.lineLength !== undefined ? p.lineLength : 2.0);
 
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = '#38bdf8';
@@ -1016,10 +1018,20 @@ export function renderTransmissionLine(rc: RenderContext, p: TransmissionLinePar
   ctx.fillStyle = '#ef4444';
   ctx.fillText(`Z_L: ${ZL}Ω`, lineEnd - 45, midY - 35);
 
-  // VSWR & Wavelength Metric Overlay
+  // VSWR, Wavelength & Input Impedance Overlay
+  const betaL = (2 * Math.PI * l) / wavelengthM;
+  const cB = Math.cos(betaL);
+  const sB = Math.sin(betaL);
+  const denR = Z0 * cB;
+  const denI = ZL * sB;
+  const denSq = Math.max(1e-12, denR * denR + denI * denI);
+  const zinR = (Z0 * ZL * cB * denR + Z0 * Z0 * sB * denI) / denSq;
+  const zinX = (Z0 * Z0 * sB * denR - Z0 * ZL * cB * denI) / denSq;
+  const xSign = zinX >= 0 ? '+' : '-';
+
   ctx.font = 'bold 11px "IBM Plex Mono", monospace';
   ctx.fillStyle = vswr > 2 ? '#ef4444' : '#10b981';
-  ctx.fillText(`VSWR = ${vswr.toFixed(2)}:1 | |Γ| = ${absGamma.toFixed(3)} | λ = ${wavelengthM.toFixed(2)} m (${frequency} MHz)`, lineStart + 10, midY - 70);
+  ctx.fillText(`VSWR = ${vswr.toFixed(2)}:1 | |Γ| = ${absGamma.toFixed(3)} | λ = ${wavelengthM.toFixed(2)} m | Z_in = ${zinR.toFixed(1)}${xSign}j${Math.abs(zinX).toFixed(1)}Ω (l=${l.toFixed(2)}m)`, lineStart + 10, midY - 70);
 }
 
 // ---------------------------------------------------------------------------

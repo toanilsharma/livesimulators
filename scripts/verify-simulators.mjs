@@ -242,6 +242,43 @@ const instRenderer = fs.readFileSync('src/components/instrumentation/renderers.t
 assert(instRenderer.includes('filteredDeriv') && instRenderer.includes('isSaturatedHigh'), 'renderPidLoop must implement derivative filtering and conditional anti-windup');
 assert(dsp.includes("if (simulator.type === 'pid')") && dsp.includes('filteredDeriv: 0'), 'handleResetDefaults must reset pidStateRef');
 
+// Benchmark 25: Transmission Line lineLength Input Impedance & Constant VSWR
+const tlZero = compute('transmission_line', { loadImpedance: 100, lineImpedance: 50, frequency: 300, lineLength: 0 }, 0, 0.016);
+const tlQtr = compute('transmission_line', { loadImpedance: 100, lineImpedance: 50, frequency: 300, lineLength: 0.25 }, 0, 0.016);
+const tlHalf = compute('transmission_line', { loadImpedance: 100, lineImpedance: 50, frequency: 300, lineLength: 0.50 }, 0, 0.016);
+assert(Math.abs(tlZero.state.zinR - 100) < 0.01 && Math.abs(tlZero.state.zinX) < 0.01, 'Zero-length line must yield Zin = ZL');
+assert(Math.abs(tlQtr.state.zinR - 25) < 0.01 && Math.abs(tlQtr.state.zinX) < 0.01, 'Quarter-wave line must transform Zin = Z0^2 / ZL = 25 Ohm');
+assert(Math.abs(tlHalf.state.zinR - 100) < 0.01 && Math.abs(tlHalf.state.zinX) < 0.01, 'Half-wave line must repeat Zin = ZL = 100 Ohm');
+assert(Math.abs(tlZero.state.vswr - 2.0) < 0.01 && Math.abs(tlQtr.state.vswr - 2.0) < 0.01 && Math.abs(tlHalf.state.vswr - 2.0) < 0.01, 'Lossless VSWR must remain invariant with lineLength');
+
+// Benchmark 26: Fourier Synthesis Deterministic Seeded Noise
+const fClean = compute('fourier', { harmonicsCount: 7, fundamentalFreq: 50, waveformType: 0, noiseLevel: 0 }, 0, 0.016);
+assert.strictEqual(fClean.state.noiseRms, 0, 'noiseLevel=0 must produce zero noise RMS');
+const fNoisyA = compute('fourier', { harmonicsCount: 7, fundamentalFreq: 50, waveformType: 0, noiseLevel: 15 }, 0, 0.016);
+const fNoisyB = compute('fourier', { harmonicsCount: 7, fundamentalFreq: 50, waveformType: 0, noiseLevel: 15 }, 0, 0.016);
+assert.deepStrictEqual(fNoisyA.state.samples, fNoisyB.state.samples, 'Seeded Fourier noise must be deterministic');
+const fNoisyHigh = compute('fourier', { harmonicsCount: 7, fundamentalFreq: 50, waveformType: 0, noiseLevel: 20 }, 0, 0.016);
+assert(fNoisyHigh.state.noiseRms > fNoisyA.state.noiseRms && fNoisyHigh.state.effectiveThdPct > fClean.state.effectiveThdPct, 'Higher noiseLevel must increase noise RMS and THD+N');
+
+// Benchmark 27: Orifice Meter Operating Bounds & Temperature Metadata
+const omCold = compute('orifice_meter', { boreD: 60, flowRateQ: 45, fluidDensity: 1000, temp: 10 }, 0, 0.016);
+const omHot = compute('orifice_meter', { boreD: 60, flowRateQ: 45, fluidDensity: 1000, temp: 90 }, 0, 0.016);
+assert(omCold.state.deltaP_mbar > 0 && omHot.state.deltaP_mbar > 0 && omHot.state.tempC === 90, 'Orifice meter must remain positive and record tempC');
+
+// Benchmark 28: Conditional Sensitivity & Valid Mathematical Invariance
+const cmosSymLow = compute('cmos_inverter', { vdd: 3.3, vin: 1.65, betaRatio: 1.0, vthAbs: 0.4, switchFreqMhz: 100 }, 0, 0.016);
+const cmosSymHigh = compute('cmos_inverter', { vdd: 3.3, vin: 1.65, betaRatio: 1.0, vthAbs: 1.0, switchFreqMhz: 100 }, 0, 0.016);
+assert(Math.abs(cmosSymLow.state.Vm - cmosSymHigh.state.Vm) < 1e-9, 'Symmetric beta=1 CMOS inverter must cancel Vth in Vm');
+const cmosAsymLow = compute('cmos_inverter', { vdd: 3.3, vin: 1.65, betaRatio: 2.5, vthAbs: 0.4, switchFreqMhz: 100 }, 0, 0.016);
+const cmosAsymHigh = compute('cmos_inverter', { vdd: 3.3, vin: 1.65, betaRatio: 2.5, vthAbs: 1.0, switchFreqMhz: 100 }, 0, 0.016);
+assert(cmosAsymHigh.state.Vm > cmosAsymLow.state.Vm, 'Asymmetric beta!=1 CMOS inverter must depend on vthAbs');
+const opIntLow = compute('op_amp', { config: 2, rf: 10, rin: 2, vin: 2, freq: 100, vsupply: 15 }, 0, 0.016);
+const opIntHigh = compute('op_amp', { config: 2, rf: 10, rin: 2, vin: 2, freq: 10000, vsupply: 15 }, 0, 0.016);
+assert(opIntLow.state.gain > opIntHigh.state.gain, 'Op-amp integrator (config=2) gain must depend on freq');
+const colLowImp = compute('column_buckling', { length: 6, axialLoad: 3500, kFactor: 1, elasticModulus: 200, momentOfInertia: 151, imperfection: 5 }, 0, 0.016);
+const colHighImp = compute('column_buckling', { length: 6, axialLoad: 3500, kFactor: 1, elasticModulus: 200, momentOfInertia: 151, imperfection: 25 }, 0, 0.016);
+assert(colHighImp.state.totalSwayMm > colLowImp.state.totalSwayMm, 'Column buckling totalSwayMm must scale with imperfection');
+
 // Verify all simulators execute cleanly without NaN metrics at default params
 for (const s of ALL_AVAILABLE_SIMULATORS) {
   const defaults = {};

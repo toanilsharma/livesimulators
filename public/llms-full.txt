@@ -361,9 +361,9 @@ Uniform RF transmission lines are governed by Telegrapher equations with charact
 #### Governing Mathematical Equations & Physics Formulas
 - **Primary Equation (Plain Text)**: `Gamma = (Z_L - Z_0 / Z_L + Z_0), VSWR = (1 + |Gamma| / 1 - |Gamma|)`
 - **Primary Equation (LaTeX)**: `$$\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0}, \quad \text{VSWR} = \frac{1 + |\Gamma|}{1 - |\Gamma|}$$`
-- **Equation Description**: Complex voltage reflection coefficient and Voltage Standing Wave Ratio.
+- **Equation Description**: Complex voltage reflection coefficient, lossless input impedance Z_in(l), and Voltage Standing Wave Ratio.
 - **Supporting Analytical Formulations**:
-  - **Governing Equation (Telegrapher's Equations & Boundary Wave Reflection)**: `Gamma = (Z_L - Z_0 / Z_L + Z_0), VSWR = (1 + |Gamma| / 1 - |Gamma|)` — Complex voltage reflection coefficient and Voltage Standing Wave Ratio.
+  - **Governing Equation (Telegrapher's Equations & Boundary Wave Reflection)**: `Gamma = (Z_L - Z_0 / Z_L + Z_0), VSWR = (1 + |Gamma| / 1 - |Gamma|)` — Complex voltage reflection coefficient, lossless input impedance Z_in(l), and Voltage Standing Wave Ratio.
     - *Variables*: `Z_L` (Load Impedance): Load termination at the end of the transmission line [Ω]; `Z_0` (Characteristic Z₀): Intrinsic line impedance (standard coaxial is 50Ω) [Ω]; `f` (RF Carrier Freq): Carrier signal wavelength λ = c / f [MHz]; `l` (Line Length): Physical length of the guided waveguide/coax cable [m]
 
 #### Input Parameters & Operational Range Limits
@@ -1462,9 +1462,9 @@ Differential pressure flow measurement across concentric orifice plates obeys $Q
 #### Governing Mathematical Equations & Physics Formulas
 - **Primary Equation (Plain Text)**: `q_m = (C_d / √(1 - β^4)) ε (π / 4) d^2 √(2 ρ Δ P), β = (d / D)`
 - **Primary Equation (LaTeX)**: `$$q_m = \frac{C_d}{\sqrt{1 - \beta^4}} \epsilon \frac{\pi}{4} d^2 \sqrt{2 \rho \Delta P}, \quad \beta = \frac{d}{D}$$`
-- **Equation Description**: ISO 5167 mass flow equation with beta ratio and discharge coefficient.
+- **Equation Description**: ISO 5167 mass flow equation with beta ratio and discharge coefficient. Model limitation: fluid species is unspecified when fluidDensity is set directly, so Process Temperature T serves as operating-context metadata without fabricating a fluid-specific ρ(T)/μ(T) curve.
 - **Supporting Analytical Formulations**:
-  - **Governing Equation (Bernoulli Conservation of Fluid Energy & Continuity)**: `q_m = (C_d / √(1 - β^4)) ε (π / 4) d^2 √(2 ρ Δ P), β = (d / D)` — ISO 5167 mass flow equation with beta ratio and discharge coefficient.
+  - **Governing Equation (Bernoulli Conservation of Fluid Energy & Continuity)**: `q_m = (C_d / √(1 - β^4)) ε (π / 4) d^2 √(2 ρ Δ P), β = (d / D)` — ISO 5167 mass flow equation with beta ratio and discharge coefficient. Model limitation: fluid species is unspecified when fluidDensity is set directly, so Process Temperature T serves as operating-context metadata without fabricating a fluid-specific ρ(T)/μ(T) curve.
     - *Variables*: `d` (Orifice Bore Diameter d): Internal throat restriction diameter (pipe is 100mm) [mm]; `Q` (Volumetric Flow Rate): Actual fluid flow rate through pipeline [m³/h]; `ρ` (Fluid Density ρ): Density of flowing medium (water = 1000 kg/m³) [kg/m³]; `T` (Process Temperature): Operating temperature of process fluid [°C]
 
 #### Input Parameters & Operational Range Limits
