@@ -1,30 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  Activity, 
-  Mail, 
-  ArrowUpRight, 
-  CheckCircle2, 
-  X, 
+import {
+  Activity,
+  Mail,
+  ArrowUpRight,
+  CheckCircle2,
+  X,
   Send,
-  Sparkles,
-  ShieldCheck,
   Linkedin,
-  Cookie,
-  FileText,
-  AlertTriangle,
   ExternalLink,
-  FlaskConical,
-  Calculator,
-  Wrench,
-  Share2,
   Copy,
   Check,
-  Zap,
-  BarChart3,
-  Layers,
-  GraduationCap,
-  Scale
+  GraduationCap
 } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
 import { LABS, trackLabLaunch } from '../config/labs';
 import { navigateTo } from '../utils/routes';
 
@@ -41,7 +29,7 @@ interface FooterProps {
   onNavigateToComparison?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ 
+export const Footer: React.FC<FooterProps> = ({
   onSelectDiscipline,
   onGoHome,
   onNavigateToAbout,
@@ -52,14 +40,12 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigateToTerms,
   onNavigateToComparison,
 }) => {
+  const { isLight } = useTheme();
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [contactIsSubmitting, setContactIsSubmitting] = useState(false);
   const [contactEmail, setContactEmail] = useState('');
   const [contactMessage, setContactMessage] = useState('');
-
-
-  // Social Share & Link Copy State
   const [copiedShareLink, setCopiedShareLink] = useState(false);
 
   const handleCopyShareLink = () => {
@@ -80,8 +66,6 @@ export const Footer: React.FC<FooterProps> = ({
   const shareCanonicalUrl = 'https://livesimulators.com';
   const shareEncodedUrl = encodeURIComponent(shareCanonicalUrl);
   const shareEncodedTitle = encodeURIComponent('LiveSimulators — Free Interactive First-Principles Engineering & Physics Simulators');
-  const shareEncodedText = encodeURIComponent('Explore interactive first-principles simulations for Electrical, Mechanical, Process, Control, and Physics systems created by Anil Sharma.');
-
 
   const handleScrollToHomeSection = (sectionId: string) => {
     const el = document.getElementById(sectionId);
@@ -147,7 +131,7 @@ export const Footer: React.FC<FooterProps> = ({
       url: `https://www.linkedin.com/sharing/share-offsite/?url=${shareEncodedUrl}`,
       icon: (
         <svg className="w-3.5 h-3.5 fill-[#0A66C2]" viewBox="0 0 24 24">
-          <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+          <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
         </svg>
       )
     },
@@ -155,8 +139,8 @@ export const Footer: React.FC<FooterProps> = ({
       name: 'X (Twitter)',
       url: `https://twitter.com/intent/tweet?url=${shareEncodedUrl}&text=${shareEncodedTitle}`,
       icon: (
-        <svg className="w-3.5 h-3.5 fill-[#F3F4F6]" viewBox="0 0 24 24">
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+        <svg className={`w-3.5 h-3.5 ${isLight ? 'fill-slate-800' : 'fill-slate-200'}`} viewBox="0 0 24 24">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
         </svg>
       )
     },
@@ -165,7 +149,7 @@ export const Footer: React.FC<FooterProps> = ({
       url: `https://api.whatsapp.com/send?text=${shareEncodedTitle}%20${shareEncodedUrl}`,
       icon: (
         <svg className="w-3.5 h-3.5 fill-[#25D366]" viewBox="0 0 24 24">
-          <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/>
+          <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
         </svg>
       )
     },
@@ -174,7 +158,7 @@ export const Footer: React.FC<FooterProps> = ({
       url: `https://reddit.com/submit?url=${shareEncodedUrl}&title=${shareEncodedTitle}`,
       icon: (
         <svg className="w-3.5 h-3.5 fill-[#FF4500]" viewBox="0 0 24 24">
-          <path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm7.625 13.875c.012.164.018.33.018.498 0 2.535-2.94 4.59-6.564 4.59s-6.564-2.055-6.564-4.59c0-.168.006-.334.018-.498-.59-.344-.988-.979-.988-1.706 0-1.096.889-1.984 1.984-1.984.542 0 1.033.218 1.393.57 1.15-.79 2.709-1.303 4.444-1.364l.872-4.098 2.848.605c.083-.497.513-.878 1.03-.878.58 0 1.05.47 1.05 1.05s-.47 1.05-1.05 1.05c-.538 0-.98-.406-1.038-.927l-2.457-.523-.746 3.513c1.78.051 3.385.57 4.562 1.378.364-.361.865-.586 1.419-.586 1.095 0 1.984.888 1.984 1.984 0 .727-.398 1.362-.988 1.706zm-8.875-1.875c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm5.5 0c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm-6.275 4.965c-.09-.091-.09-.237 0-.327.279-.279 1.163-.638 2.025-.638s1.746.359 2.025.638c.09.09.09.236 0 .327-.09.09-.236.09-.327 0-.21-.21-.92-.465-1.698-.465s-1.488.255-1.698.465c-.091.09-.237.09-.327 0z"/>
+          <path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm7.625 13.875c.012.164.018.33.018.498 0 2.535-2.94 4.59-6.564 4.59s-6.564-2.055-6.564-4.59c0-.168.006-.334.018-.498-.59-.344-.988-.979-.988-1.706 0-1.096.889-1.984 1.984-1.984.542 0 1.033.218 1.393.57 1.15-.79 2.709-1.303 4.444-1.364l.872-4.098 2.848.605c.083-.497.513-.878 1.03-.878.58 0 1.05.47 1.05 1.05s-.47 1.05-1.05 1.05c-.538 0-.98-.406-1.038-.927l-2.457-.523-.746 3.513c1.78.051 3.385.57 4.562 1.378.364-.361.865-.586 1.419-.586 1.095 0 1.984.888 1.984 1.984 0 .727-.398 1.362-.988 1.706zm-8.875-1.875c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm5.5 0c-.69 0-1.25.56-1.25 1.25s.56 1.25 1.25 1.25 1.25-.56 1.25-1.25-.56-1.25-1.25-1.25zm-6.275 4.965c-.09-.091-.09-.237 0-.327.279-.279 1.163-.638 2.025-.638s1.746.359 2.025.638c.09.09.09.236 0 .327-.09.09-.236.09-.327 0-.21-.21-.92-.465-1.698-.465s-1.488.255-1.698.465c-.091.09-.237.09-.327 0z" />
         </svg>
       )
     },
@@ -183,7 +167,7 @@ export const Footer: React.FC<FooterProps> = ({
       url: `https://t.me/share/url?url=${shareEncodedUrl}&text=${shareEncodedTitle}`,
       icon: (
         <svg className="w-3.5 h-3.5 fill-[#229ED9]" viewBox="0 0 24 24">
-          <path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.121l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.536-.195 1.006.128.832.942z"/>
+          <path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.121l-6.871 4.326-2.962-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.536-.195 1.006.128.832.942z" />
         </svg>
       )
     },
@@ -192,379 +176,69 @@ export const Footer: React.FC<FooterProps> = ({
       url: `https://www.facebook.com/sharer/sharer.php?u=${shareEncodedUrl}`,
       icon: (
         <svg className="w-3.5 h-3.5 fill-[#1877F2]" viewBox="0 0 24 24">
-          <path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/>
+          <path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z" />
         </svg>
       )
     }
   ];
 
+  const headingCls = `font-mono text-[11px] font-semibold uppercase tracking-[0.14em] ${
+    isLight ? 'text-slate-500' : 'text-slate-400'
+  }`;
+  const linkCls = `transition-colors inline-flex items-center gap-1.5 group ${
+    isLight ? 'text-slate-700 hover:text-slate-950' : 'text-slate-300 hover:text-white'
+  }`;
+
   return (
-    <footer className="bg-[#03060d] border-t border-slate-800/90 text-slate-400 font-sans text-xs relative overflow-hidden">
-      {/* Subtle Technical Grid Background Texture */}
-      <div className="absolute inset-0 bg-tech-grid opacity-15 pointer-events-none" />
-
-      {/* Subtle Ambient Radial Lighting */}
-      <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[600px] h-[200px] bg-cyan-950/15 rounded-full blur-[100px] pointer-events-none" />
-
-      {/* Main Footer Directory */}
-      <div className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-12 lg:py-16 relative z-10">
-
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
-          
-          {/* Brand & Mission Column */}
-          <div className="lg:col-span-3 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.15)]">
-                <Activity className="w-4 h-4 text-cyan-400" />
-              </div>
-              <span className="font-display text-xl font-bold text-white tracking-tight">
-                LiveSimulators<span className="text-cyan-400">.com</span>
-              </span>
-            </div>
-
-            {/* Exact Tagline */}
-            <p className="text-slate-200 text-sm font-display font-semibold tracking-tight">
-              "Don't Just Read Engineering. See It Happen."
-            </p>
-
-            <p className="text-slate-400 text-xs font-sans leading-relaxed max-w-sm">
-              Interactive numerical simulations turning abstract differential formulations into 
-              intuitive, real-time physical behaviors for students, educators, and practicing engineers.
-            </p>
-
-            {/* Founder & Direct Contact Snippet */}
-            <div className="pt-2 p-3 rounded-xl bg-slate-900/60 border border-slate-800/80 space-y-2 max-w-sm font-mono text-[11px]">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-300 font-bold">Anil Sharma</span>
-                <span className="text-[10px] text-cyan-400">FOUNDER</span>
-              </div>
-              <div className="flex flex-col gap-1 text-slate-400">
-                <a 
-                  href="mailto:0808miracle@gmail.com" 
-                  className="hover:text-cyan-300 flex items-center gap-1.5 transition-colors"
-                >
-                  <Mail className="w-3 h-3 text-cyan-400" />
-                  <span>0808miracle@gmail.com</span>
-                </a>
-                <a 
-                  href="https://www.linkedin.com/in/toanilsharma/" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="hover:text-blue-300 flex items-center gap-1.5 transition-colors"
-                >
-                  <Linkedin className="w-3 h-3 text-blue-400" />
-                  <span>linkedin.com/in/toanilsharma</span>
-                  <ExternalLink className="w-2.5 h-2.5" />
-                </a>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Group 1: Disciplines & Department Hubs */}
-          <div className="lg:col-span-2 space-y-3.5">
-            <h4 className="text-white font-display font-semibold text-xs uppercase tracking-wider">
-              Department Hubs
-            </h4>
-            <ul className="space-y-2.5 text-xs text-slate-300">
-              <li>
-                <a 
-                  href="/departments/electrical/"
-                  onClick={(e) => { e.preventDefault(); handleDisciplineClick('electrical'); }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Electrical Systems</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/departments/instrumentation/"
-                  onClick={(e) => { e.preventDefault(); handleDisciplineClick('control'); }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Instrumentation &amp; Control</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/departments/mechanical/"
-                  onClick={(e) => { e.preventDefault(); handleDisciplineClick('mechanical'); }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Mechanical Dynamics</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/departments/civil/"
-                  onClick={(e) => { e.preventDefault(); handleDisciplineClick('civil'); }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Civil &amp; Structures</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/departments/chemical/"
-                  onClick={(e) => { e.preventDefault(); handleDisciplineClick('chemical'); }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Chemical &amp; Process</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/departments/physics/"
-                  onClick={(e) => { e.preventDefault(); handleDisciplineClick('physics'); }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Semiconductors &amp; Physics</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Group 2: Industrial Labs (FROM LABS ONLY) */}
-          <div className="lg:col-span-3 space-y-3.5">
-            <h4 className="text-white font-display font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5">
-              <FlaskConical className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Industrial Labs</span>
-            </h4>
-            <ul className="space-y-2.5 text-xs text-slate-300">
-              {LABS.map((lab) => (
-                <li key={lab.id}>
-                  <a
-                    href={lab.url}
-                    target={lab.external ? '_blank' : undefined}
-                    rel={lab.external ? 'noopener noreferrer' : undefined}
-                    onClick={(e) => {
-                      trackLabLaunch(lab.id, 'footer');
-                      if (!lab.external) {
-                        e.preventDefault();
-                        navigateTo(lab.url);
-                      }
-                    }}
-                    className="hover:text-cyan-400 transition-colors text-left flex items-start gap-1 group"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="group-hover:text-cyan-300 font-medium truncate">{lab.name}</span>
-                        {lab.external ? (
-                          <ExternalLink className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 shrink-0 transition-colors" />
-                        ) : (
-                          <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 shrink-0 transition-colors" />
-                        )}
-                      </div>
-                      <span className="text-[10px] font-mono text-slate-500 block truncate">
-                        {lab.modules} Modules • {lab.dept}
-                      </span>
-                    </div>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Group 3: Platform & About */}
-          <div className="lg:col-span-2 space-y-3.5">
-            <h4 className="text-white font-display font-semibold text-xs uppercase tracking-wider">
-              About & Desk
-            </h4>
-            <ul className="space-y-2.5 text-xs text-slate-300">
-              <li>
-                <a 
-                  href="/about"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToAbout) onNavigateToAbout();
-                    else handleScrollToHomeSection('why-interactive');
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                  id="footer-about-link"
-                >
-                  <span>About Us</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/comparison/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToComparison) onNavigateToComparison();
-                    else navigateTo('/comparison/');
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group text-cyan-300 font-medium"
-                  id="footer-comparison-link"
-                >
-                  <Scale className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Platform Comparison</span>
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/about/methodology.html"
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group text-emerald-400 font-medium"
-                  id="footer-methodology-link"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Methodology &amp; Verification</span>
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/llms.txt"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group text-amber-400 font-mono text-[11px]"
-                  id="footer-llms-link"
-                >
-                  <span>AI Context (/llms.txt)</span>
-                  <ExternalLink className="w-2.5 h-2.5" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/for-professors.html"
-                  className="hover:text-purple-300 transition-colors text-left flex items-center gap-1 group text-purple-400 font-medium"
-                  id="footer-for-professors-link"
-                >
-                  <GraduationCap className="w-3.5 h-3.5 text-purple-400" />
-                  <span>For Professors &amp; LMS Embeds</span>
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToContact) onNavigateToContact();
-                    else setContactModalOpen(true);
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group text-cyan-400/90 font-medium"
-                  id="footer-contact-link"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Contact Us</span>
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/#engineering-principles"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleScrollToHomeSection('engineering-principles');
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Principles</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/#how-it-works"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleScrollToHomeSection('how-it-works');
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                >
-                  <span>Architecture</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Group 4: Legal & Standards */}
-          <div className="lg:col-span-2 space-y-3.5">
-            <h4 className="text-white font-display font-semibold text-xs uppercase tracking-wider">
-              Legal
-            </h4>
-            <ul className="space-y-2.5 text-xs text-slate-300">
-              <li>
-                <a 
-                  href="/disclaimer"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToDisclaimer) onNavigateToDisclaimer();
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                  id="footer-disclaimer-link"
-                >
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400/80" />
-                  <span>Engineering Disclaimer</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/cookie-policy"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToCookiePolicy) onNavigateToCookiePolicy();
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                  id="footer-cookie-link"
-                >
-                  <Cookie className="w-3.5 h-3.5 text-cyan-400/80" />
-                  <span>Cookie Policy</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/privacy-policy"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToPrivacyPolicy) onNavigateToPrivacyPolicy();
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                  id="footer-privacy-link"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400/80" />
-                  <span>Privacy Policy (GDPR/CCPA)</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-              <li>
-                <a 
-                  href="/terms"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (onNavigateToTerms) onNavigateToTerms();
-                  }}
-                  className="hover:text-cyan-400 transition-colors text-left flex items-center gap-1 group"
-                  id="footer-terms-link"
-                >
-                  <FileText className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Terms of Service</span>
-                  <ArrowUpRight className="w-3 h-3 text-slate-600 group-hover:text-cyan-400 opacity-0 group-hover:opacity-100 transition-all" />
-                </a>
-              </li>
-            </ul>
-          </div>
-
-        </div>
-
-        {/* Single-Line Share Bar with Small Professional Original Coloured Icons */}
-        <div className="mt-10 pt-5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-            <span className="font-display font-medium text-slate-200">
-              Share LiveSimulators with Engineering Colleagues &amp; Students
+    <footer
+      className={`font-sans text-xs relative overflow-hidden border-t ${
+        isLight
+          ? 'bg-slate-100 border-slate-200 text-slate-600'
+          : 'bg-[#020409] border-white/[0.08] text-slate-400'
+      }`}
+    >
+      {/* Pre-Footer Action & Share Strip (Clear Visual Separation from Main Page) */}
+      <div className={`border-b ${isLight ? 'border-slate-200 bg-slate-200/40' : 'border-white/[0.06] bg-white/[0.015]'}`}>
+        <div className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <span className={`font-display font-semibold text-sm ${isLight ? 'text-slate-900' : 'text-slate-100'}`}>
+              Teaching a course or embedding labs in Canvas / Moodle?
             </span>
+            <div className="flex items-center gap-2">
+              <a
+                href="/for-professors.html"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  isLight
+                    ? 'bg-slate-900 text-white hover:bg-slate-800'
+                    : 'bg-white text-slate-950 hover:bg-slate-200'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Professor &amp; LMS Guide</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onNavigateToContact) onNavigateToContact();
+                  else setContactModalOpen(true);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                  isLight
+                    ? 'border-slate-300 bg-white text-slate-700 hover:text-slate-950'
+                    : 'border-white/[0.12] bg-white/[0.03] text-slate-300 hover:text-white hover:border-white/[0.22]'
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Request Simulator</span>
+              </button>
+            </div>
           </div>
 
+          {/* Compact Share & Copy Link Cluster */}
           <div className="flex items-center gap-1.5 flex-wrap">
+            <span className={`text-[11px] font-mono mr-1.5 ${isLight ? 'text-slate-500' : 'text-slate-500'}`}>
+              Share:
+            </span>
             {socialSharePlatforms.map((platform) => (
               <a
                 key={platform.name}
@@ -573,22 +247,26 @@ export const Footer: React.FC<FooterProps> = ({
                 rel="noopener noreferrer"
                 title={`Share on ${platform.name}`}
                 aria-label={`Share on ${platform.name}`}
-                className="w-7 h-7 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-all duration-150 flex items-center justify-center hover:scale-110 active:scale-95"
+                className={`w-7 h-7 rounded-lg border transition-all duration-150 flex items-center justify-center hover:scale-105 ${
+                  isLight
+                    ? 'bg-white border-slate-200 hover:border-slate-300'
+                    : 'bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08]'
+                }`}
               >
                 {platform.icon}
               </a>
             ))}
-
-            {/* Direct Copy Link Button */}
             <button
               onClick={handleCopyShareLink}
               type="button"
               title="Copy LiveSimulators link"
               aria-label="Copy LiveSimulators link"
-              className={`h-7 px-2.5 rounded-lg border text-[11px] font-mono transition-all duration-150 flex items-center gap-1.5 active:scale-95 ${
+              className={`h-7 px-2.5 rounded-lg border text-[11px] font-mono transition-all duration-150 flex items-center gap-1.5 ${
                 copiedShareLink
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
-                  : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border-slate-800 hover:border-slate-700'
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40'
+                  : isLight
+                    ? 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                    : 'bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white border-white/[0.08]'
               }`}
             >
               {copiedShareLink ? (
@@ -605,105 +283,375 @@ export const Footer: React.FC<FooterProps> = ({
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Explore Other Engineering Websites Created by Anil Sharma */}
-        <div className="mt-8 pt-6 border-t border-slate-800/80">
-          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-800/60">
-            <div className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-              <h4 className="text-xs font-display font-bold text-white tracking-wide uppercase">
-                Explore Other Engineering Websites Created by Anil Sharma
-              </h4>
+      {/* Main Architectural Colophon Directory */}
+      <div className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 pt-12 pb-10 relative z-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+          {/* Brand & Mission Column */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div
+                className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
+                  isLight ? 'bg-slate-900 border-slate-800 text-cyan-400' : 'bg-white/[0.04] border-white/[0.12] text-cyan-400'
+                }`}
+              >
+                <Activity className="w-4 h-4 text-cyan-400" />
+              </div>
+              <span className={`font-display text-lg font-extrabold tracking-tight ${isLight ? 'text-slate-950' : 'text-white'}`}>
+                LiveSimulators<span className={isLight ? 'text-sky-600' : 'text-cyan-400'}>.com</span>
+              </span>
             </div>
-            <span className="text-[10px] font-mono text-slate-500 hidden md:inline">
-              Standards-Referenced Calculation &amp; Plant Reliability Analytics
-            </span>
+
+            <p className={`text-sm font-display font-semibold tracking-tight ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>
+              "Don&apos;t Just Read Engineering. See It Happen."
+            </p>
+
+            <p className="text-xs leading-relaxed max-w-sm">
+              Interactive numerical simulations turning abstract differential formulations into intuitive,
+              real-time physical behaviors for students, educators, and practicing engineers.
+            </p>
+
+            {/* Clean Founder Line (No Heavy Boxed Card) */}
+            <div className={`pt-2 border-t max-w-sm space-y-1.5 font-mono text-[11px] ${isLight ? 'border-slate-200' : 'border-white/[0.06]'}`}>
+              <div className="flex items-center justify-between">
+                <span className={`font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>Created by Anil Sharma</span>
+                <span className="text-[10px] text-slate-500">FOUNDER</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <a
+                  href="mailto:0808miracle@gmail.com"
+                  className="hover:text-cyan-400 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Mail className="w-3 h-3" />
+                  <span>0808miracle@gmail.com</span>
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/toanilsharma/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-cyan-400 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Linkedin className="w-3 h-3" />
+                  <span>LinkedIn</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-400">
-            <div className="flex items-start gap-2.5">
-              <ExternalLink className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-              <div>
-                <a
-                  href="https://designcalculators.co.in"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-slate-200 hover:text-emerald-300 transition-colors inline-flex items-center gap-1"
-                >
-                  <span className="font-bold text-white hover:text-emerald-300">DesignCalculators.co.in</span>
-                  <span className="text-[10px] text-emerald-400 font-mono">↗</span>
-                </a>
-                <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
-                  Standards-referenced engineering calculators for Electrical, Mechanical, and Instrumentation disciplines (cable sizing, substation grounding, pressure vessels, pipe hydraulics, and control valve sizing).
-                </p>
-              </div>
-            </div>
+          {/* Group 1: Department Hubs */}
+          <div className="lg:col-span-2 space-y-3.5">
+            <h4 className={headingCls}>Departments</h4>
+            <ul className="space-y-2.5 text-xs">
+              {[
+                { id: 'electrical', label: 'Electrical Systems', href: '/departments/electrical/' },
+                { id: 'control', label: 'Instrumentation & Control', href: '/departments/instrumentation/' },
+                { id: 'mechanical', label: 'Mechanical Dynamics', href: '/departments/mechanical/' },
+                { id: 'civil', label: 'Civil & Structures', href: '/departments/civil/' },
+                { id: 'chemical', label: 'Chemical & Process', href: '/departments/chemical/' },
+                { id: 'physics', label: 'Semiconductors & Physics', href: '/departments/physics/' },
+              ].map((dept) => (
+                <li key={dept.id}>
+                  <a
+                    href={dept.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleDisciplineClick(dept.id);
+                    }}
+                    className={linkCls}
+                  >
+                    <span>{dept.label}</span>
+                    <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-            <div className="flex items-start gap-2.5">
-              <ExternalLink className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
-              <div>
+          {/* Group 2: Industrial Labs */}
+          <div className="lg:col-span-2 space-y-3.5">
+            <h4 className={headingCls}>Industrial Labs</h4>
+            <ul className="space-y-2.5 text-xs">
+              {LABS.map((lab) => (
+                <li key={lab.id}>
+                  <a
+                    href={lab.url}
+                    target={lab.external ? '_blank' : undefined}
+                    rel={lab.external ? 'noopener noreferrer' : undefined}
+                    onClick={(e) => {
+                      trackLabLaunch(lab.id, 'footer');
+                      if (!lab.external) {
+                        e.preventDefault();
+                        navigateTo(lab.url);
+                      }
+                    }}
+                    className={linkCls}
+                  >
+                    <span className="truncate">{lab.name}</span>
+                    {lab.external ? (
+                      <ExternalLink className="w-3 h-3 opacity-50 group-hover:opacity-100 shrink-0" />
+                    ) : (
+                      <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 shrink-0" />
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Group 3: Platform & Resources */}
+          <div className="lg:col-span-2 space-y-3.5">
+            <h4 className={headingCls}>Platform</h4>
+            <ul className="space-y-2.5 text-xs">
+              <li>
                 <a
-                  href="https://reliabilitytools.co.in"
+                  href="/about"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateToAbout) onNavigateToAbout();
+                    else handleScrollToHomeSection('why-interactive');
+                  }}
+                  className={linkCls}
+                  id="footer-about-link"
+                >
+                  <span>About Us</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/comparison/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateToComparison) onNavigateToComparison();
+                    else navigateTo('/comparison/');
+                  }}
+                  className={linkCls}
+                  id="footer-comparison-link"
+                >
+                  <span>Platform Comparison</span>
+                </a>
+              </li>
+              <li>
+                <a href="/about/methodology.html" className={linkCls} id="footer-methodology-link">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                  <span>Methodology &amp; Verification</span>
+                </a>
+              </li>
+              <li>
+                <a href="/for-professors.html" className={linkCls} id="footer-for-professors-link">
+                  <span className="w-1.5 h-1.5 rounded-full bg-violet-400 shrink-0" />
+                  <span>For Professors &amp; LMS</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/llms.txt"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-slate-200 hover:text-violet-300 transition-colors inline-flex items-center gap-1"
+                  className={`${linkCls} font-mono text-[11px]`}
+                  id="footer-llms-link"
                 >
-                  <span className="font-bold text-white hover:text-violet-300">ReliabilityTools.co.in</span>
-                  <span className="text-[10px] text-violet-400 font-mono">↗</span>
+                  <span>/llms.txt</span>
+                  <ExternalLink className="w-2.5 h-2.5 opacity-60" />
                 </a>
-                <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
-                  Plant reliability and maintenance analytics portal covering 2P/3P Weibull failure modeling, MTBF/MTTR uptime analysis, Root Cause Analysis (RCA), and IEC 61508/61511 SIL verification.
-                </p>
-              </div>
-            </div>
+              </li>
+              <li>
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateToContact) onNavigateToContact();
+                    else setContactModalOpen(true);
+                  }}
+                  className={linkCls}
+                  id="footer-contact-link"
+                >
+                  <span>Contact Us</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/#engineering-principles"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleScrollToHomeSection('engineering-principles');
+                  }}
+                  className={linkCls}
+                >
+                  <span>Principles</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/#how-it-works"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleScrollToHomeSection('how-it-works');
+                  }}
+                  className={linkCls}
+                >
+                  <span>Architecture</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Group 4: Legal & Compliance */}
+          <div className="lg:col-span-2 space-y-3.5">
+            <h4 className={headingCls}>Legal</h4>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <a
+                  href="/disclaimer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateToDisclaimer) onNavigateToDisclaimer();
+                  }}
+                  className={linkCls}
+                  id="footer-disclaimer-link"
+                >
+                  <span>Engineering Disclaimer</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/cookie-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateToCookiePolicy) onNavigateToCookiePolicy();
+                  }}
+                  className={linkCls}
+                  id="footer-cookie-link"
+                >
+                  <span>Cookie Policy</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateToPrivacyPolicy) onNavigateToPrivacyPolicy();
+                  }}
+                  className={linkCls}
+                  id="footer-privacy-link"
+                >
+                  <span>Privacy Policy (GDPR/CCPA)</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/terms"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateToTerms) onNavigateToTerms();
+                  }}
+                  className={linkCls}
+                  id="footer-terms-link"
+                >
+                  <span>Terms of Service</span>
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
-        {/* Small Educational-Purpose Statement & Non-Affiliation Trademark Notice */}
-        <div className="mt-10 pt-8 border-t border-slate-900 text-[11px] text-slate-500 font-sans leading-relaxed w-full space-y-2">
+        {/* Sister Engineering Ecosystem Strip */}
+        <div className={`mt-10 pt-6 border-t ${isLight ? 'border-slate-200' : 'border-white/[0.06]'}`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <span className={headingCls}>Engineering Ecosystem by Anil Sharma</span>
+            <span className="text-[11px] font-mono text-slate-500">
+              Standards-Referenced Calculation &amp; Reliability Portals
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+            <a
+              href="https://designcalculators.co.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-start gap-2.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <div className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-slate-900 group-hover:text-emerald-700' : 'text-slate-200 group-hover:text-emerald-300'}`}>
+                  <span>DesignCalculators.co.in</span>
+                  <span className="text-[10px] font-mono text-emerald-400">↗</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                  Standards-referenced engineering calculators for Electrical, Mechanical, and Instrumentation disciplines.
+                </p>
+              </div>
+            </a>
+
+            <a
+              href="https://reliabilitytools.co.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex items-start gap-2.5"
+            >
+              <ExternalLink className="w-3.5 h-3.5 text-violet-400 shrink-0 mt-0.5" />
+              <div>
+                <div className={`font-semibold inline-flex items-center gap-1 ${isLight ? 'text-slate-900 group-hover:text-violet-700' : 'text-slate-200 group-hover:text-violet-300'}`}>
+                  <span>ReliabilityTools.co.in</span>
+                  <span className="text-[10px] font-mono text-violet-400">↗</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+                  Plant reliability analytics covering 2P/3P Weibull failure modeling, MTBF/MTTR, RCA, and IEC 61508/61511 SIL.
+                </p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        {/* Educational-Purpose & Non-Affiliation Notice */}
+        <div className={`mt-8 pt-6 border-t text-[11px] text-slate-500 leading-relaxed space-y-1.5 ${isLight ? 'border-slate-200' : 'border-white/[0.05]'}`}>
           <p>
-            LiveSimulators provides interactive engineering learning experiences and conceptual visualizations. 
-            Simulations are intended for education and exploration; users should consult applicable standards, engineering 
+            LiveSimulators provides interactive engineering learning experiences and conceptual visualizations.
+            Simulations are intended for education and exploration; users should consult applicable standards, engineering
             documentation, and qualified professionals for real-world design, safety, or operational decisions.
           </p>
-          <p className="text-[10px] text-slate-500">
+          <p className="text-[10px]">
             <strong>Non-Affiliation &amp; Standards Reference Notice:</strong> All product names, trademarks, and standard designations (including IEEE, IEC, ASME, API, ISO, ISA, NFPA, ASTM, and AGMA) belong to their respective proprietary owners. Mention of any standard, code, or organization is strictly for academic cross-referencing, educational identification, and computational modeling context only, and does not constitute or imply any endorsement, sponsorship, affiliation, certification, copyright ownership, or approval by any standards organization.
           </p>
         </div>
 
-        {/* Bottom Technical Copyright & Telemetry Bar */}
-        <div className="mt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px] font-mono text-slate-500 border-t border-slate-900/60 pt-4">
+        {/* Clean 2-Sided Technical Colophon Bar (No Duplicate Link Row) */}
+        <div
+          className={`mt-6 pt-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px] font-mono text-slate-500 ${
+            isLight ? 'border-slate-200' : 'border-white/[0.06]'
+          }`}
+        >
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>FLOAT64 ENGINE</span>
-            </div>
+              <span>FLOAT64 RK4 ENGINE</span>
+            </span>
             <span>•</span>
             <span>OPEN ACADEMIC ACCESS</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-slate-400">
-            <a href="/about" onClick={(e) => { e.preventDefault(); if (onNavigateToAbout) onNavigateToAbout(); }} className="hover:text-cyan-400 transition-colors">About</a>
-            <a href="/about/methodology.html" className="hover:text-cyan-400 transition-colors text-emerald-400">Methodology &amp; Verification</a>
-            <a href="/for-professors.html" className="hover:text-purple-300 transition-colors text-purple-400 font-medium">For Professors &amp; LMS</a>
-            <a href="/contact" onClick={(e) => { e.preventDefault(); if (onNavigateToContact) onNavigateToContact(); }} className="hover:text-cyan-400 transition-colors">Contact</a>
-            <a href="/cookie-policy" onClick={(e) => { e.preventDefault(); if (onNavigateToCookiePolicy) onNavigateToCookiePolicy(); }} className="hover:text-cyan-400 transition-colors">Cookie Policy</a>
-            <a href="/disclaimer" onClick={(e) => { e.preventDefault(); if (onNavigateToDisclaimer) onNavigateToDisclaimer(); }} className="hover:text-cyan-400 transition-colors">Disclaimer</a>
-            <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); if (onNavigateToPrivacyPolicy) onNavigateToPrivacyPolicy(); }} className="hover:text-cyan-400 transition-colors">Privacy</a>
-            <a href="/terms" onClick={(e) => { e.preventDefault(); if (onNavigateToTerms) onNavigateToTerms(); }} className="hover:text-cyan-400 transition-colors">Terms</a>
-          </div>
-
           <div>
-            © {new Date().getFullYear()} LiveSimulators.com. All engineering principles conserved.
+            © {new Date().getFullYear()} LiveSimulators.com — All engineering principles conserved.
           </div>
         </div>
+      </div>
 
+      {/* Subtle Bespoke Architectural Watermark */}
+      <div
+        aria-hidden="true"
+        className={`select-none pointer-events-none text-center font-display font-black tracking-[0.22em] text-[clamp(2.2rem,8vw,6.5rem)] leading-none pb-2 ${
+          isLight ? 'text-slate-900/[0.04]' : 'text-white/[0.025]'
+        }`}
+      >
+        LIVESIMULATORS
       </div>
 
       {/* Fallback Contact Modal */}
       {contactModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <div 
+          <div
             className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl p-6 space-y-4 font-sans text-xs text-slate-300 relative"
             onClick={(e) => e.stopPropagation()}
           >
@@ -742,7 +690,7 @@ export const Footer: React.FC<FooterProps> = ({
                 <input type="hidden" name="category" value="general" />
                 <input type="hidden" name="subject" value="Quick In-Page Contact Form" />
                 <p className="hidden" aria-hidden="true">
-                  <label>Don’t fill this out: <input name="bot-field" tabIndex={-1} autoComplete="off" /></label>
+                  <label>Don&apos;t fill this out: <input name="bot-field" tabIndex={-1} autoComplete="off" /></label>
                 </p>
 
                 <div className="flex items-center justify-between text-slate-400 text-xs">
@@ -809,11 +757,9 @@ export const Footer: React.FC<FooterProps> = ({
                 </div>
               </form>
             )}
-
           </div>
         </div>
       )}
-
     </footer>
   );
 };
