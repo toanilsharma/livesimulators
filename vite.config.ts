@@ -14,10 +14,12 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            'react-vendor': ['react', 'react-dom'],
-            'katex-vendor': ['katex'],
-            'ui-vendor': ['lucide-react', 'motion'],
+          manualChunks(id) {
+            if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) return 'react-vendor';
+            if (id.includes('node_modules/katex/')) return 'katex-vendor';
+            if (id.includes('node_modules/lucide-react/') || id.includes('node_modules/motion/')) return 'ui-vendor';
+            if (id.includes('/src/data/') || id.includes('\\src\\data\\')) return 'sim-data';
+            if (id.includes('/renderers.ts') || id.includes('\\renderers.ts')) return 'sim-renderers';
           },
         },
       },

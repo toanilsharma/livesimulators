@@ -49,6 +49,12 @@
   force = true
 
 [[redirects]]
+  from = "/comparison"
+  to = "/comparison/"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/contact"
   to = "/contact/"
   status = 301
