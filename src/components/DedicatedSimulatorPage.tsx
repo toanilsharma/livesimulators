@@ -932,9 +932,9 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Roof Lateral Drift', value: roofDrift.toFixed(1), unit: 'mm', description: 'Peak multi-story horizontal displacement' });
     metrics.push({ label: 'ASCE 7-22 Drift Check', value: ascePass ? 'PASSED (<2%)' : 'EXCEEDED', unit: '', description: 'Inter-story drift safety compliance', status: ascePass ? 'normal' : 'alert' });
   } else if (simulator.type === 'mohr_circle') {
-    const sx = params['sigmaX'] || 140;
-    const sy = params['sigmaY'] || 50;
-    const txy = params['tauXy'] || 35;
+    const sx = params['sigmaX'] ?? 140;
+    const sy = params['sigmaY'] ?? 50;
+    const txy = params['tauXy'] ?? 35;
 
     const sAvg = (sx + sy) / 2;
     const R = Math.sqrt(Math.pow((sx - sy) / 2, 2) + Math.pow(txy, 2));
@@ -1458,8 +1458,8 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     metrics.push({ label: 'Total Flight Time', value: tSim.toFixed(2), unit: 's', description: 'Hang time until surface impact' });
     metrics.push({ label: 'Muzzle Velocity v0', value: v0.toFixed(0), unit: 'm/s', description: 'Initial kinetic launch speed' });
   } else if (simulator.type === 'photoelectric') {
-    const lambda_nm = params['wavelength'] || 380;
-    const matIdx = Math.round(params['targetMaterial'] || 2);
+    const lambda_nm = params['wavelength'] ?? 380;
+    const matIdx = Math.round(params['targetMaterial'] ?? 2);
     const materials = [
       { name: 'Cesium (Cs)', phi: 2.14 },
       { name: 'Potassium (K)', phi: 2.30 },
@@ -1623,7 +1623,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
   } else if (simulator.type === 'centrifugal_pump') {
     const N = params['pumpSpeed'] || 1750.0;
     const D_mm = params['impellerDia'] || 220.0;
-    const Hstat = params['staticHead'] || 15.0;
+    const Hstat = params['staticHead'] ?? 15.0;
     const kPipe = params['systemResistanceK'] || 0.004;
 
     const N_ratio = N / 1750.0;
@@ -1652,7 +1652,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
   } else if (simulator.type === 'refrigeration_cycle') {
     const Tevap = params['evapTemp'] !== undefined ? params['evapTemp'] : -5.0;
     const Tcond = params['condTemp'] !== undefined ? params['condTemp'] : 45.0;
-    const dSub = params['subcooling'] || 5.0;
+    const dSub = params['subcooling'] ?? 5.0;
     const dSup = params['superheat'] || 6.0;
     const etaIsen = (params['compressorEff'] || 75.0) / 100.0;
     const Qcap = params['coolingCapacityKw'] || 10.0;

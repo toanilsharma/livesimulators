@@ -400,9 +400,9 @@ function solveSeismic(params) {
 }
 
 function solveMohrCircle(params) {
-  const sx = params.sigmaX || 140;
-  const sy = params.sigmaY || 50;
-  const txy = params.tauXy || 35;
+  const sx = params.sigmaX ?? 140;
+  const sy = params.sigmaY ?? 50;
+  const txy = params.tauXy ?? 35;
 
   const sAvg = (sx + sy) / 2;
   const R = Math.sqrt(Math.pow((sx - sy) / 2, 2) + Math.pow(txy, 2));
@@ -1295,10 +1295,10 @@ function solveProjectile(params, t) {
 }
 
 function solvePhotoelectric(params) {
-  const lambda_nm = params.wavelength || 380.0;
-  const intensity = params.intensity || 60.0;
-  const matIndex = Math.round(params.targetMaterial || 2);
-  const Vret = params.retardingVoltage !== undefined ? params.retardingVoltage : 0.0;
+  const lambda_nm = params.wavelength ?? 380.0;
+  const intensity = params.intensity ?? 60.0;
+  const matIndex = Math.round(params.targetMaterial ?? 2);
+  const Vret = params.retardingVoltage ?? 0.0;
 
   const materials = [
     { name: 'Cesium (Cs)', phi: 2.14 },
@@ -1638,7 +1638,7 @@ function solveSolarPv(params, t) {
 function solveCentrifugalPump(params) {
   const N = params.pumpSpeed || 1750.0;
   const D_mm = params.impellerDia || 220.0;
-  const Hstat = params.staticHead || 15.0;
+  const Hstat = params.staticHead ?? 15.0;
   const kPipe = params.systemResistanceK || 0.004;
 
   const N_ratio = N / 1750.0;
@@ -1690,7 +1690,7 @@ function solveCentrifugalPump(params) {
 function solveRefrigerationCycle(params) {
   const Tevap = params.evapTemp !== undefined ? params.evapTemp : -5.0;
   const Tcond = params.condTemp !== undefined ? params.condTemp : 45.0;
-  const dSub = params.subcooling || 5.0;
+  const dSub = params.subcooling ?? 5.0;
   const dSup = params.superheat || 6.0;
   const etaIsen = (params.compressorEff || 75.0) / 100.0;
   const Qcap = params.coolingCapacityKw || 10.0;
