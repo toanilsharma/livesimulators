@@ -660,30 +660,26 @@ export function renderControlValve(
 // ---------------------------------------------------------------------------
 // 4. CLOSED-LOOP PID LEVEL CONTROLLER RENDERER (ISA S51.1)
 // ---------------------------------------------------------------------------
-export function renderPidLoop(
-  rc: RenderContext,
-  data: {
-    setpoint: number;
-    kp: number;
-    ti: number;
-    td: number;
-    disturbanceInflow: number;
-    pidState: {
-      pv: number;
-      integral: number;
-      lastError: number;
-      lastPv?: number;
-      filteredDeriv?: number;
-      historyPv: number[];
-      historySp: number[];
-      historyMv: number[];
-    };
-  }
-) {
-  const { ctx, w, h, dt } = rc;
-  const { setpoint, kp, ti, td, disturbanceInflow, pidState } = data;
+export interface PidLoopState {
+  pv: number;
+  integral: number;
+  lastError: number;
+  lastPv?: number;
+  filteredDeriv?: number;
+  historyPv: number[];
+  historySp: number[];
+  historyMv: number[];
+}
 
-  // Real ODE step update with derivative-on-measurement filter & conditional anti-windup
+export function stepPidLoop(
+  pidState: PidLoopState,
+  setpoint: number,
+  kp: number,
+  ti: number,
+  td: number,
+  disturbanceInflow: number,
+  dt: number
+): { mv: number; inflowRate: number; outflowRate: number } {
   const safeDt = Math.max(0.001, Math.min(0.05, dt));
   const error = setpoint - pidState.pv;
   const rawDeriv = pidState.lastPv !== undefined ? -(pidState.pv - pidState.lastPv) / safeDt : 0;
@@ -700,7 +696,7 @@ export function renderPidLoop(
   const isSaturatedHigh = mvPre >= 100 && error > 0;
   const isSaturatedLow = mvPre <= 0 && error < 0;
   if (!isSaturatedHigh && !isSaturatedLow) {
-    pidState.integral = Math.max(-100, Math.min(100, pidState.integral + error * safeDt));
+    pidState.integral = Math.max(-1000, Math.min(1000, pidState.integral + error * safeDt));
   }
 
   let mv = pTerm + ki * pidState.integral + dTerm;
@@ -717,6 +713,24 @@ export function renderPidLoop(
   pidState.historySp.push(setpoint);
   pidState.historyMv.shift();
   pidState.historyMv.push(mv);
+
+  return { mv, inflowRate, outflowRate };
+}
+
+export function renderPidLoop(
+  rc: RenderContext,
+  data: {
+    setpoint: number;
+    kp: number;
+    ti: number;
+    td: number;
+    disturbanceInflow: number;
+    pidState: PidLoopState;
+  }
+) {
+  const { ctx, w, h, dt } = rc;
+  const { setpoint, kp, ti, td, disturbanceInflow, pidState } = data;
+  const { mv, inflowRate } = stepPidLoop(pidState, setpoint, kp, ti, td, disturbanceInflow, dt);
 
   // Left Side: Process Vessel / Tank P&ID
   const tankX = 50;
