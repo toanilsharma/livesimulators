@@ -12,7 +12,6 @@ import { TrustPrinciples } from './components/TrustPrinciples';
 import { HomeFaq } from './components/HomeFaq';
 import { IndustrialLabsSection } from './components/IndustrialLabsSection';
 import { PersonaStageSelector } from './components/PersonaStageSelector';
-import { TelemetryTicker } from './components/TelemetryTicker';
 import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
 import { CookieBanner } from './components/CookieBanner';
@@ -176,8 +175,8 @@ export default function App() {
       {/* Dynamic Schema.org JSON-LD Structured Data Injection for Head & Crawlers */}
       <JsonLd route={route} />
 
-      {/* 1. Global Navigation Bar (common and fixed across all pages, omitted only in LMS embed iframe) */}
-      {route.view !== 'embed' && (
+      {/* 1. Global Navigation Bar (omitted in LMS embed iframe and dedicated full-bleed /lab/* workbench) */}
+      {route.view !== 'embed' && route.view !== 'lab' && (
         <Navbar
           onOpenSearch={() => {
             setSearchInitialQuery('');
@@ -202,9 +201,6 @@ export default function App() {
       {/* 2. Routing Views */}
       {route.view === 'home' && (
         <main className="flex-1 w-full max-w-full overflow-x-clip">
-          {/* Real-time Defense-Grade Telemetry Bar */}
-          <TelemetryTicker />
-
           {/* Hero with Dedicated Department Buttons & Quick Stage CTAs */}
           <Hero
             onSelectDepartment={handleSelectDepartment}

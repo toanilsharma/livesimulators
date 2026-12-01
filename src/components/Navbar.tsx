@@ -5,6 +5,7 @@ import {
   Menu,
   X,
   ArrowRight,
+  ArrowUp,
   Sliders,
   ChevronRight,
   ChevronDown,
@@ -128,11 +129,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [hoveredDeptId, setHoveredDeptId] = useState<string>('electrical');
   const [isAudioMuted, setIsAudioMuted] = useState<boolean>(() => soundEngine.getMuted());
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
+  const [headerHidden, setHeaderHidden] = useState<boolean>(false);
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const [showBackToTop, setShowBackToTop] = useState<boolean>(false);
   const [currentPath, setCurrentPath] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   );
 
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastScrollYRef = useRef<number>(0);
 
   const handleMouseEnter = (dropdownId: string) => {
     if (timeoutRef.current) {
@@ -152,7 +157,23 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 16);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled(y > 16);
+      setShowBackToTop(y > 500);
+
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docHeight > 0 ? Math.min(100, Math.max(0, (y / docHeight) * 100)) : 0);
+
+      if (y <= 80 || activeDropdown || mobileMenuOpen) {
+        setHeaderHidden(false);
+      } else if (y > lastScrollYRef.current + 6) {
+        setHeaderHidden(true);
+      } else if (y < lastScrollYRef.current - 4) {
+        setHeaderHidden(false);
+      }
+      lastScrollYRef.current = y;
+    };
     const onPathChange = () => setCurrentPath(window.location.pathname);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -162,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       window.removeEventListener('popstate', onPathChange);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
-  }, []);
+  }, [activeDropdown, mobileMenuOpen]);
 
   useEffect(() => {
     const handleAudioChange = (e: Event) => {
@@ -251,8 +272,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     : 'text-white bg-white/[0.09] font-semibold';
 
   return (
+    <>
     <header
       className={`sticky top-0 z-50 w-full transition-all duration-200 ${
+        headerHidden ? '-translate-y-full' : 'translate-y-0'
+      } ${
         isLight
           ? isScrolled
             ? 'bg-white/95 backdrop-blur-2xl shadow-[0_1px_0_rgba(15,23,42,0.08),0_10px_30px_-12px_rgba(15,23,42,0.12)]'
@@ -484,21 +508,45 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </div>
 
                     <div
-                      className={`mt-3 pt-2.5 border-t flex items-center justify-between text-[11px] font-mono ${
+                      className={`mt-3 pt-2.5 border-t space-y-2 ${
                         isLight ? 'border-slate-200 text-slate-500' : 'border-slate-800/80 text-slate-500'
                       }`}
                     >
-                      <span>RK4 Float64 Client-Side Solver</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveDropdown(null);
-                          onOpenSearch();
-                        }}
-                        className={isLight ? 'text-sky-600 hover:underline' : 'text-cyan-400 hover:underline'}
-                      >
-                        Search All 52 →
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-mono uppercase tracking-wider mr-1">Popular:</span>
+                        {[
+                          { id: 'rlc-resonance', label: 'RLC Circuit', disc: 'electrical' },
+                          { id: 'pid-tuning', label: 'PID Tuning', disc: 'control' },
+                          { id: 'solar-pv', label: 'Solar PV', disc: 'electrical' },
+                          { id: 'beam-bending', label: 'Beam Bending', disc: 'civil' },
+                        ].map((q) => (
+                          <button
+                            key={q.id}
+                            type="button"
+                            onClick={() => handleSimulatorClick(q.id, q.disc, q.label)}
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors ${
+                              isLight
+                                ? 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
+                                : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.08] text-slate-300'
+                            }`}
+                          >
+                            {q.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] font-mono">
+                        <span>52 Interactive Simulators • Zero Install</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveDropdown(null);
+                            onOpenSearch();
+                          }}
+                          className={isLight ? 'text-sky-600 hover:underline' : 'text-cyan-400 hover:underline'}
+                        >
+                          Search All 52 →
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -662,7 +710,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Command Palette Search Pill */}
           <button
             onClick={onOpenSearch}
-            className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-mono transition-all group ${
+            className={`flex items-center justify-between gap-2 px-2.5 sm:px-3 xl:w-48 py-1.5 rounded-lg border text-xs font-mono transition-all group ${
               isLight
                 ? 'border-slate-200 bg-slate-100/80 hover:bg-slate-200/70 text-slate-600 hover:text-slate-950'
                 : 'border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/[0.15] text-slate-400 hover:text-white'
@@ -670,10 +718,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Search all simulators (Ctrl+K or /)"
             id="nav-search-btn"
           >
-            <Search className={`w-3.5 h-3.5 ${isLight ? 'text-slate-500' : 'text-slate-400 group-hover:text-cyan-400'}`} />
-            <span className="hidden sm:inline">Search</span>
+            <span className="flex items-center gap-2 min-w-0">
+              <Search className={`w-3.5 h-3.5 shrink-0 ${isLight ? 'text-slate-500' : 'text-slate-400 group-hover:text-cyan-400'}`} />
+              <span className="hidden sm:inline xl:hidden">Search</span>
+              <span className="hidden xl:inline truncate">Search 52 sims…</span>
+            </span>
             <kbd
-              className={`hidden md:inline-block px-1.5 py-0.2 text-[10px] rounded border font-mono ${
+              className={`hidden md:inline-block px-1.5 py-0.2 text-[10px] rounded border font-mono shrink-0 ${
                 isLight
                   ? 'bg-white border-slate-300 text-slate-600'
                   : 'bg-[#090e1a] border-slate-700 text-slate-400'
@@ -724,13 +775,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </div>
 
-          {/* Primary Navigation CTA */}
+          {/* Primary Navigation CTA (context-aware: scrolls on home, opens Simulators menu on subpages) */}
           <a
             href="/#engineering-departments"
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
                 e.preventDefault();
-                scrollToSection('engineering-departments');
+                if (currentPath === '/' || currentPath === '') {
+                  scrollToSection('engineering-departments');
+                } else {
+                  setActiveDropdown((prev) => (prev === 'simulators' ? null : 'simulators'));
+                }
               }
             }}
             className={`hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all font-display shrink-0 ${
@@ -760,14 +815,21 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Hairline Luminous Bottom Edge */}
+      {/* Hairline Luminous Bottom Edge + Live Scroll Progress Indicator */}
       <div
-        className={`h-px w-full ${
-          isLight
-            ? 'bg-gradient-to-r from-transparent via-slate-300/80 to-transparent'
-            : 'bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent'
+        className={`relative h-[2px] w-full ${
+          isLight ? 'bg-slate-200/70' : 'bg-white/[0.05]'
         }`}
-      />
+      >
+        <div
+          className={`h-full transition-[width] duration-75 ${
+            isLight
+              ? 'bg-gradient-to-r from-sky-500 to-cyan-500'
+              : 'bg-gradient-to-r from-cyan-400 to-sky-400'
+          }`}
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
@@ -976,5 +1038,24 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
     </header>
+
+    {/* Floating Back-to-Top Pill on Long Scroll */}
+    {showBackToTop && !mobileMenuOpen && (
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        aria-label="Scroll back to top"
+        title="Back to top"
+        className={`fixed bottom-5 right-5 z-40 flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-mono font-semibold shadow-lg transition-all hover:-translate-y-0.5 ${
+          isLight
+            ? 'bg-white/95 border-slate-300 text-slate-800 hover:bg-slate-100 shadow-slate-900/10'
+            : 'bg-[#070b14]/95 border-white/[0.14] text-slate-200 hover:text-white hover:border-cyan-400/50 shadow-black/60'
+        }`}
+      >
+        <ArrowUp className="w-3.5 h-3.5 text-cyan-400" />
+        <span>Top</span>
+      </button>
+    )}
+    </>
   );
 };

@@ -9,20 +9,16 @@ import {
   CheckCircle2,
   Layers,
   Award,
-  Sparkles,
   ExternalLink,
-  Info,
   Cpu,
   Zap,
   Activity,
-  ChevronLeft,
-  ChevronRight,
   Code,
   Copy,
   X
 } from 'lucide-react';
-import { LABS, LabItem } from '../config/labs';
-import { navigateTo } from '../utils/routes';
+import { useTheme } from '../contexts/ThemeContext';
+import { LABS } from '../config/labs';
 import { trackEmbedCopy } from '../utils/analytics';
 
 interface DedicatedLabPageProps {
@@ -31,6 +27,7 @@ interface DedicatedLabPageProps {
 }
 
 export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBack }) => {
+  const { isLight } = useTheme();
   const lab = LABS.find((l) => l.id === labId) || LABS[0];
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -47,301 +44,312 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
     }
   };
 
-  return (
-    <div className={`min-h-screen bg-[#070b14] text-slate-100 ${isFullscreen ? 'fixed inset-0 z-50 overflow-hidden' : 'py-5 sm:py-7 px-3 sm:px-6 lg:px-8 xl:px-12 2xl:px-16'}`}>
-      <div className={`${isFullscreen ? 'h-full flex flex-col' : 'w-full max-w-[1920px] mx-auto space-y-5 sm:space-y-6'}`}>
+  const stripBtnCls =
+    'px-2 py-0.5 rounded-md border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white text-[11px] font-mono transition-colors flex items-center gap-1.5';
 
-        {/* Top Navigation & Status HUD */}
-        <div className={`flex flex-wrap items-center justify-between gap-3 ${isFullscreen ? 'px-4 py-2.5 bg-slate-950/95 border-b border-slate-800 shrink-0' : 'pb-4 border-b border-slate-800'}`}>
-          {/* Left: Breadcrumbs & Back */}
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-400 min-w-0">
+  const scrollToOverview = () => {
+    const el = document.getElementById('lab-overview');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <div
+      className={`w-full ${
+        isFullscreen
+          ? 'fixed inset-0 z-50 overflow-hidden bg-[#050811] text-slate-100 flex flex-col'
+          : isLight
+            ? 'min-h-screen bg-slate-50 text-slate-900'
+            : 'min-h-screen bg-[#070b14] text-slate-100'
+      }`}
+    >
+      {/* Unified 40px Lab Workbench Bar (replaces main Navbar on /lab/* to maximize viewport) */}
+      <div className="sticky top-0 z-40 w-full border-b shrink-0 bg-[#04070e]/95 backdrop-blur-xl border-white/[0.08] text-slate-200">
+        <div className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 h-10 flex items-center justify-between gap-3">
+          {/* Left: Compact Brand + Breadcrumbs + Standards Tag */}
+          <div className="flex items-center gap-2 text-xs font-medium min-w-0">
             <button
               onClick={onBack}
-              className="hover:text-cyan-400 transition-colors flex items-center gap-1.5 text-slate-300 hover:underline shrink-0"
+              className="flex items-center gap-1.5 text-white hover:text-cyan-400 transition-colors shrink-0 font-display font-bold tracking-tight"
+              title="Back to LiveSimulators Home"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>All Labs</span>
+              <span className="w-6 h-6 rounded-md bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center">
+                <Activity className="w-3.5 h-3.5 text-cyan-400" />
+              </span>
+              <span className="hidden sm:inline">
+                LIVE<span className="text-cyan-400">SIMULATORS</span>
+              </span>
+            </button>
+            <span className="text-slate-700 shrink-0 hidden sm:inline">|</span>
+            <button
+              onClick={onBack}
+              className="text-slate-400 hover:text-cyan-400 transition-colors flex items-center gap-1 shrink-0"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span>Labs</span>
             </button>
             <span className="text-slate-600 shrink-0">/</span>
-            <span className="text-white font-bold truncate max-w-[200px] sm:max-w-[320px]">{lab.name}</span>
-          </div>
-
-          {/* Right: Technical Badges & Toolbar Actions */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* Engine Live Status */}
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-400 font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>LIVE WORKBENCH ACTIVE</span>
-            </div>
-
-            {/* Standard Badge */}
-            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-[11px] font-mono text-cyan-300 font-bold">
+            <span className="font-semibold truncate max-w-[160px] sm:max-w-[280px] text-white">
+              {lab.name}
+            </span>
+            <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border shrink-0 bg-white/[0.04] border-white/[0.08] text-slate-400">
               <Award className="w-3 h-3 text-cyan-400" />
               <span>{lab.standardBadge}</span>
-            </div>
+            </span>
+          </div>
 
-            {/* Copy Link Button */}
+          {/* Right: Compact Utility Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!isFullscreen && (
+              <button
+                type="button"
+                onClick={scrollToOverview}
+                title="Jump to included modules and technical specs"
+                className={stripBtnCls}
+              >
+                <Layers className="w-3 h-3 text-cyan-400" />
+                <span className="hidden md:inline">Specs &amp; Modules ↓</span>
+              </button>
+            )}
+
             <button
               onClick={handleCopyLink}
               title="Copy link to lab"
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300 hover:text-white transition-colors flex items-center gap-1.5"
+              className={stripBtnCls}
             >
               {copiedLink ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3 h-3 text-emerald-400" />
                   <span className="text-emerald-400">Copied</span>
                 </>
               ) : (
                 <>
-                  <Share2 className="w-3.5 h-3.5 text-slate-400" />
+                  <Share2 className="w-3 h-3 opacity-70" />
                   <span className="hidden sm:inline">Share</span>
                 </>
               )}
             </button>
 
-            {/* LMS Embed Button */}
             <button
               onClick={() => setShowEmbedModal(true)}
               title="Embed this industrial lab into Canvas, Moodle, or Blackboard LMS"
-              className="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-xs font-mono text-purple-300 font-bold transition-colors flex items-center gap-1.5"
+              className={stripBtnCls}
             >
-              <Code className="w-3.5 h-3.5 text-purple-400" />
-              <span className="hidden sm:inline">Embed in LMS</span>
+              <Code className="w-3 h-3 text-purple-400" />
+              <span className="hidden sm:inline">Embed</span>
             </button>
 
-            {/* Direct Standalone CNAME External Launch */}
             {(lab.standaloneUrl || lab.embedUrl) && (
               <a
                 href={lab.standaloneUrl || lab.embedUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Launch standalone CAD portal in new window"
-                className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300 hover:text-white transition-colors flex items-center gap-1.5"
+                title="Open standalone portal in new tab"
+                className={stripBtnCls}
               >
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                <span className="hidden sm:inline">Standalone</span>
+                <ExternalLink className="w-3 h-3 opacity-70" />
+                <span className="hidden sm:inline">Open Tab</span>
               </a>
             )}
 
-            {/* Fullscreen Toggle */}
             <button
               onClick={() => setIsFullscreen(!isFullscreen)}
               title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Workbench'}
-              className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-mono text-cyan-300 font-bold transition-colors flex items-center gap-1.5"
+              className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors flex items-center gap-1.5 bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/35 text-cyan-300"
             >
               {isFullscreen ? (
                 <>
-                  <Minimize2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Exit Fullscreen</span>
+                  <Minimize2 className="w-3 h-3" />
+                  <span className="hidden sm:inline">Exit</span>
                 </>
               ) : (
                 <>
-                  <Maximize2 className="w-3.5 h-3.5" />
+                  <Maximize2 className="w-3 h-3" />
                   <span className="hidden sm:inline">Fullscreen</span>
                 </>
               )}
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Modules Quick-Access Side Scroller Bar */}
-        {!isFullscreen && (
-          <div className="p-3 rounded-2xl bg-[#090e1a]/95 border border-slate-800 shadow-md">
-            <div className="flex items-center justify-between gap-2 mb-2 px-1">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-cyan-300">
-                  {lab.name} Modules ({lab.modules}):
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono hidden md:inline">
-                  Select module inside the workbench toolbar or browse below
-                </span>
-              </div>
-
-              {/* Scroll Arrows */}
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById('dedicated-lab-module-scroller');
-                    if (el) el.scrollBy({ left: -260, behavior: 'smooth' });
-                  }}
-                  aria-label="Scroll modules left"
-                  className="p-1 rounded-md bg-slate-900 border border-slate-700 text-slate-400 hover:text-white transition-colors"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById('dedicated-lab-module-scroller');
-                    if (el) el.scrollBy({ left: 260, behavior: 'smooth' });
-                  }}
-                  aria-label="Scroll modules right"
-                  className="p-1 rounded-md bg-slate-900 border border-slate-700 text-slate-400 hover:text-white transition-colors"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
+      {/* Edge-to-Edge Full-Bleed Workbench Frame */}
+      <div
+        className={`relative w-full bg-[#050811] overflow-hidden ${
+          isFullscreen ? 'flex-1' : 'h-[calc(100vh-40px)] min-h-[620px] border-b border-white/[0.08]'
+        }`}
+      >
+        {iframeLoading && (
+          <div className="absolute inset-0 z-10 bg-[#050811] flex flex-col items-center justify-center gap-4 text-center p-6">
+            <div className="relative w-14 h-14">
+              <div className="absolute inset-0 rounded-full border-2 border-slate-800" />
+              <div className="absolute inset-0 rounded-full border-2 border-t-cyan-400 border-r-cyan-400 border-b-transparent border-l-transparent animate-spin" />
+              <div className="absolute inset-2 rounded-full bg-slate-900 flex items-center justify-center">
+                <Activity className="w-5 h-5 text-cyan-400 animate-pulse" />
               </div>
             </div>
-
-            {/* Horizontal Module Chips */}
-            <div
-              id="dedicated-lab-module-scroller"
-              className="flex gap-2 overflow-x-auto pb-1 scroll-smooth scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-950"
-              style={{ scrollbarWidth: 'thin' }}
-            >
-              {lab.moduleList?.map((mod, idx) => (
-                <div
-                  key={mod.id}
-                  className="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-cyan-500/50 transition-all text-xs font-medium text-slate-300 select-none group/chip"
-                >
-                  <span
-                    className="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold"
-                    style={{ backgroundColor: `${lab.accent}25`, color: lab.accent }}
-                  >
-                    #{String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <div className="flex flex-col">
-                    <span className="font-bold text-white group-hover/chip:text-cyan-300 transition-colors">
-                      {mod.name}
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-sans max-w-[200px] truncate">
-                      {mod.tag}
-                    </span>
-                  </div>
-                </div>
-              ))}
+            <div>
+              <h3 className="text-base font-bold text-white tracking-tight">Initializing {lab.name}</h3>
+              <p className="text-xs font-mono text-slate-400 mt-1">
+                Loading numerical solvers &amp; multi-domain physical models...
+              </p>
             </div>
           </div>
         )}
 
-        {/* Interactive Lab Engine Frame */}
-        <div className={`relative w-full rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-2xl ${isFullscreen ? 'flex-1 rounded-none border-none' : 'h-[76vh] md:h-[82vh]'}`}>
-          {/* Loading Spinner Skeleton */}
-          {iframeLoading && (
-            <div className="absolute inset-0 z-10 bg-slate-950 flex flex-col items-center justify-center gap-4 text-center p-6">
-              <div className="relative w-14 h-14">
-                <div className="absolute inset-0 rounded-full border-2 border-slate-800" />
-                <div className="absolute inset-0 rounded-full border-2 border-t-cyan-400 border-r-cyan-400 border-b-transparent border-l-transparent animate-spin" />
-                <div className="absolute inset-2 rounded-full bg-slate-900 flex items-center justify-center">
-                  <Activity className="w-5 h-5 text-cyan-400 animate-pulse" />
-                </div>
+        <iframe
+          src={lab.embedUrl}
+          title={lab.name}
+          onLoad={() => setIframeLoading(false)}
+          className="w-full h-full border-0 block"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+        />
+      </div>
+
+      {/* Below-the-Fold Lab Directory, Capabilities & Technical Overview */}
+      {!isFullscreen && (
+        <div id="lab-overview" className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-10 space-y-8">
+          {/* 4 Feature Highlights Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900/90 border-slate-800'}`}>
+              <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Architecture</div>
+              <div className={`text-sm sm:text-base font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+                <span>{lab.modules} Interactive Modules</span>
               </div>
-              <div>
-                <h3 className="text-base font-bold text-white tracking-tight">Initializing {lab.name}</h3>
-                <p className="text-xs font-mono text-slate-400 mt-1">Loading numerical solvers &amp; multi-domain physical models...</p>
+            </div>
+
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900/90 border-slate-800'}`}>
+              <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Standards Body</div>
+              <div className={`text-sm sm:text-base font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                <Award className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="truncate">{lab.standardBadge}</span>
+              </div>
+            </div>
+
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900/90 border-slate-800'}`}>
+              <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Deployment Suite</div>
+              <div className={`text-sm sm:text-base font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                <Cpu className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="truncate">{lab.deploymentType}</span>
+              </div>
+            </div>
+
+            <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900/90 border-slate-800'}`}>
+              <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Computational Engine</div>
+              <div className={`text-sm sm:text-base font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                <Zap className="w-4 h-4 text-sky-400 shrink-0" />
+                <span>Float64 Real-Time Solver</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Included Modules Directory (Moved cleanly below workbench) */}
+          {lab.moduleList && lab.moduleList.length > 0 && (
+            <div className={`p-6 sm:p-7 rounded-2xl border space-y-4 ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900/60 border-slate-800'}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className={`text-base sm:text-lg font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  Included Workbench Modules ({lab.modules})
+                </h2>
+                <span className="text-[11px] font-mono text-slate-500">
+                  Switch modules directly inside the live workbench toolbar above
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                {lab.moduleList.map((mod, idx) => (
+                  <div
+                    key={mod.id}
+                    className={`p-3.5 rounded-xl border space-y-1 ${
+                      isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/70 border-slate-800/80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold shrink-0"
+                        style={{ backgroundColor: `${lab.accent}22`, color: lab.accent }}
+                      >
+                        #{String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className={`text-xs font-bold truncate ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                        {mod.name}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug">{mod.tag}</p>
+                  </div>
+                ))}
               </div>
             </div>
           )}
 
-          {/* Embedded Full High-Performance Canvas Engine */}
-          <iframe
-            src={lab.embedUrl}
-            title={lab.name}
-            onLoad={() => setIframeLoading(false)}
-            className="w-full h-full border-0 block"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
-          />
-        </div>
+          {/* In-Depth Engineering Details Card */}
+          <div
+            className={`p-6 sm:p-7 rounded-2xl border space-y-6 ${
+              isLight ? 'bg-white border-slate-200' : 'bg-gradient-to-b from-slate-900/90 to-slate-950 border-slate-800'
+            }`}
+          >
+            <div>
+              <h2 className={`text-lg sm:text-xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                About {lab.name}
+              </h2>
+              <p className={`mt-2 text-sm leading-relaxed font-sans max-w-4xl ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
+                {lab.tagline} Engineered for university engineering faculties, industrial electrical engineers, and utility operators requiring verified first-principles behavioral simulations under international engineering codes.
+              </p>
+            </div>
 
-        {/* Technical Overview & Capabilities Drawer (Shown in standard view) */}
-        {!isFullscreen && (
-          <div className="space-y-6 pt-2">
-            {/* 4 Feature Highlights Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-              <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Architecture</div>
-                <div className="text-sm sm:text-base font-bold text-white flex items-center gap-1.5">
-                  <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <span>{lab.modules} Interactive Modules</span>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Standards Body</div>
-                <div className="text-sm sm:text-base font-bold text-white flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="truncate">{lab.standardBadge}</span>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Deployment Suite</div>
-                <div className="text-sm sm:text-base font-bold text-white flex items-center gap-1.5">
-                  <Cpu className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="truncate">{lab.deploymentType}</span>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider mb-1">Computational Engine</div>
-                <div className="text-sm sm:text-base font-bold text-white flex items-center gap-1.5">
-                  <Zap className="w-4 h-4 text-sky-400 shrink-0" />
-                  <span>Float64 Real-Time Solver</span>
-                </div>
+            {/* Primary Industry Sectors */}
+            <div>
+              <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2.5 font-bold">
+                Target Industry Sectors:
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {lab.sectors.map((sector, sIdx) => (
+                  <span
+                    key={sIdx}
+                    className={`px-3 py-1 rounded-lg text-xs font-medium border ${
+                      isLight ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-slate-950 border-slate-800 text-slate-200'
+                    }`}
+                  >
+                    {sector}
+                  </span>
+                ))}
               </div>
             </div>
 
-            {/* In-Depth Engineering Details Card */}
-            <div className="p-6 sm:p-7 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950 border border-slate-800 space-y-6">
-              <div>
-                <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-                  About {lab.name}
-                </h2>
-                <p className="mt-2 text-sm text-slate-300 leading-relaxed font-sans max-w-4xl">
-                  {lab.tagline} Engineered for university engineering faculties, industrial electrical engineers, and utility operators requiring verified first-principles behavioral simulations under international engineering codes.
-                </p>
+            {/* Core Engineering Capabilities */}
+            <div>
+              <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2.5 font-bold">
+                Core Technical Capabilities &amp; Analytical Solvers:
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {lab.capabilities.map((cap, cIdx) => (
+                  <div
+                    key={cIdx}
+                    className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs sm:text-sm ${
+                      isLight ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-slate-950/70 border-slate-800/80 text-slate-200'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span className="leading-snug">{cap}</span>
+                  </div>
+                ))}
               </div>
+            </div>
 
-              {/* Primary Industry Sectors */}
-              <div>
-                <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2.5 font-bold">
-                  Target Industry Sectors:
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {lab.sectors.map((sector, sIdx) => (
-                    <span
-                      key={sIdx}
-                      className="px-3 py-1 rounded-lg text-xs font-medium bg-slate-950 border border-slate-800 text-slate-200"
-                    >
-                      {sector}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Core Engineering Capabilities */}
-              <div>
-                <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2.5 font-bold">
-                  Core Technical Capabilities & Analytical Solvers:
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  {lab.capabilities.map((cap, cIdx) => (
-                    <div
-                      key={cIdx}
-                      className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs sm:text-sm text-slate-200"
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span className="leading-snug">{cap}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Academic & Industrial Disclaimer Banner */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-start gap-3 text-xs text-slate-400 font-sans">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <div className="leading-relaxed">
-                  <strong className="text-slate-200">Engineering Reference Context:</strong> Mathematical formulations, boundary conditions, and device curves execute client-side using deterministic physics equations referencing published industry standard literature ({lab.standardBadge}) for educational exploration. No endorsement or formal affiliation is implied.
-                </div>
+            {/* Academic & Industrial Disclaimer Banner */}
+            <div
+              className={`p-4 rounded-xl border flex items-start gap-3 text-xs font-sans ${
+                isLight ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-slate-950 border-slate-800 text-slate-400'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="leading-relaxed">
+                <strong className={isLight ? 'text-slate-900' : 'text-slate-200'}>Engineering Reference Context:</strong> Mathematical formulations, boundary conditions, and device curves execute client-side using deterministic physics equations referencing published industry standard literature ({lab.standardBadge}) for educational exploration. No endorsement or formal affiliation is implied.
               </div>
             </div>
           </div>
-        )}
-
-      </div>
+        </div>
+      )}
 
       {/* Universal LMS & Course Embed Modal */}
       {showEmbedModal && (
@@ -454,7 +462,7 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
                   <span>Blackboard / Web</span>
                 </div>
                 <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Build Content &gt; <strong>Item / Embed HTML</strong> &gt; Paste and check 'Open in frame'.
+                  Build Content &gt; <strong>Item / Embed HTML</strong> &gt; Paste and check &apos;Open in frame&apos;.
                 </p>
               </div>
             </div>
