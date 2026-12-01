@@ -3,7 +3,7 @@
  * Provides offline physics simulation capability and instant asset caching.
  */
 
-const CACHE_NAME = 'livesimulators-v1';
+const CACHE_NAME = 'livesimulators-v2';
 
 const STATIC_ASSETS = [
   '/',
@@ -82,7 +82,10 @@ self.addEventListener('fetch', (event) => {
         if (
           networkResponse &&
           networkResponse.status === 200 &&
-          (url.pathname.startsWith('/assets/') || url.origin.includes('fonts.') || url.origin.includes('cdn.jsdelivr.net'))
+          (url.pathname.startsWith('/assets/') ||
+            url.pathname.startsWith('/js/') ||
+            url.pathname.startsWith('/css/') ||
+            url.origin.includes('fonts.'))
         ) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));

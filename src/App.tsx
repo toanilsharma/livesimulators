@@ -12,6 +12,7 @@ import { PersonaStageSelector } from './components/PersonaStageSelector';
 import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
 import { CookieBanner } from './components/CookieBanner';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const DepartmentPage = lazy(() => import('./components/DepartmentPage').then((m) => ({ default: m.DepartmentPage })));
 const DedicatedSimulatorPage = lazy(() => import('./components/DedicatedSimulatorPage').then((m) => ({ default: m.DedicatedSimulatorPage })));
@@ -237,6 +238,7 @@ export default function App() {
         </main>
       )}
 
+      <ErrorBoundary onResetHome={handleBackToHome}>
       <Suspense fallback={<RouteFallback />}>
       {route.view === 'department' && (
         <main className="flex-1 w-full max-w-full overflow-x-clip">
@@ -366,6 +368,7 @@ export default function App() {
         </main>
       )}
       </Suspense>
+      </ErrorBoundary>
 
       {/* 3. Global Engineering Search Modal */}
       <SearchModal
