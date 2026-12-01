@@ -12,11 +12,17 @@ export const CookieBanner: React.FC<CookieBannerProps> = ({ onNavigateToCookiePo
 
   useEffect(() => {
     const consent = getConsentCookie();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if (!consent) {
       // Show after a tiny delay for smooth visual entrance
-      const timer = setTimeout(() => setVisible(true), 800);
-      return () => clearTimeout(timer);
+      timer = setTimeout(() => setVisible(true), 800);
     }
+    const handleOpen = () => setVisible(true);
+    window.addEventListener('livesimulators:open_cookie_banner', handleOpen);
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('livesimulators:open_cookie_banner', handleOpen);
+    };
   }, []);
 
   const handleAccept = () => {

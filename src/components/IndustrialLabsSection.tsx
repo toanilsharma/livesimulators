@@ -9,6 +9,7 @@ import { LABS, trackLabLaunch } from '../config/labs';
 import { navigateTo } from '../utils/routes';
 import { IndustrialLabAnimatedSLD } from './IndustrialLabAnimatedSLD';
 import { soundEngine } from '../utils/audio';
+import { useTheme } from '../contexts/ThemeContext';
 
 const FAULT_CONFIG: Record<string, { trigger: string; reset: string; icon: string }> = {
   'safeops-ups': {
@@ -39,6 +40,7 @@ const FAULT_CONFIG: Record<string, { trigger: string; reset: string; icon: strin
 };
 
 export const IndustrialLabsSection: React.FC = () => {
+  const { isLight } = useTheme();
   const [viewModes, setViewModes] = useState<Record<string, 'sld' | 'photo'>>({});
   const [faultStates, setFaultStates] = useState<Record<string, boolean>>({});
 
@@ -72,12 +74,20 @@ export const IndustrialLabsSection: React.FC = () => {
   return (
     <section
       id="industrial-labs"
-      className="py-12 sm:py-16 lg:py-20 bg-gradient-to-b from-[#050811] via-[#070d1a] to-[#050811] relative overflow-hidden border-t border-b border-cyan-500/20 w-full"
+      className={`py-12 sm:py-16 lg:py-20 relative overflow-hidden border-t border-b w-full ${
+        isLight
+          ? 'bg-gradient-to-b from-slate-50 via-white to-slate-50 border-slate-200'
+          : 'bg-gradient-to-b from-[#050811] via-[#070d1a] to-[#050811] border-cyan-500/20'
+      }`}
     >
       {/* High-Tech Background Ambience */}
       <div className="absolute inset-0 bg-tech-grid opacity-15 pointer-events-none" />
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[850px] h-[350px] bg-cyan-500/10 rounded-full blur-[160px] pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-[550px] h-[300px] bg-blue-500/10 rounded-full blur-[140px] pointer-events-none" />
+      {!isLight && (
+        <>
+          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[850px] h-[350px] bg-cyan-500/10 rounded-full blur-[160px] pointer-events-none" />
+          <div className="absolute bottom-10 right-10 w-[550px] h-[300px] bg-blue-500/10 rounded-full blur-[140px] pointer-events-none" />
+        </>
+      )}
 
       {/* Fit-to-screen fluid container with balanced padding */}
       <div className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 relative z-10">

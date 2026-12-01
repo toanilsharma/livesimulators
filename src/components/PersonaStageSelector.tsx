@@ -9,6 +9,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { AudiencePersona } from '../types';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface PersonaStageSelectorProps {
   onSelectStage?: (stage: AudiencePersona) => void;
@@ -18,6 +19,7 @@ interface PersonaStageSelectorProps {
 export const PersonaStageSelector: React.FC<PersonaStageSelectorProps> = ({
   onSelectStage,
 }) => {
+  const { isLight } = useTheme();
   const handleStageClick = (stage: AudiencePersona, targetElementId: string) => {
     if (onSelectStage) {
       onSelectStage(stage);
@@ -34,8 +36,12 @@ export const PersonaStageSelector: React.FC<PersonaStageSelectorProps> = ({
       className="relative z-20 py-4 sm:py-6 px-4 sm:px-6 lg:px-10 xl:px-14 w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto -mt-4 sm:-mt-6"
       aria-label="Engineering Experience Stage Router"
     >
-      {/* Sleek, Single-Surface Stage Navigation Strip (Replaces 3 giant boxed cards) */}
-      <div className="rounded-2xl border border-slate-800 bg-[#070c17]/90 backdrop-blur-xl p-3 sm:p-4 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+      {/* Sleek, Single-Surface Stage Navigation Strip */}
+      <div
+        className={`rounded-2xl border backdrop-blur-xl p-3 sm:p-4 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs ${
+          isLight ? 'border-slate-200 bg-white/95 shadow-slate-900/5' : 'border-slate-800 bg-[#070c17]/90'
+        }`}
+      >
         
         {/* Left: Purpose Signal */}
         <div className="flex items-center gap-3 shrink-0">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
   Maximize2,
@@ -35,6 +35,20 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
   const [showEmbedModal, setShowEmbedModal] = useState(false);
   const [embedCopied, setEmbedCopied] = useState(false);
   const [embedHeight, setEmbedHeight] = useState('750');
+
+  useEffect(() => {
+    if (!showEmbedModal) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowEmbedModal(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showEmbedModal]);
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined') {

@@ -2186,16 +2186,20 @@ export const Hero: React.FC<HeroProps> = ({
                   }}
                   className={`p-2.5 rounded-xl border text-left transition-all group ${
                     activeDept === 'electrical'
-                      ? 'bg-cyan-950/70 border-cyan-500/60 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                      ? isLight
+                        ? 'bg-cyan-50 border-cyan-500 shadow-sm'
+                        : 'bg-cyan-950/70 border-cyan-500/60 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
+                      : isLight
+                        ? 'bg-white border-slate-200 hover:border-cyan-400 hover:bg-slate-50'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <Zap className="w-4 h-4 text-cyan-400" />
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div className="mt-1.5 text-xs font-bold text-white group-hover:text-cyan-300">Electrical</div>
-                  <div className="text-[10px] text-slate-400">Power, Flux & Machines</div>
+                  <div className={`mt-1.5 text-xs font-bold ${isLight ? 'text-slate-900' : 'text-white group-hover:text-cyan-300'}`}>Electrical</div>
+                  <div className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>Power, Flux &amp; Machines</div>
                 </button>
 
                 <button
@@ -2205,16 +2209,20 @@ export const Hero: React.FC<HeroProps> = ({
                   }}
                   className={`p-2.5 rounded-xl border text-left transition-all group ${
                     activeDept === 'mechanical'
-                      ? 'bg-amber-950/70 border-amber-500/60 shadow-[0_0_15px_rgba(245,158,11,0.2)]'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                      ? isLight
+                        ? 'bg-amber-50 border-amber-500 shadow-sm'
+                        : 'bg-amber-950/70 border-amber-500/60 shadow-[0_0_15px_rgba(245,158,11,0.2)]'
+                      : isLight
+                        ? 'bg-white border-slate-200 hover:border-amber-400 hover:bg-slate-50'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <Cpu className="w-4 h-4 text-amber-400" />
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div className="mt-1.5 text-xs font-bold text-white group-hover:text-amber-300">Mechanical</div>
-                  <div className="text-[10px] text-slate-400">Gears & Kinematics</div>
+                  <div className={`mt-1.5 text-xs font-bold ${isLight ? 'text-slate-900' : 'text-white group-hover:text-amber-300'}`}>Mechanical</div>
+                  <div className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>Gears &amp; Kinematics</div>
                 </button>
 
                 <button
@@ -2224,16 +2232,20 @@ export const Hero: React.FC<HeroProps> = ({
                   }}
                   className={`p-2.5 rounded-xl border text-left transition-all group ${
                     activeDept === 'chemical'
-                      ? 'bg-purple-950/70 border-purple-500/60 shadow-[0_0_15px_rgba(168,85,247,0.2)]'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                      ? isLight
+                        ? 'bg-purple-50 border-purple-500 shadow-sm'
+                        : 'bg-purple-950/70 border-purple-500/60 shadow-[0_0_15px_rgba(168,85,247,0.2)]'
+                      : isLight
+                        ? 'bg-white border-slate-200 hover:border-purple-400 hover:bg-slate-50'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <FlaskConical className="w-4 h-4 text-purple-400" />
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-purple-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div className="mt-1.5 text-xs font-bold text-white group-hover:text-purple-300">Chemical</div>
-                  <div className="text-[10px] text-slate-400">CSTR & Runaway Kinetics</div>
+                  <div className={`mt-1.5 text-xs font-bold ${isLight ? 'text-slate-900' : 'text-white group-hover:text-purple-300'}`}>Chemical</div>
+                  <div className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>CSTR &amp; Runaway Kinetics</div>
                 </button>
 
                 <button
@@ -2243,16 +2255,20 @@ export const Hero: React.FC<HeroProps> = ({
                   }}
                   className={`p-2.5 rounded-xl border text-left transition-all group ${
                     activeDept === 'physics'
-                      ? 'bg-sky-950/70 border-sky-500/60 shadow-[0_0_15px_rgba(56,189,248,0.2)]'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                      ? isLight
+                        ? 'bg-sky-50 border-sky-500 shadow-sm'
+                        : 'bg-sky-950/70 border-sky-500/60 shadow-[0_0_15px_rgba(56,189,248,0.2)]'
+                      : isLight
+                        ? 'bg-white border-slate-200 hover:border-sky-400 hover:bg-slate-50'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <Atom className="w-4 h-4 text-sky-400" />
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div className="mt-1.5 text-xs font-bold text-white group-hover:text-sky-300">Semiconductors</div>
-                  <div className="text-[10px] text-slate-400">Bandgap & P-N Physics</div>
+                  <div className={`mt-1.5 text-xs font-bold ${isLight ? 'text-slate-900' : 'text-white group-hover:text-sky-300'}`}>Semiconductors</div>
+                  <div className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>Bandgap &amp; P-N Physics</div>
                 </button>
 
                 <button
@@ -2262,16 +2278,20 @@ export const Hero: React.FC<HeroProps> = ({
                   }}
                   className={`p-2.5 rounded-xl border text-left transition-all group ${
                     activeDept === 'control'
-                      ? 'bg-emerald-950/70 border-emerald-500/60 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                      ? isLight
+                        ? 'bg-emerald-50 border-emerald-500 shadow-sm'
+                        : 'bg-emerald-950/70 border-emerald-500/60 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                      : isLight
+                        ? 'bg-white border-slate-200 hover:border-emerald-400 hover:bg-slate-50'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <Sliders className="w-4 h-4 text-emerald-400" />
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div className="mt-1.5 text-xs font-bold text-white group-hover:text-emerald-300">Instrumentation</div>
-                  <div className="text-[10px] text-slate-400">PID & Process Controls</div>
+                  <div className={`mt-1.5 text-xs font-bold ${isLight ? 'text-slate-900' : 'text-white group-hover:text-emerald-300'}`}>Instrumentation</div>
+                  <div className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>PID &amp; Process Controls</div>
                 </button>
 
                 <button
@@ -2281,16 +2301,20 @@ export const Hero: React.FC<HeroProps> = ({
                   }}
                   className={`p-2.5 rounded-xl border text-left transition-all group ${
                     activeDept === 'civil'
-                      ? 'bg-pink-950/70 border-pink-500/60 shadow-[0_0_15px_rgba(236,72,153,0.2)]'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                      ? isLight
+                        ? 'bg-pink-50 border-pink-500 shadow-sm'
+                        : 'bg-pink-950/70 border-pink-500/60 shadow-[0_0_15px_rgba(236,72,153,0.2)]'
+                      : isLight
+                        ? 'bg-white border-slate-200 hover:border-pink-400 hover:bg-slate-50'
+                        : 'bg-slate-900/80 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <Building2 className="w-4 h-4 text-pink-400" />
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-pink-400 group-hover:translate-x-0.5 transition-transform" />
                   </div>
-                  <div className="mt-1.5 text-xs font-bold text-white group-hover:text-pink-300">Civil</div>
-                  <div className="text-[10px] text-slate-400">FEA, Bridges & Seismic</div>
+                  <div className={`mt-1.5 text-xs font-bold ${isLight ? 'text-slate-900' : 'text-white group-hover:text-pink-300'}`}>Civil</div>
+                  <div className={`text-[10px] ${isLight ? 'text-slate-600' : 'text-slate-400'}`}>FEA, Bridges &amp; Seismic</div>
                 </button>
               </div>
             </div>
@@ -2481,7 +2505,7 @@ export const Hero: React.FC<HeroProps> = ({
                     <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping" />
                     <span>LIVING LAB ACTIVE</span>
                   </div>
-                  <div className="text-slate-400 text-[9px]">
+                  <div className="text-slate-400 text-[10px]">
                     {activeDept === 'electrical' && '4-POLE AC STAGE (R-Y-B-N) • PHASOR WHEEL • 3Φ SCOPE'}
                     {activeDept === 'mechanical' && 'EPICYCLIC GEARS • 4-BAR RIBBON TRACER'}
                     {activeDept === 'chemical' && 'JACKETED CSTR REACTOR • ARRHENIUS KINETICS • VAN HEERDEN'}
@@ -2492,7 +2516,7 @@ export const Hero: React.FC<HeroProps> = ({
                 </div>
 
                 {/* Probing Tip */}
-                <div className="absolute bottom-2 right-2 bg-slate-950/80 border border-slate-800/80 rounded px-2 py-0.5 text-[9px] font-mono text-slate-400 pointer-events-none backdrop-blur-sm">
+                <div className="absolute bottom-2 right-2 bg-slate-950/80 border border-slate-800/80 rounded px-2 py-0.5 text-[10px] font-mono text-slate-400 pointer-events-none backdrop-blur-sm">
                   Click to shockwave • Hover to probe
                 </div>
               </div>

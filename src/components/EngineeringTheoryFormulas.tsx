@@ -57,7 +57,7 @@ export const EngineeringTheoryFormulas: React.FC<EngineeringTheoryFormulasProps>
             <BookOpen className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} text-cyan-400 shrink-0`} />
             <h2 className={`${compact ? 'text-xs' : 'text-sm sm:text-base'} font-bold font-mono tracking-tight text-slate-100 flex items-center gap-1.5`}>
               <span>Engineering Theory &amp; Calculation Guide</span>
-              <span className="hidden sm:inline-block text-[9px] font-mono px-1.5 py-0.2 rounded-full bg-cyan-950/80 text-cyan-400 border border-cyan-800/50">
+              <span className="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-cyan-950/80 text-cyan-400 border border-cyan-800/50">
                 FORMULAS
               </span>
             </h2>

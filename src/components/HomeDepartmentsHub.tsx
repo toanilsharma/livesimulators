@@ -195,7 +195,7 @@ export const HomeDepartmentsHub: React.FC<HomeDepartmentsHubProps> = ({
   const filteredDepartments = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    // When global search query is active, search across all 44 workbenches
+    // When global search query is active, search across all 52 workbenches
     if (query) {
       return departments
         .map((dept) => {
@@ -515,7 +515,7 @@ export const HomeDepartmentsHub: React.FC<HomeDepartmentsHubProps> = ({
                                   </a>
 
                                   <span
-                                    className={`text-[9px] font-mono px-1.5 py-0.2 rounded border font-semibold shrink-0 hidden md:inline-block ${getDifficultyBadge(
+                                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded border font-semibold shrink-0 hidden md:inline-block ${getDifficultyBadge(
                                       sim.difficulty
                                     )}`}
                                   >
@@ -595,7 +595,7 @@ export const HomeDepartmentsHub: React.FC<HomeDepartmentsHubProps> = ({
                           showFps={false}
                         />
 
-                        <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 border border-slate-800 text-[9px] font-mono text-slate-400 pointer-events-none">
+                        <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-950/80 border border-slate-800 text-[10px] font-mono text-slate-400 pointer-events-none">
                           Active Telemetry
                         </div>
                       </div>

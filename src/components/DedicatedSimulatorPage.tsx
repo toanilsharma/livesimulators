@@ -4280,7 +4280,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                     }`}>
                       {m.value}
                     </span>
-                    <span className="text-slate-500 text-[9px]">{m.unit}</span>
+                    <span className="text-slate-500 text-[10px]">{m.unit}</span>
                   </div>
                 ))}
               </div>
@@ -4419,7 +4419,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between text-[9px] font-mono text-slate-500">
+                      <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
                         <span>{p.min}</span>
                         <span className="truncate max-w-[120px] text-slate-400" title={p.description}>
                           {p.description}
@@ -5420,7 +5420,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                     <td className="p-1 border-r border-slate-200 text-right font-mono font-bold text-slate-950">
                       {m.value} {m.unit}
                     </td>
-                    <td className="p-1 font-mono text-[9px] text-slate-700">{m.description || 'Verified'}</td>
+                    <td className="p-1 font-mono text-[10px] text-slate-700">{m.description || 'Verified'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -5461,16 +5461,16 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                   <span className="font-bold text-slate-900 text-[11px]">
                     Mission {idx + 1}: {exp.title}
                   </span>
-                  <span className="font-mono text-slate-500 uppercase text-[9px]">
+                  <span className="font-mono text-slate-500 uppercase text-[10px]">
                     Challenge ID: {exp.id}
                   </span>
                 </div>
                 <p className="text-slate-700 mb-1.5 leading-relaxed m-0">{exp.description}</p>
-                <div className="bg-white border border-slate-200 rounded p-1 mb-1 font-mono text-[9px] text-slate-800">
+                <div className="bg-white border border-slate-200 rounded p-1 mb-1 font-mono text-[10px] text-slate-800">
                   <span className="font-bold text-slate-900">Goal:</span> {exp.goal}
                 </div>
                 <div className="pt-1">
-                  <span className="font-bold text-slate-700 text-[9px] uppercase tracking-wide">
+                  <span className="font-bold text-slate-700 text-[10px] uppercase tracking-wide">
                     Engineer / Student Observations & % Error Calculation:
                   </span>
                   <div className="border-b border-slate-300 h-4 mt-0.5"></div>
@@ -5491,7 +5491,7 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
             <span className="font-bold text-slate-800">Score / Verdict:</span>{' '}
             <span className="border border-slate-400 px-2 py-0.5 rounded font-mono font-bold">[ &nbsp; ] Pass &nbsp; [ &nbsp; ] Revision Required</span>
           </div>
-          <div className="font-mono text-[9px] text-slate-500">
+          <div className="font-mono text-[10px] text-slate-500">
             Powered by LiveSimulators.com (Open Physics & Industrial Standard LMS)
           </div>
         </div>

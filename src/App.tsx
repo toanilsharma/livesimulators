@@ -1,10 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { HomeDepartmentsHub } from './components/HomeDepartmentsHub';
-import { DepartmentPage } from './components/DepartmentPage';
-import { DedicatedSimulatorPage } from './components/DedicatedSimulatorPage';
-import { DedicatedLabPage } from './components/DedicatedLabPage';
 import { WhyInteractive } from './components/WhyInteractive';
 import { HowItWorks } from './components/HowItWorks';
 import { AudiencePillars } from './components/AudiencePillars';
@@ -15,14 +12,24 @@ import { PersonaStageSelector } from './components/PersonaStageSelector';
 import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
 import { CookieBanner } from './components/CookieBanner';
-import { ContactPage } from './components/pages/ContactPage';
-import { AboutPage } from './components/pages/AboutPage';
-import { CookiePolicyPage } from './components/pages/CookiePolicyPage';
-import { DisclaimerPage } from './components/pages/DisclaimerPage';
-import { PrivacyPolicyPage } from './components/pages/PrivacyPolicyPage';
-import { TermsPage } from './components/pages/TermsPage';
-import { ComparisonPage } from './components/pages/ComparisonPage';
-import { NotFoundPage } from './components/pages/NotFoundPage';
+
+const DepartmentPage = lazy(() => import('./components/DepartmentPage').then((m) => ({ default: m.DepartmentPage })));
+const DedicatedSimulatorPage = lazy(() => import('./components/DedicatedSimulatorPage').then((m) => ({ default: m.DedicatedSimulatorPage })));
+const DedicatedLabPage = lazy(() => import('./components/DedicatedLabPage').then((m) => ({ default: m.DedicatedLabPage })));
+const ContactPage = lazy(() => import('./components/pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const AboutPage = lazy(() => import('./components/pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const CookiePolicyPage = lazy(() => import('./components/pages/CookiePolicyPage').then((m) => ({ default: m.CookiePolicyPage })));
+const DisclaimerPage = lazy(() => import('./components/pages/DisclaimerPage').then((m) => ({ default: m.DisclaimerPage })));
+const PrivacyPolicyPage = lazy(() => import('./components/pages/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })));
+const TermsPage = lazy(() => import('./components/pages/TermsPage').then((m) => ({ default: m.TermsPage })));
+const ComparisonPage = lazy(() => import('./components/pages/ComparisonPage').then((m) => ({ default: m.ComparisonPage })));
+const NotFoundPage = lazy(() => import('./components/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+
+const RouteFallback: React.FC = () => (
+  <div className="flex-1 min-h-[60vh] flex items-center justify-center p-8">
+    <div className="w-8 h-8 rounded-full border-2 border-slate-700 border-t-cyan-400 animate-spin" aria-label="Loading view" />
+  </div>
+);
 import { ALL_AVAILABLE_SIMULATORS, FEATURED_ELECTRICAL_SIMULATORS } from './data/simulators';
 import { SimulatorItem, DisciplineId, AudiencePersona, AppRoute } from './types';
 import { parsePathToRoute, routeToPath, navigateTo } from './utils/routes';
@@ -230,6 +237,7 @@ export default function App() {
         </main>
       )}
 
+      <Suspense fallback={<RouteFallback />}>
       {route.view === 'department' && (
         <main className="flex-1 w-full max-w-full overflow-x-clip">
           <DepartmentPage
@@ -357,6 +365,7 @@ export default function App() {
           />
         </main>
       )}
+      </Suspense>
 
       {/* 3. Global Engineering Search Modal */}
       <SearchModal

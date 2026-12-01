@@ -844,7 +844,7 @@ export const DepartmentHeroSandbox: React.FC<DepartmentHeroSandboxProps> = ({
           />
 
           {/* Canvas Bottom Watermark */}
-          <div className="absolute bottom-1.5 right-2 text-[9px] font-mono text-slate-500 pointer-events-none flex items-center gap-1.5">
+          <div className="absolute bottom-1.5 right-2 text-[10px] font-mono text-slate-500 pointer-events-none flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>Float64 Live ODE Kernel Active</span>
           </div>

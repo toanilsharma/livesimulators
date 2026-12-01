@@ -121,7 +121,7 @@ export const RelatedPhysicsConcepts: React.FC<RelatedPhysicsConceptsProps> = ({
               {/* Shared Equation (KaTeX View) */}
               {item.differentialEquationLatex && (
                 <div className="mt-2 p-2 rounded-lg bg-slate-950/80 border border-slate-800/80 overflow-x-auto text-xs text-cyan-300 font-mono">
-                  <div className="text-[9px] uppercase tracking-wider text-slate-400 font-mono mb-1">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-400 font-mono mb-1">
                     Equivalence Equation ({item.sharedMathematicalLaw}):
                   </div>
                   <MathView math={item.differentialEquationLatex} block />

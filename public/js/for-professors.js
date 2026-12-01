@@ -1,13 +1,40 @@
-function copySnippet(slug, title) {
+function copySnippet(slug, title, btnEl) {
   var code = '<iframe src="https://livesimulators.com/simulator/' + slug + '/?embed=1" width="100%" height="600" frameborder="0" title="' + title + '"></iframe>';
-  navigator.clipboard.writeText(code).then(function () {
+
+  function showCopiedFeedback() {
     if (typeof window.__lsTrackEvent === 'function') {
       window.__lsTrackEvent('embed_copy', { simulator: title });
     }
-    alert('Copied iframe embed code for "' + title + '" to clipboard!\n\nPaste this into your Canvas, Moodle, or Blackboard HTML editor.');
-  }).catch(function () {
-    prompt('Copy this iframe embed snippet:', code);
-  });
+    if (btnEl) {
+      var origText = btnEl.getAttribute('data-orig-text') || btnEl.textContent;
+      btnEl.setAttribute('data-orig-text', origText);
+      btnEl.textContent = '✓ Copied!';
+      btnEl.style.borderColor = 'rgba(16, 185, 129, 0.6)';
+      btnEl.style.color = '#34d399';
+      setTimeout(function () {
+        btnEl.textContent = origText;
+        btnEl.style.borderColor = '';
+        btnEl.style.color = '';
+      }, 2200);
+    }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(showCopiedFeedback).catch(function () {
+      var ta = document.createElement('textarea');
+      ta.value = code;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showCopiedFeedback();
+    });
+  } else {
+    showCopiedFeedback();
+  }
 }
 
 function handleWalkthroughSubmit(e) {
@@ -59,7 +86,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var slug = btn.getAttribute('data-copy-slug');
       var title = btn.getAttribute('data-copy-title');
       if (slug && title) {
-        copySnippet(slug, title);
+        copySnippet(slug, title, btn);
       }
     });
   });

@@ -15,6 +15,7 @@ import {
 import { FEATURED_ELECTRICAL_SIMULATORS } from '../data/simulators';
 import { SimulatorItem } from '../types';
 import { MathView } from './MathView';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface ConceptDiscoveryProps {
   onLaunchSimulator: (simulator: SimulatorItem) => void;
@@ -46,6 +47,7 @@ export const ConceptDiscovery: React.FC<ConceptDiscoveryProps> = ({
   onLaunchSimulator,
   onExploreSection,
 }) => {
+  const { isLight } = useTheme();
   const [selectedUpcoming, setSelectedUpcoming] = useState<ConceptItem | null>(null);
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
@@ -259,11 +261,20 @@ export const ConceptDiscovery: React.FC<ConceptDiscoveryProps> = ({
     : concepts.filter(c => c.disciplineCategory.toLowerCase() === filterCategory.toLowerCase());
 
   return (
-    <section id="concept-discovery" className="py-20 lg:py-28 border-b border-slate-800/90 bg-[#070c16] relative overflow-hidden">
+    <section
+      id="concept-discovery"
+      className={`py-20 lg:py-28 border-b relative overflow-hidden ${
+        isLight ? 'border-slate-200 bg-slate-50' : 'border-slate-800/90 bg-[#070c16]'
+      }`}
+    >
       {/* Background Tech Texture */}
       <div className="absolute inset-0 bg-tech-grid opacity-20 pointer-events-none" />
-      <div className="absolute top-1/4 right-10 w-[500px] h-[500px] bg-cyan-950/10 rounded-full blur-[160px] pointer-events-none" />
-      <div className="absolute bottom-10 left-10 w-[450px] h-[450px] bg-amber-950/10 rounded-full blur-[150px] pointer-events-none" />
+      {!isLight && (
+        <>
+          <div className="absolute top-1/4 right-10 w-[500px] h-[500px] bg-cyan-950/10 rounded-full blur-[160px] pointer-events-none" />
+          <div className="absolute bottom-10 left-10 w-[450px] h-[450px] bg-amber-950/10 rounded-full blur-[150px] pointer-events-none" />
+        </>
+      )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-12">
         
@@ -385,7 +396,7 @@ export const ConceptDiscovery: React.FC<ConceptDiscoveryProps> = ({
                         <div className="w-full h-3 rounded-full bg-slate-800 overflow-hidden p-0.5">
                           <div className="h-full bg-amber-500 rounded-full w-3/4 group-hover:w-full transition-all duration-700" />
                         </div>
-                        <div className="text-[9px] font-mono text-slate-500 flex justify-between pt-1">
+                        <div className="text-[10px] font-mono text-slate-500 flex justify-between pt-1">
                           <span>Inverter Online</span>
                           <span>100%</span>
                         </div>

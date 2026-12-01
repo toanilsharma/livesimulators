@@ -54,7 +54,7 @@ export const WorkedCalculationDrawer: React.FC<WorkedCalculationDrawerProps> = (
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-slate-850/80 transition-colors focus:outline-none group select-none"
+        className="w-full px-3 py-2 flex items-center justify-between text-left hover:bg-slate-850/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 group select-none"
         aria-expanded={isOpen}
         title="Toggle live step-by-step mathematical substitution drawer"
       >
@@ -115,7 +115,7 @@ export const WorkedCalculationDrawer: React.FC<WorkedCalculationDrawerProps> = (
                     <span className="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-[10px]">1</span>
                     <span>Symbolic Formula</span>
                   </span>
-                  <span className="text-[9px] font-mono text-slate-500">KaTeX Form</span>
+                  <span className="text-[10px] font-mono text-slate-500">KaTeX Form</span>
                 </div>
                 <div className="py-2 px-1 text-center bg-slate-950/80 rounded border border-slate-800/60 overflow-x-auto custom-scrollbar">
                   <MathView math={calculation.symbolicLatex} displayMode={true} />
@@ -134,13 +134,13 @@ export const WorkedCalculationDrawer: React.FC<WorkedCalculationDrawerProps> = (
                     <span className="w-4 h-4 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-[10px]">2</span>
                     <span>Live Substitution</span>
                   </span>
-                  <span className="text-[9px] font-mono text-slate-500">Live 100ms</span>
+                  <span className="text-[10px] font-mono text-slate-500">Live 100ms</span>
                 </div>
                 <div className="py-2 px-1 text-center bg-slate-950/80 rounded border border-slate-800/60 overflow-x-auto custom-scrollbar">
                   <MathView math={calculation.substitutionLatex} displayMode={true} />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-1 text-[9px] font-mono text-slate-300">
+              <div className="flex flex-wrap gap-1 text-[10px] font-mono text-slate-300">
                 {calculation.parameterHighlights.map((ph, idx) => (
                   <span key={idx} className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-300">
                     <strong className="text-amber-400">{ph.symbol}:</strong> {ph.value} {ph.unit}
@@ -157,7 +157,7 @@ export const WorkedCalculationDrawer: React.FC<WorkedCalculationDrawerProps> = (
                     <span className={`w-4 h-4 rounded-full ${badge.bg} ${badge.text} flex items-center justify-center text-[10px]`}>3</span>
                     <span>Operating Regime</span>
                   </span>
-                  <span className={`text-[9px] font-mono font-bold uppercase ${badge.text}`}>
+                  <span className={`text-[10px] font-mono font-bold uppercase ${badge.text}`}>
                     {calculation.regime}
                   </span>
                 </div>

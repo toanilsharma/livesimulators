@@ -9,6 +9,7 @@ import {
   GraduationCap, 
   ShieldCheck 
 } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
 
 export interface FaqItem {
   question: string;
@@ -56,6 +57,7 @@ export const HOME_FAQ_DATA: FaqItem[] = [
 ];
 
 export const HomeFaq: React.FC = () => {
+  const { isLight } = useTheme();
   const [openIndexes, setOpenIndexes] = useState<Record<number, boolean>>({
     0: true, // First item open by default for immediate preview
     1: false,
@@ -72,11 +74,15 @@ export const HomeFaq: React.FC = () => {
   return (
     <section
       id="faq"
-      className="py-16 sm:py-20 lg:py-24 border-b border-slate-800/80 bg-[#070c16] relative scroll-mt-20 overflow-hidden w-full"
+      className={`py-16 sm:py-20 lg:py-24 border-b relative scroll-mt-20 overflow-hidden w-full ${
+        isLight ? 'border-slate-200 bg-slate-50' : 'border-slate-800/80 bg-[#070c16]'
+      }`}
       aria-label="Frequently Asked Technical Questions"
     >
       {/* Background Ambience */}
-      <div className="absolute top-1/4 right-1/4 w-[600px] h-[350px] bg-cyan-950/10 rounded-full blur-[140px] pointer-events-none" />
+      {!isLight && (
+        <div className="absolute top-1/4 right-1/4 w-[600px] h-[350px] bg-cyan-950/10 rounded-full blur-[140px] pointer-events-none" />
+      )}
 
       {/* Screen-fitting fluid container */}
       <div className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 relative z-10 space-y-10 sm:space-y-12">
@@ -111,7 +117,7 @@ export const HomeFaq: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleFaq(index)}
-                  className="w-full flex items-start justify-between gap-4 text-left group cursor-pointer focus:outline-none"
+                  className="w-full flex items-start justify-between gap-4 text-left group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 rounded-lg"
                   aria-expanded={isOpen}
                 >
                   <div className="space-y-1 pr-2">

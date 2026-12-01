@@ -392,7 +392,7 @@ export const CivilLab: React.FC = () => {
                   <span className="font-mono text-[10px] text-pink-400 uppercase tracking-wider font-semibold">
                     {mode.category}
                   </span>
-                  <span className="font-mono text-[9px] text-slate-400">
+                  <span className="font-mono text-[10px] text-slate-400">
                     {mode.standards.split('•')[0]}
                   </span>
                 </div>
@@ -785,7 +785,7 @@ export const CivilLab: React.FC = () => {
                         <button
                           key={s}
                           onClick={() => setSoilType(s as any)}
-                          className={`py-1 px-1 rounded text-[9px] uppercase border transition-colors ${
+                          className={`py-1 px-1 rounded text-[10px] uppercase border transition-colors ${
                             soilType === s
                               ? 'bg-pink-500/20 border-pink-500 text-pink-200'
                               : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'

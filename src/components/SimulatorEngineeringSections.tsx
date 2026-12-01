@@ -242,7 +242,7 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
                   <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Canonical Governing Equation ({simulator.physicalLaw})</span>
                 </span>
-                <span className="text-slate-500 text-[9px] font-normal hidden sm:inline">60 FPS Double-Precision Solver</span>
+                <span className="text-slate-500 text-[10px] font-normal hidden sm:inline">60 FPS Double-Precision Solver</span>
               </div>
               <div className="py-1.5 px-3 rounded-lg bg-slate-950/90 border border-slate-800 overflow-x-auto custom-scrollbar">
                 <MathView math={simulator.governingEquation} block className="text-cyan-300 text-sm sm:text-base font-bold" />

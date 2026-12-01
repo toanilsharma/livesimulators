@@ -292,7 +292,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <a
           href="/"
           onClick={handleGoHome}
-          className="flex items-center gap-2.5 group focus:outline-none shrink-0"
+          className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 rounded-lg shrink-0"
           id="brand-logo"
         >
           <div
@@ -313,7 +313,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               LIVE<span className={isLight ? 'text-sky-600' : 'text-cyan-400'}>SIMULATORS</span>
             </span>
             <span
-              className={`hidden sm:block text-[9px] font-mono tracking-[0.16em] uppercase mt-0.5 ${
+              className={`hidden sm:block text-[10px] font-mono tracking-[0.16em] uppercase mt-0.5 ${
                 isLight ? 'text-slate-500' : 'text-slate-500'
               }`}
             >
@@ -572,7 +572,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <FlaskConical className={`w-3.5 h-3.5 ${isLight ? 'text-amber-600' : 'text-amber-400'}`} />
               <span>Industrial Labs</span>
               <span
-                className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold tracking-wider ${
+                className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-bold tracking-wider ${
                   isLight
                     ? 'bg-amber-100 text-amber-800 border border-amber-300'
                     : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
@@ -940,7 +940,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <FlaskConical className="w-3 h-3" />
                 <span>Industrial Labs</span>
               </span>
-              <span className="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-500/50 text-[9px] font-mono text-amber-300 font-black">
+              <span className="px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-500/50 text-[10px] font-mono text-amber-300 font-black">
                 PRO SUITES
               </span>
             </div>
@@ -1028,7 +1028,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="pt-2">
             <button
-              onClick={() => scrollToSection('engineering-departments')}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (currentPath === '/' || currentPath === '') {
+                  scrollToSection('engineering-departments');
+                } else {
+                  onOpenSearch();
+                }
+              }}
               className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm font-display shadow-lg shadow-cyan-950"
             >
               <span>Explore All Simulators</span>
@@ -1039,14 +1046,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       )}
     </header>
 
-    {/* Floating Back-to-Top Pill on Long Scroll */}
+    {/* Floating Back-to-Top Pill on Long Scroll (bottom-left to never overlap CookieBanner) */}
     {showBackToTop && !mobileMenuOpen && (
       <button
         type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label="Scroll back to top"
         title="Back to top"
-        className={`fixed bottom-5 right-5 z-40 flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-mono font-semibold shadow-lg transition-all hover:-translate-y-0.5 ${
+        className={`fixed bottom-5 left-5 z-40 flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-mono font-semibold shadow-lg transition-all hover:-translate-y-0.5 ${
           isLight
             ? 'bg-white/95 border-slate-300 text-slate-800 hover:bg-slate-100 shadow-slate-900/10'
             : 'bg-[#070b14]/95 border-white/[0.14] text-slate-200 hover:text-white hover:border-cyan-400/50 shadow-black/60'

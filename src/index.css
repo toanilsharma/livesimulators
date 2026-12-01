@@ -7,6 +7,14 @@
     box-sizing: border-box;
   }
 
+  html {
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
   html,
   body,
   #root {
@@ -153,6 +161,14 @@ details > summary::-webkit-details-marker {
     margin: 8mm 10mm;
   }
 
+  html {
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
   html,
   body,
   #root {
@@ -277,22 +293,39 @@ html[data-theme="light"] [class*="via-transparent"] {
   background-image: none !important;
 }
 
-/* Subtle semantic daylight tints for key callout cards */
+/* Subtle semantic daylight tints for key callout cards & 950 badges */
 html[data-theme="light"] [class*="from-cyan-950"],
-html[data-theme="light"] [class*="from-sky-950"] {
+html[data-theme="light"] [class*="from-sky-950"],
+html[data-theme="light"] [class*="bg-cyan-950"]:not(.pointer-events-none):not(.bg-scope-screen),
+html[data-theme="light"] [class*="bg-sky-950"]:not(.pointer-events-none):not(.bg-scope-screen),
+html[data-theme="light"] [class*="bg-blue-950"]:not(.pointer-events-none):not(.bg-scope-screen) {
   background-color: #f0f9ff !important;
 }
 
-html[data-theme="light"] [class*="from-rose-950"] {
+html[data-theme="light"] [class*="from-rose-950"],
+html[data-theme="light"] [class*="bg-rose-950"]:not(.pointer-events-none):not(.bg-scope-screen),
+html[data-theme="light"] [class*="bg-red-950"]:not(.pointer-events-none):not(.bg-scope-screen) {
   background-color: #fff1f2 !important;
 }
 
-html[data-theme="light"] [class*="from-amber-950"] {
+html[data-theme="light"] [class*="bg-pink-950"]:not(.pointer-events-none):not(.bg-scope-screen) {
+  background-color: #fdf2f8 !important;
+}
+
+html[data-theme="light"] [class*="from-amber-950"],
+html[data-theme="light"] [class*="bg-amber-950"]:not(.pointer-events-none):not(.bg-scope-screen) {
   background-color: #fffbeb !important;
 }
 
-html[data-theme="light"] [class*="from-emerald-950"] {
+html[data-theme="light"] [class*="from-emerald-950"],
+html[data-theme="light"] [class*="bg-emerald-950"]:not(.pointer-events-none):not(.bg-scope-screen) {
   background-color: #ecfdf5 !important;
+}
+
+html[data-theme="light"] [class*="bg-purple-950"]:not(.pointer-events-none):not(.bg-scope-screen),
+html[data-theme="light"] [class*="bg-violet-950"]:not(.pointer-events-none):not(.bg-scope-screen),
+html[data-theme="light"] [class*="bg-indigo-950"]:not(.pointer-events-none):not(.bg-scope-screen) {
+  background-color: #f5f3ff !important;
 }
 
 /* Crisp Daylight Borders */
@@ -358,6 +391,12 @@ html[data-theme="light"] .text-red-400 {
   color: #be123c !important;
 }
 
+html[data-theme="light"] .text-pink-200,
+html[data-theme="light"] .text-pink-300,
+html[data-theme="light"] .text-pink-400 {
+  color: #be185d !important;
+}
+
 html[data-theme="light"] .text-purple-200,
 html[data-theme="light"] .text-purple-300,
 html[data-theme="light"] .text-purple-400,
@@ -396,11 +435,13 @@ html[data-theme="light"] footer {
   border-color: #cbd5e1 !important;
 }
 
-html[data-theme="light"] ::-webkit-scrollbar-track {
+html[data-theme="light"] ::-webkit-scrollbar-track,
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-track {
   background: #f1f5f9;
 }
 
-html[data-theme="light"] ::-webkit-scrollbar-thumb {
+html[data-theme="light"] ::-webkit-scrollbar-thumb,
+html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb {
   background: #cbd5e1;
 }
 

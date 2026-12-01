@@ -5607,7 +5607,7 @@ export const SimulatorCardPreview: React.FC<SimulatorCardPreviewProps> = ({
       {/* High-Tech HUD Badges */}
       {showFps && (
         <div className="absolute top-1 right-1 flex items-center gap-1">
-          <span className="flex items-center gap-1 px-1 py-0.2 rounded bg-slate-950/85 border border-slate-800 text-[8px] font-mono font-bold text-emerald-400 backdrop-blur-sm">
+          <span className="flex items-center gap-1 px-1 py-0.2 rounded bg-slate-950/85 border border-slate-800 text-[10px] font-mono font-bold text-emerald-400 backdrop-blur-sm">
             <span className="w-1 h-1 rounded-full bg-emerald-400 animate-pulse" />
             <span>60 FPS</span>
           </span>

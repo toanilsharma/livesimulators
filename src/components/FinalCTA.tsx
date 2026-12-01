@@ -115,7 +115,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
 
         {/* Mid-Left: Oscillating Analog Waveform */}
         <div className="absolute top-1/2 -translate-y-1/2 left-4 sm:left-8 lg:left-16 hidden md:block">
-          <div className="font-mono text-[9px] text-slate-500 mb-1 flex items-center gap-1.5">
+          <div className="font-mono text-[10px] text-slate-500 mb-1 flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-ping" />
             <span>CH1: DAMPED RESONANCE v(t)</span>
           </div>
@@ -137,7 +137,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
 
         {/* Mid-Right: Instrumentation 4-20mA Signal & DAC Pulse */}
         <div className="absolute top-1/2 -translate-y-1/2 right-4 sm:right-8 lg:right-16 hidden md:block text-right">
-          <div className="font-mono text-[9px] text-slate-500 mb-1 flex items-center justify-end gap-1.5">
+          <div className="font-mono text-[10px] text-slate-500 mb-1 flex items-center justify-end gap-1.5">
             <span>TRANSMITTER LOOP: 4–20 mA</span>
             <span className="w-1.5 h-1.5 rounded-full bg-sky-400" />
           </div>

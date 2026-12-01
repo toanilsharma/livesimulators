@@ -1,6 +1,6 @@
 // Guided Learning Experiments and First-Principles Educational Modules
 // Empowers users to learn core physical laws and engineering mechanics interactively
-// Calibrated for all 44 simulators to guarantee zero occurrences of "Guided Labs 0"
+// Calibrated for all 52 simulators to guarantee zero occurrences of "Guided Labs 0"
 import { SimulatorItem, GuidedExperiment } from '../types';
 
 export type { GuidedExperiment };
@@ -2487,7 +2487,7 @@ export const SIMULATOR_EXPERIMENTS: Record<string, GuidedExperiment[]> = {
 };
 
 /**
- * Universal Experiment Resolver: Guaranteed 3 Progressive Missions for ALL 44 Simulators!
+ * Universal Experiment Resolver: Guaranteed 3 Progressive Missions for ALL 52 Simulators!
  * Completely eliminates any occurrence of "Guided Labs 0".
  */
 export function getSimulatorExperiments(

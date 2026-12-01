@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Activity,
   Mail,
@@ -47,6 +47,20 @@ export const Footer: React.FC<FooterProps> = ({
   const [contactEmail, setContactEmail] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+
+  useEffect(() => {
+    if (!contactModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setContactModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [contactModalOpen]);
 
   const handleCopyShareLink = () => {
     if (navigator?.clipboard?.writeText) {
@@ -630,6 +644,14 @@ export const Footer: React.FC<FooterProps> = ({
             </span>
             <span>•</span>
             <span>OPEN ACADEMIC ACCESS</span>
+            <span>•</span>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('livesimulators:open_cookie_banner'))}
+              className="hover:text-cyan-400 underline-offset-2 hover:underline transition-colors"
+            >
+              Privacy Settings
+            </button>
           </div>
 
           <div>
