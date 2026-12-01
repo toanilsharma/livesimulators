@@ -242,6 +242,8 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     return 1.0;
   });
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [showShortcutsModal, setShowShortcutsModal] = useState<boolean>(false);
+  const [ghostSnapshotUrl, setGhostSnapshotUrl] = useState<string | null>(null);
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'telemetry' | 'derivation' | 'standards' | 'insights' | 'curriculum' | 'experiments'>('telemetry');
   const [activeIntelTab, setActiveIntelTab] = useState<'insight' | 'theory' | 'equivalents' | 'telemetry' | 'standards' | 'curriculum'>('insight');
@@ -610,6 +612,64 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
     };
     document.addEventListener('fullscreenchange', handleFsChange);
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  // Clear pinned A/B ghost reference when switching simulators
+  useEffect(() => {
+    setGhostSnapshotUrl(null);
+  }, [simulator.id]);
+
+  const toggleGhostReference = () => {
+    if (ghostSnapshotUrl) {
+      setGhostSnapshotUrl(null);
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      setGhostSnapshotUrl(canvas.toDataURL('image/png'));
+    } catch {
+      // Ignore canvas export errors (e.g., tainted or zero-size canvas)
+    }
+  };
+
+  // Global workbench keyboard shortcuts (Space, R, F, ?, Escape)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setShowShortcutsModal((prev) => !prev);
+        return;
+      }
+      if (e.key === 'Escape') {
+        setShowShortcutsModal(false);
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setIsRunning((prev) => !prev);
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        handleResetDefaults();
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   // ResizeObserver to ensure canvas ALWAYS fits its parent container pixel-for-pixel
@@ -3833,6 +3893,32 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
               )}
             </div>
 
+            {/* A/B Ghost Reference Snapshot Overlay */}
+            <button
+              data-nosnippet="true"
+              onClick={toggleGhostReference}
+              className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${
+                ghostSnapshotUrl
+                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                  : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-300 hover:text-white'
+              }`}
+              title={ghostSnapshotUrl ? 'Clear pinned A/B reference overlay' : 'Pin current frame as A/B ghost reference overlay'}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>{ghostSnapshotUrl ? 'Clear Ref' : 'Pin Ref'}</span>
+            </button>
+
+            {/* Keyboard Shortcuts Cheat-Sheet */}
+            <button
+              data-nosnippet="true"
+              onClick={() => setShowShortcutsModal(true)}
+              className="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-cyan-300 text-xs font-mono font-bold transition-colors"
+              title="Keyboard Shortcuts (?)"
+              aria-label="Keyboard Shortcuts"
+            >
+              ?
+            </button>
+
             {/* Fullscreen Toggle */}
             <button
               data-nosnippet="true"
@@ -4039,6 +4125,20 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                 isProjectorMode ? 'bg-white' : (isCrtMode ? 'bg-[#021006] shadow-[inset_0_0_80px_rgba(34,197,94,0.12)]' : 'bg-[#060b13]')
               }`}
             >
+              {ghostSnapshotUrl && (
+                <>
+                  <img
+                    src={ghostSnapshotUrl}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-contain opacity-35 pointer-events-none z-10 select-none"
+                  />
+                  <div className="absolute top-3 left-3 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-950/85 border border-amber-500/40 text-[10px] font-mono font-bold text-amber-300 shadow-lg">
+                    <Layers className="w-3 h-3" />
+                    <span>A/B GHOST REFERENCE ACTIVE</span>
+                  </div>
+                </>
+              )}
               {/* Embed mode floating quick controls */}
               {isEmbedMode && (
                 <div className="absolute top-2 right-2 z-40 flex items-center gap-1.5 bg-slate-950/85 backdrop-blur-md border border-slate-800 rounded-lg px-2.5 py-1 shadow-lg text-[11px] font-mono">
@@ -5268,6 +5368,54 @@ export const DedicatedSimulatorPage: React.FC<DedicatedSimulatorPageProps> = ({
                   Done
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Keyboard Shortcuts Cheat-Sheet Modal */}
+      {showShortcutsModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+          onClick={() => setShowShortcutsModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shortcuts-modal-title"
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-950/60">
+              <h2 id="shortcuts-modal-title" className="text-sm font-bold text-white m-0">
+                Workbench Keyboard Shortcuts
+              </h2>
+              <button
+                onClick={() => setShowShortcutsModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                aria-label="Close keyboard shortcuts"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-2.5 text-xs">
+              {[
+                { key: 'Space', desc: 'Play / Pause simulation' },
+                { key: 'R', desc: 'Reset parameters to defaults' },
+                { key: 'F', desc: 'Toggle fullscreen workbench' },
+                { key: '?', desc: 'Show or hide this shortcuts guide' },
+                { key: 'Esc', desc: 'Close modal / exit fullscreen' },
+              ].map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between py-1.5 border-b border-slate-800/70 last:border-b-0"
+                >
+                  <span className="text-slate-300">{item.desc}</span>
+                  <kbd className="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-cyan-300 font-mono text-[11px] font-bold">
+                    {item.key}
+                  </kbd>
+                </div>
+              ))}
             </div>
           </div>
         </div>

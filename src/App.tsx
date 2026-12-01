@@ -13,6 +13,7 @@ import { Footer } from './components/Footer';
 import { SearchModal } from './components/SearchModal';
 import { CookieBanner } from './components/CookieBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { NetworkStatusBanner } from './components/NetworkStatusBanner';
 
 const DepartmentPage = lazy(() => import('./components/DepartmentPage').then((m) => ({ default: m.DepartmentPage })));
 const DedicatedSimulatorPage = lazy(() => import('./components/DedicatedSimulatorPage').then((m) => ({ default: m.DedicatedSimulatorPage })));
@@ -401,6 +402,9 @@ export default function App() {
       {route.view !== 'embed' && (
         <CookieBanner onNavigateToCookiePolicy={handleNavigateToCookiePolicy} />
       )}
+
+      {/* 6. Offline Resilience Notice */}
+      <NetworkStatusBanner />
     </div>
     </ThemeProvider>
   );

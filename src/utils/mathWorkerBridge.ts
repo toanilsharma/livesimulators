@@ -28,14 +28,18 @@ export class MathWorkerBridge {
   private latestMetrics: SimulationMetric[] = [];
   private isTerminated: boolean = false;
   private pendingParams: { simulatorType: string; params: Record<string, number>; t?: number } | null = null;
+  private lastKnownConfig: { simulatorType: string; params: Record<string, number>; t?: number } | null = null;
   private postScheduled: boolean = false;
+  private restartCount: number = 0;
+  private readonly maxRestarts: number = 3;
+  private workerFailed: boolean = false;
 
   constructor() {
     this.initWorker();
   }
 
   private initWorker() {
-    if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+    if (typeof window === 'undefined' || typeof Worker === 'undefined' || this.isTerminated) {
       return;
     }
 
@@ -44,11 +48,54 @@ export class MathWorkerBridge {
       this.worker = new Worker('/math.worker.js');
       this.worker.onmessage = this.handleMessage.bind(this);
       this.worker.onerror = (err) => {
-        console.warn('[MathWorkerBridge] Web Worker error, falling back:', err);
+        console.warn('[MathWorkerBridge] Web Worker error, attempting recovery:', err);
+        this.recoverWorker();
       };
+      this.worker.onmessageerror = (err) => {
+        console.warn('[MathWorkerBridge] Web Worker message error, attempting recovery:', err);
+        this.recoverWorker();
+      };
+      this.workerFailed = false;
     } catch (e) {
       console.warn('[MathWorkerBridge] Could not initialize Web Worker directly:', e);
+      this.workerFailed = true;
     }
+  }
+
+  private recoverWorker() {
+    if (this.isTerminated) return;
+    if (this.worker) {
+      try {
+        this.worker.terminate();
+      } catch {}
+      this.worker = null;
+    }
+    if (this.restartCount >= this.maxRestarts) {
+      this.workerFailed = true;
+      console.error('[MathWorkerBridge] Max worker recovery attempts reached.');
+      return;
+    }
+    this.restartCount += 1;
+    this.initWorker();
+    if (this.worker && this.lastKnownConfig) {
+      const { simulatorType, params, t } = this.lastKnownConfig;
+      this.worker.postMessage({
+        type: 'SET_PARAMS',
+        simulatorType,
+        params,
+        t,
+      });
+    }
+  }
+
+  public restart() {
+    this.restartCount = 0;
+    this.workerFailed = false;
+    this.recoverWorker();
+  }
+
+  public hasWorkerFailed(): boolean {
+    return this.workerFailed;
   }
 
   private handleMessage(event: MessageEvent) {
@@ -74,6 +121,7 @@ export class MathWorkerBridge {
    * guaranteeing instantaneous slider responsiveness (< 1ms INP).
    */
   public setParams(simulatorType: string, params: Record<string, number>, t?: number) {
+    this.lastKnownConfig = { simulatorType, params, t };
     this.pendingParams = { simulatorType, params, t };
     if (!this.postScheduled) {
       this.postScheduled = true;
