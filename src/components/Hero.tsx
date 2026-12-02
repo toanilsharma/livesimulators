@@ -2089,7 +2089,7 @@ export const Hero: React.FC<HeroProps> = ({
   }, [activeDept, scenario, isRunning, simSpeed, elecFreq, mechRpm, civilLoad, pidSetpoint, chemTemp, semiBias, hoverPos, isLight]);
 
   return (
-    <section className="relative overflow-hidden pt-8 pb-14 lg:py-16 border-b border-slate-800/80 bg-gradient-to-b from-[#050912] via-[#070e1c] to-[#080d16]">
+    <section className="relative overflow-hidden pt-4 pb-12 lg:pt-6 lg:pb-14 border-b border-slate-800/80 bg-gradient-to-b from-[#050912] via-[#070e1c] to-[#080d16]">
       {/* High-Tech Ambient Ion Glows */}
       <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-[550px] h-[340px] bg-cyan-950/20 rounded-full blur-[130px] pointer-events-none" />
       <div className="absolute top-1/3 right-10 w-[450px] h-[380px] bg-amber-950/15 rounded-full blur-[120px] pointer-events-none" />
