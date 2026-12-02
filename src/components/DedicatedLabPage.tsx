@@ -211,7 +211,7 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
         )}
 
         <iframe
-          src={lab.embedUrl.includes('?') ? `${lab.embedUrl}&embed=1` : `${lab.embedUrl}?embed=1`}
+          src={lab.embedUrl}
           title={lab.name}
           onLoad={() => setIframeLoading(false)}
           className="w-full h-full border-0 block"
