@@ -184,8 +184,8 @@ export default function App() {
       {/* Dynamic Schema.org JSON-LD Structured Data Injection for Head & Crawlers */}
       <JsonLd route={route} />
 
-      {/* 1. Global Navigation Bar (omitted in LMS embed iframe and dedicated full-bleed /lab/* workbench) */}
-      {route.view !== 'embed' && route.view !== 'lab' && (
+      {/* 1. Global Navigation Bar (omitted only in LMS embed iframe) */}
+      {route.view !== 'embed' && (
         <Navbar
           onOpenSearch={() => {
             setSearchInitialQuery('');

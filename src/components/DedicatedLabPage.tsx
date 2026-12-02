@@ -37,6 +37,32 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
   const [embedHeight, setEmbedHeight] = useState('750');
 
   useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement && !isFullscreen) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {
+          setIsFullscreen(true);
+        });
+      } else {
+        setIsFullscreen(true);
+      }
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {
+        setIsFullscreen(false);
+      });
+    } else {
+      setIsFullscreen(false);
+    }
+  };
+
+  useEffect(() => {
     if (!showEmbedModal) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -166,7 +192,7 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
             )}
 
             <button
-              onClick={() => setIsFullscreen(!isFullscreen)}
+              onClick={toggleFullscreen}
               title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Workbench'}
               className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors flex items-center gap-1.5 bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/35 text-cyan-300"
             >
@@ -189,7 +215,7 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
       {/* Edge-to-Edge Full-Bleed Workbench Frame */}
       <div
         className={`relative w-full bg-[#050811] overflow-hidden ${
-          isFullscreen ? 'flex-1' : 'h-[calc(100vh-40px)] min-h-[620px] border-b border-white/[0.08]'
+          isFullscreen ? 'flex-1' : 'h-[calc(100vh-104px)] min-h-[620px] border-b border-white/[0.08]'
         }`}
       >
         {iframeLoading && (

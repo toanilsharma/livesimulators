@@ -777,15 +777,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Primary Navigation CTA (context-aware: scrolls on home, opens Simulators menu on subpages) */}
           <a
-            href="/#engineering-departments"
+            href="/#departments-hub"
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
                 e.preventDefault();
-                if (currentPath === '/' || currentPath === '') {
-                  scrollToSection('engineering-departments');
-                } else {
-                  setActiveDropdown((prev) => (prev === 'simulators' ? null : 'simulators'));
-                }
+                scrollToSection('departments-hub');
               }
             }}
             className={`hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all font-display shrink-0 ${
@@ -1031,9 +1027,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => {
                 setMobileMenuOpen(false);
                 if (currentPath === '/' || currentPath === '') {
-                  scrollToSection('engineering-departments');
+                  scrollToSection('departments-hub');
                 } else {
-                  onOpenSearch();
+                  scrollToSection('departments-hub');
                 }
               }}
               className="w-full min-h-[48px] flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-cyan-500 text-slate-950 font-bold text-sm font-display shadow-lg shadow-cyan-950"
