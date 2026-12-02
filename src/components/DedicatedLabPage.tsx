@@ -1,9 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ArrowLeft,
-  Maximize2,
-  Minimize2,
-  Share2,
   Check,
   ShieldCheck,
   CheckCircle2,
@@ -26,41 +22,13 @@ interface DedicatedLabPageProps {
   onBack: () => void;
 }
 
-export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBack }) => {
+export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId }) => {
   const { isLight } = useTheme();
   const lab = LABS.find((l) => l.id === labId) || LABS[0];
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [iframeLoading, setIframeLoading] = useState(true);
   const [showEmbedModal, setShowEmbedModal] = useState(false);
   const [embedCopied, setEmbedCopied] = useState(false);
   const [embedHeight, setEmbedHeight] = useState('750');
-
-  useEffect(() => {
-    const onFsChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, []);
-
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement && !isFullscreen) {
-      if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {
-          setIsFullscreen(true);
-        });
-      } else {
-        setIsFullscreen(true);
-      }
-    } else if (document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {
-        setIsFullscreen(false);
-      });
-    } else {
-      setIsFullscreen(false);
-    }
-  };
 
   useEffect(() => {
     if (!showEmbedModal) return;
@@ -76,148 +44,16 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
     };
   }, [showEmbedModal]);
 
-  const handleCopyLink = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    }
-  };
-
-  const stripBtnCls =
-    'px-2 py-0.5 rounded-md border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white text-[11px] font-mono transition-colors flex items-center gap-1.5';
-
-  const scrollToOverview = () => {
-    const el = document.getElementById('lab-overview');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
     <div
       className={`w-full ${
-        isFullscreen
-          ? 'fixed inset-0 z-50 overflow-hidden bg-[#050811] text-slate-100 flex flex-col'
-          : isLight
-            ? 'min-h-screen bg-slate-50 text-slate-900'
-            : 'min-h-screen bg-[#070b14] text-slate-100'
+        isLight
+          ? 'min-h-screen bg-slate-50 text-slate-900'
+          : 'min-h-screen bg-[#070b14] text-slate-100'
       }`}
     >
-      {/* Unified 40px Lab Workbench Bar (replaces main Navbar on /lab/* to maximize viewport) */}
-      <div className="sticky top-0 z-40 w-full border-b shrink-0 bg-[#04070e]/95 backdrop-blur-xl border-white/[0.08] text-slate-200">
-        <div className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 h-10 flex items-center justify-between gap-3">
-          {/* Left: Compact Brand + Breadcrumbs + Standards Tag */}
-          <div className="flex items-center gap-2 text-xs font-medium min-w-0">
-            <button
-              onClick={onBack}
-              className="flex items-center gap-1.5 text-white hover:text-cyan-400 transition-colors shrink-0 font-display font-bold tracking-tight"
-              title="Back to LiveSimulators Home"
-            >
-              <span className="w-6 h-6 rounded-md bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center">
-                <Activity className="w-3.5 h-3.5 text-cyan-400" />
-              </span>
-              <span className="hidden sm:inline">
-                LIVE<span className="text-cyan-400">SIMULATORS</span>
-              </span>
-            </button>
-            <span className="text-slate-700 shrink-0 hidden sm:inline">|</span>
-            <button
-              onClick={onBack}
-              className="text-slate-400 hover:text-cyan-400 transition-colors flex items-center gap-1 shrink-0"
-            >
-              <ArrowLeft className="w-3 h-3" />
-              <span>Labs</span>
-            </button>
-            <span className="text-slate-600 shrink-0">/</span>
-            <span className="font-semibold truncate max-w-[160px] sm:max-w-[280px] text-white">
-              {lab.name}
-            </span>
-            <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border shrink-0 bg-white/[0.04] border-white/[0.08] text-slate-400">
-              <Award className="w-3 h-3 text-cyan-400" />
-              <span>{lab.standardBadge}</span>
-            </span>
-          </div>
-
-          {/* Right: Compact Utility Controls */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {!isFullscreen && (
-              <button
-                type="button"
-                onClick={scrollToOverview}
-                title="Jump to included modules and technical specs"
-                className={stripBtnCls}
-              >
-                <Layers className="w-3 h-3 text-cyan-400" />
-                <span className="hidden md:inline">Specs &amp; Modules ↓</span>
-              </button>
-            )}
-
-            <button
-              onClick={handleCopyLink}
-              title="Copy link to lab"
-              className={stripBtnCls}
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="w-3 h-3 text-emerald-400" />
-                  <span className="text-emerald-400">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Share2 className="w-3 h-3 opacity-70" />
-                  <span className="hidden sm:inline">Share</span>
-                </>
-              )}
-            </button>
-
-            <button
-              onClick={() => setShowEmbedModal(true)}
-              title="Embed this industrial lab into Canvas, Moodle, or Blackboard LMS"
-              className={stripBtnCls}
-            >
-              <Code className="w-3 h-3 text-purple-400" />
-              <span className="hidden sm:inline">Embed</span>
-            </button>
-
-            {(lab.standaloneUrl || lab.embedUrl) && (
-              <a
-                href={lab.standaloneUrl || lab.embedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Open standalone portal in new tab"
-                className={stripBtnCls}
-              >
-                <ExternalLink className="w-3 h-3 opacity-70" />
-                <span className="hidden sm:inline">Open Tab</span>
-              </a>
-            )}
-
-            <button
-              onClick={toggleFullscreen}
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Workbench'}
-              className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold transition-colors flex items-center gap-1.5 bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/35 text-cyan-300"
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="w-3 h-3" />
-                  <span className="hidden sm:inline">Exit</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-3 h-3" />
-                  <span className="hidden sm:inline">Fullscreen</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Edge-to-Edge Full-Bleed Workbench Frame */}
-      <div
-        className={`relative w-full bg-[#050811] overflow-hidden ${
-          isFullscreen ? 'flex-1' : 'h-[calc(100vh-104px)] min-h-[620px] border-b border-white/[0.08]'
-        }`}
-      >
+      <div className="relative w-full bg-[#050811] overflow-hidden h-[calc(100vh-64px)] min-h-[620px] border-b border-white/[0.08]">
         {iframeLoading && (
           <div className="absolute inset-0 z-10 bg-[#050811] flex flex-col items-center justify-center gap-4 text-center p-6">
             <div className="relative w-14 h-14">
@@ -247,8 +83,7 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
       </div>
 
       {/* Below-the-Fold Lab Directory, Capabilities & Technical Overview */}
-      {!isFullscreen && (
-        <div id="lab-overview" className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-10 space-y-8">
+      <div id="lab-overview" className="w-full max-w-[1720px] 2xl:max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-10 space-y-8">
           {/* 4 Feature Highlights Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             <div className={`p-4 rounded-xl border ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900/90 border-slate-800'}`}>
@@ -389,7 +224,6 @@ export const DedicatedLabPage: React.FC<DedicatedLabPageProps> = ({ labId, onBac
             </div>
           </div>
         </div>
-      )}
 
       {/* Universal LMS & Course Embed Modal */}
       {showEmbedModal && (
