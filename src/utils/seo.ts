@@ -178,7 +178,7 @@ export const CENTRAL_STATIC_ROUTES: Record<string, RouteConfig> = {
   },
   '/comparison/': {
     path: '/comparison/',
-    title: 'LiveSimulators vs. PhET vs. Falstad vs. MATLAB Simulink | Engineering Simulator Comparison',
+    title: 'LiveSimulators vs PhET, Falstad & Simulink | Comparison',
     description: 'Comprehensive engineering comparison of LiveSimulators vs. PhET, Falstad, and MATLAB Simulink. Compare 60 FPS RK4 solver fidelity, IEC/IEEE standards compliance, real-time industrial fault injection, dual-domain telemetry, and zero-install browser access.',
     keywords: [
       'LiveSimulators vs PhET',
@@ -197,7 +197,7 @@ export const CENTRAL_STATIC_ROUTES: Record<string, RouteConfig> = {
   },
   '/comparison': {
     path: '/comparison/',
-    title: 'LiveSimulators vs. PhET vs. Falstad vs. MATLAB Simulink | Engineering Simulator Comparison',
+    title: 'LiveSimulators vs PhET, Falstad & Simulink | Comparison',
     description: 'Comprehensive engineering comparison of LiveSimulators vs. PhET, Falstad, and MATLAB Simulink. Compare 60 FPS RK4 solver fidelity, IEC/IEEE standards compliance, real-time industrial fault injection, dual-domain telemetry, and zero-install browser access.',
     keywords: [
       'LiveSimulators vs PhET',
@@ -489,7 +489,7 @@ export function getSeoMetadata(route: AppRoute): RouteSeoMetadata {
     case 'department': {
       const dept = DISCIPLINES.find((d) => d.id === route.departmentId) || DISCIPLINES[0];
       const deptSimulators = ALL_AVAILABLE_SIMULATORS.filter((s) => s.discipline === dept.id);
-      const title = `Interactive ${dept.name} Engineering Simulators & Calculators | LiveSimulators`;
+      const title = formatSeoTitle(`${dept.name} Simulators`);
       const description = `Interactive ${dept.name} (${dept.code}) engineering simulators and calculators. ${dept.description} Solves first-principles equations governed by ${dept.coreEquation}, covering ${dept.subfields.join(', ')}. Run real-time Float64 physics solvers online.`
         .replace(/\s+/g, ' ')
         .trim();
@@ -614,7 +614,7 @@ export function getSeoMetadata(route: AppRoute): RouteSeoMetadata {
     case 'simulator': {
       const sim = ALL_AVAILABLE_SIMULATORS.find((s) => s.id === route.simulatorId) || ALL_AVAILABLE_SIMULATORS[0];
       const dept = DISCIPLINES.find((d) => d.id === sim.discipline);
-      const title = `Interactive ${sim.title} Simulator & Calculator | LiveSimulators`;
+      const title = formatSeoTitle(/simulator/i.test(sim.title) ? sim.title : `${sim.title} Simulator`);
       const description = `Interactive ${sim.title} simulator & calculator. ${sim.description} Governed by ${sim.physicalLaw} (${sim.equationDescription}: ${cleanLatexToPlainText(sim.governingEquation)}). Solves real-time 60 FPS Float64 differential equations in your browser.`
         .replace(/\s+/g, ' ')
         .trim();
@@ -699,7 +699,7 @@ export function getSeoMetadata(route: AppRoute): RouteSeoMetadata {
 
     case 'embed': {
       const sim = ALL_AVAILABLE_SIMULATORS.find((s) => s.id === route.simulatorId) || ALL_AVAILABLE_SIMULATORS[0];
-      const title = `Interactive ${sim.title} Simulator & Calculator (Embed) | LiveSimulators`;
+      const title = formatSeoTitle(/simulator/i.test(sim.title) ? `${sim.title} (Embed)` : `${sim.title} Simulator (Embed)`);
       const description = `Interactive virtual laboratory embed for ${sim.title}. Governed by ${sim.physicalLaw} (${sim.equationDescription}: ${cleanLatexToPlainText(sim.governingEquation)}). Solves real-time Float64 differential equations in your browser.`
         .replace(/\s+/g, ' ')
         .trim();
