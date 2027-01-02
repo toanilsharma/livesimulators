@@ -34,7 +34,7 @@ export const DepartmentLabWorksheetModal: React.FC<DepartmentLabWorksheetModalPr
     return `# ${departmentCode} Laboratory Worksheet: ${currentSim?.title || 'Engineering Experiment'}
 **Course:** ${departmentName} (${departmentCode})  
 **Platform:** LiveSimulators Real-Time Computational Workbench  
-**Accreditation Alignment:** ABET Student Outcome 1 (Complex Problem Solving) & Outcome 6 (Experimental Analysis)  
+**Curriculum Mapping:** Supports coursework aligned with Outcomes 1 & 6 concepts  
 **URL:** https://livesimulators.com/simulator/${currentSim?.id}/  
 
 ---
@@ -233,7 +233,7 @@ $$\n${currentSim?.math || 'f(x) = 0'}\n$$
                 </h1>
               </div>
               <div className="text-right text-[11px] font-mono text-slate-400">
-                <span>Accreditation: ABET EAC Outcomes 1 &amp; 6</span>
+                <span>Curriculum Mapping: Outcomes 1 &amp; 6 Concepts</span>
               </div>
             </div>
 

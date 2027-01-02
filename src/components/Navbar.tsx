@@ -605,7 +605,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       isLight ? 'text-slate-500 border-slate-200' : 'text-slate-400 border-slate-800'
                     }`}
                   >
-                    <span>Standards-Calibrated Suites</span>
+                    <span>Industrial Reference Suites</span>
                     <span>{LABS.length} Labs</span>
                   </div>
                   <div className="space-y-1">

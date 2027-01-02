@@ -222,7 +222,7 @@ export default function App() {
             onSelectStage={(stage) => handleExploreForAudience(stage)}
           />
 
-          {/* STAGE 2: Mission-Critical Industrial Simulation Suites (IEEE / IEC / NFPA Calibrated) */}
+          {/* STAGE 2: Mission-Critical Industrial Simulation Suites (IEEE / IEC / NFPA Reference) */}
           <IndustrialLabsSection />
 
           {/* STAGE 1: Dedicated Engineering Departments Hub (Academic Fundamentals & University Labs) */}

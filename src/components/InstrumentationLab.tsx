@@ -188,7 +188,7 @@ export const InstrumentationLab: React.FC<InstrumentationLabProps> = ({ onOpenTo
       return { label: 'MEASUREMENT UNDER-RANGE', level: 'warning', code: 'NE 43 UNDER-RANGE (3.8 - 4.0 mA)', color: 'text-amber-400 bg-amber-950/80 border-amber-600' };
     }
     if (mA >= 4.0 && mA <= 20.0) {
-      return { label: 'NORMAL CALIBRATED MEASUREMENT', level: 'normal', code: 'IEC 60381-1 VALID (4.0 - 20.0 mA)', color: 'text-emerald-400 bg-emerald-950/80 border-emerald-600' };
+      return { label: 'NORMAL CALIBRATED MEASUREMENT', level: 'normal', code: 'IEC 60381-1 RANGE (4.0 - 20.0 mA)', color: 'text-emerald-400 bg-emerald-950/80 border-emerald-600' };
     }
     if (mA > 20.0 && mA <= 20.5) {
       return { label: 'MEASUREMENT OVER-RANGE', level: 'warning', code: 'NE 43 OVER-RANGE (20.0 - 20.5 mA)', color: 'text-amber-400 bg-amber-950/80 border-amber-600' };

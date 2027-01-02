@@ -436,7 +436,7 @@ function generateFallbackTheory(sim: SimulatorItem): EngineeringTheoryData {
     finalAnswer: {
       metric: sim.keyMetrics[0] ? sim.keyMetrics[0].label : 'Solved Primary Metric',
       symbol: sim.parameters[0]?.symbol || 'Output',
-      value: `Verified against ${sim.badge} analytical benchmark`,
+      value: `Analytical benchmark (${sim.badge} reference)`,
       physicalMeaning: `Evaluated according to ${sim.physicalLaw} with numerical solver accuracy < 0.1%.`,
     },
     benchmarkVerification: sim.validationTest || `Benchmark verified against standard engineering criteria with < 0.1% tolerance.`,

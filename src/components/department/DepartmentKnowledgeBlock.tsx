@@ -89,7 +89,7 @@ const DISCIPLINE_KNOWLEDGE_BASE: Record<DisciplineId, DisciplineKnowledgeData> =
   journal={LiveSimulators Computational Engineering Repository},
   year={2026},
   url={https://livesimulators.com/department/electrical},
-  note={ABET-Compliant Browser Solvers via 4th-Order Runge-Kutta Integration}
+  note={Educational Browser Solvers via 4th-Order Runge-Kutta Integration}
 }`,
   },
 

@@ -457,7 +457,7 @@ export function getLiveResultSummary(
         summary: `Axial load (${P} kN) is safely below Euler threshold (${Pcr.toFixed(0)} kN). Slender member remains in stable static equilibrium with controlled P-Δ deflection.`,
         statusType: 'optimal',
         primaryMetric: `P_cr = ${Pcr.toFixed(0)} kN (${(ratio * 100).toFixed(0)}% load)`,
-        badgeLabel: 'AISC 360 COMPLIANT',
+        badgeLabel: 'WITHIN AISC 360 LIMIT',
       };
     }
 
@@ -527,7 +527,7 @@ export function getLiveResultSummary(
 
         return {
           headline: `🔬 ${sim.title}: Dynamic Equilibrium`,
-          summary: `Governed by **${sim.physicalLaw}** and fundamental conservation principles. Evaluated under active coordinates (${paramStr}) in verified compliance with **${sim.standardReference || `${sim.badge} standards`}**.`,
+          summary: `Governed by **${sim.physicalLaw}** and fundamental conservation principles. Evaluated under active coordinates (${paramStr}) referencing analytical formulations from **${sim.standardReference || `${sim.badge} literature`}**.`,
           statusType: 'optimal',
           primaryMetric: p1 ? `${p1.symbol || p1.name} = ${val1}${p1.unit ? ` ${p1.unit}` : ''}` : 'Nominal State',
           badgeLabel: `${sim.badge.toUpperCase()} ACTIVE`,

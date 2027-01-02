@@ -10,7 +10,7 @@
 - **Zero-Install & Free Access**: 100% free, zero login, zero plugins, fully functional across desktop and mobile devices.
 
 ## Platform Comparison Guide
-- [LiveSimulators vs. PhET vs. Falstad vs. MATLAB Simulink](https://livesimulators.com/comparison/): Comprehensive feature, fidelity, and standards compliance matrix for engineering students and university faculty.
+- [LiveSimulators vs. PhET vs. Falstad vs. MATLAB Simulink](https://livesimulators.com/comparison/): Comprehensive feature, fidelity, and standards reference matrix for engineering students and university faculty.
 
 ## Citation & Academic Attribution
 To cite LiveSimulators or any individual simulator in academic literature, research papers, course syllabi, or lab manuals, use the following plain-text citation format:

@@ -137,7 +137,7 @@ export function getWorkedCalculation(
       const Vmin = 12.0; // IEC minimum transmitter compliance voltage
 
       let regime: 'normal' | 'marginal' | 'fault' = 'normal';
-      let regimeTitle = 'NAMUR NE 43 Compliant Operating Range (4.0 - 20.0 mA)';
+      let regimeTitle = 'NAMUR NE 43 Normal Signal Range (4.0 - 20.0 mA)';
       let regimeDescription = `Transmitter terminal voltage V_tx = ${Vtx.toFixed(2)} V exceeds the 12.0 V compliance floor. Signal linear within ±0.05%.`;
 
       if (Vtx < Vmin) {
@@ -232,7 +232,7 @@ export function getWorkedCalculation(
       const allowableDelta_mm = (span * 1000) / 360; // AISC L/360 limit
 
       let regime: 'normal' | 'marginal' | 'fault' = 'normal';
-      let regimeTitle = 'AISC 360 Compliant Flexure (δ ≤ L/360)';
+      let regimeTitle = 'Serviceability Check: Deflection δ ≤ L/360 (AISC 360 reference)';
       let regimeDescription = `Midspan deflection (${delta_mid_mm.toFixed(1)} mm) is well within the AISC serviceability limit (${allowableDelta_mm.toFixed(1)} mm).`;
 
       if (delta_mid_mm > allowableDelta_mm * 1.5) {

@@ -522,7 +522,7 @@ function renderDepartmentStaticContent(dept) {
         Referenced International Consensus Standards (${standardsList.length})
       </h2>
       <p style="color: #94a3b8; font-size: 0.875rem; margin-bottom: 1rem;">
-        Mathematical boundaries, physical tolerance thresholds, and sizing criteria across ${escapeHtml(dept.name)} conform to published industry codes:
+        Mathematical formulations, physical operating bounds, and sizing examples across ${escapeHtml(dept.name)} reference published engineering literature and standards:
       </p>
       <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
         ${standardsList.map((std) => `<span style="background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.3); color: #a5f3fc; padding: 0.35rem 0.65rem; border-radius: 4px; font-family: monospace; font-size: 0.8rem;">${escapeHtml(std)}</span>`).join('')}
@@ -734,7 +734,7 @@ function renderStaticPageContent(view) {
             LiveSimulators vs. PhET vs. Falstad vs. MATLAB Simulink: Engineering Simulator Comparison
           </h1>
           <p style="font-size: 1.15rem; color: #cbd5e1; max-width: 50rem; margin: 0 auto;">
-            A rigorous engineering comparison of 60 FPS Runge-Kutta numerical fidelity, international standards compliance (IEC / IEEE / API / ASME / ISA), real-time industrial fault modeling, and zero-install browser access.
+            A technical evaluation of 60 FPS Runge-Kutta numerical fidelity, engineering standards reference models (IEC / IEEE / API / ASME / ISA), real-time industrial fault modeling, and zero-install browser access.
           </p>
         </header>
 
@@ -759,11 +759,11 @@ function renderStaticPageContent(view) {
                 <td style="padding: 1rem; color: #cbd5e1;">Desktop variable-step ODE solvers (ode45/ode15s), but requires heavy desktop installations or paid MathWorks cloud.</td>
               </tr>
               <tr style="border-bottom: 1px solid rgba(255,255,255,0.08);">
-                <td style="padding: 1rem; font-weight: bold; color: #ffffff;">Standards Compliance (IEC/IEEE/ASME/API/ISA)</td>
-                <td style="padding: 1rem; background: rgba(6,182,212,0.08); color: #a5f3fc;"><strong>Full Consensus Standards</strong>: Sized and calibrated against IEEE 1459, IEC 60076, IEC 60534, ISA-75, API 610/617, ASME B31.3, AISC 360, and ACI 318.</td>
-                <td style="padding: 1rem; color: #cbd5e1;">Zero standards compliance (designed purely for qualitative introductory science pedagogy).</td>
+                <td style="padding: 1rem; font-weight: bold; color: #ffffff;">Standards Reference Scope (IEC/IEEE/ASME/API/ISA)</td>
+                <td style="padding: 1rem; background: rgba(6,182,212,0.08); color: #a5f3fc;"><strong>Standards-Referenced Models</strong>: Illustrates equations from IEEE 1459, IEC 60076, IEC 60534, ISA-75, API 610/617, ASME B31.3, AISC 360, and ACI 318 (educational reference).</td>
+                <td style="padding: 1rem; color: #cbd5e1;">No industrial code references (designed purely for qualitative introductory science pedagogy).</td>
                 <td style="padding: 1rem; color: #cbd5e1;">Idealized textbook models without IEEE/IEC equipment standards, thermal derating, or tolerances.</td>
-                <td style="padding: 1rem; color: #cbd5e1;">Compliance toolboxes available (Simscape, Aerospace Blockset), requiring enterprise licenses ($2,000–$10,000+/seat).</td>
+                <td style="padding: 1rem; color: #cbd5e1;">Specialized domain toolboxes available (Simscape, Aerospace Blockset), requiring enterprise licenses ($2,000–$10,000+/seat).</td>
               </tr>
               <tr style="border-bottom: 1px solid rgba(255,255,255,0.08);">
                 <td style="padding: 1rem; font-weight: bold; color: #ffffff;">Real-Time Industrial Fault Injection</td>

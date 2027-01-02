@@ -31,7 +31,7 @@ function getUseCasesForSimulator(s) {
   }
   switch (s.discipline) {
     case 'electrical':
-      useCases.push(`Industrial Applications: Substation design, switchgear sizing, VFD motor drives, power factor correction, and harmonic filter commissioning conforming to ${s.standardReference || 'IEEE/IEC standards'}.`);
+      useCases.push(`Industrial Applications: Substation design, switchgear sizing, VFD motor drives, power factor correction, and harmonic filter commissioning referencing ${s.standardReference || 'published IEEE/IEC literature'}.`);
       break;
     case 'control':
       useCases.push(`Industrial Applications: DCS/PLC closed-loop PID auto-tuning, chemical plant reactor temperature control, motion servo stability, and anti-windup actuator protection (ISA 75 / IEC 60534).`);
@@ -104,7 +104,7 @@ export function generateLlmsContent() {
     '- **Zero-Install & Free Access**: 100% free, zero login, zero plugins, fully functional across desktop and mobile devices.',
     '',
     '## Platform Comparison Guide',
-    '- [LiveSimulators vs. PhET vs. Falstad vs. MATLAB Simulink](https://livesimulators.com/comparison/): Comprehensive feature, fidelity, and standards compliance matrix for engineering students and university faculty.',
+    '- [LiveSimulators vs. PhET vs. Falstad vs. MATLAB Simulink](https://livesimulators.com/comparison/): Comprehensive feature, fidelity, and standards reference matrix for engineering students and university faculty.',
     '',
     '## Citation & Academic Attribution',
     'To cite LiveSimulators or any individual simulator in academic literature, research papers, course syllabi, or lab manuals, use the following plain-text citation format:',
@@ -260,7 +260,7 @@ export function generateLlmsContent() {
       fullLines.push(`- **1-Sentence Engineering Summary**: ${s.tagline}`);
       fullLines.push(`- **Full Description**: ${s.description}`);
       fullLines.push(`- **Physical Law & Theoretical Foundation**: ${s.physicalLaw}`);
-      fullLines.push(`- **Industrial Standards Compliance**: ${standardsRef}`);
+      fullLines.push(`- **Referenced Standards Context**: ${standardsRef}`);
       fullLines.push('');
       
       fullLines.push('#### Direct-Answer Citation Summary (RAG Context)');
@@ -381,7 +381,7 @@ export function generateLlmsContent() {
   fullLines.push('- **Numerical Kernel**: 4th-Order Runge-Kutta (RK4) integration algorithm with explicit Butcher tableau.');
   fullLines.push('- **Local Truncation Error**: O(Δt⁵), global truncation error O(Δt⁴).');
   fullLines.push('- **Precision**: IEEE 754 64-bit double-precision floating-point arithmetic.');
-  fullLines.push('- **Benchmark Verification**: All models validated against closed-form analytical solutions and published benchmarks (NIST, IEEE, ASME, API).');
+  fullLines.push('- **Benchmark Verification**: Models verified against closed-form analytical textbook solutions and published reference problems (NIST, IEEE, ASME, API).');
   fullLines.push('- **Full Methodology**: https://livesimulators.com/about/methodology.html');
   fullLines.push('');
 

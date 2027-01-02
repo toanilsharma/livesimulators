@@ -159,7 +159,7 @@ const FLAGSHIP_SCENARIOS: Record<string, WorkedEngineeringScenario[]> = {
         'Diameter ratio β = 0.60 complies with ISO 5167 recommended range (0.20 < β < 0.75). Stolz discharge coefficient Cd ≈ 0.605. Generated differential pressure ΔP = 184 mbar, mapping to a 13.6 mA transmitter output.',
       solvedMetrics: 'β = 0.600 | ΔP = 184.2 mbar | Permanent Pressure Loss = 62.4%',
       industrialVerdict:
-        'Fully compliant with ISO 5167-2. High measurement repeatability with standard corner or flange pressure taps.',
+        'Within ISO 5167-2 geometric & Reynolds range. High measurement repeatability with standard corner or flange pressure taps.',
     },
     {
       state: 'High-Load / Boundary Condition',
@@ -206,7 +206,7 @@ const FLAGSHIP_SCENARIOS: Record<string, WorkedEngineeringScenario[]> = {
         'Inductive reactance XL (38.7 Ω) exactly equals capacitive reactance XC (38.7 Ω). Net reactive impedance cancels (X_net = 0). Circuit impedance is purely resistive (|Z| = R = 25 Ω), producing maximum in-phase loop current.',
       solvedMetrics: 'f₀ = 102.7 Hz | Damping Ratio ζ = 0.323 | Quality Factor Q = 1.55 | |Z| = 25.0 Ω',
       industrialVerdict:
-        'Optimal series resonance. Unity displacement power factor (cos φ = 1.0) conforming to IEEE Std 1459-2010.',
+        'Optimal series resonance. Unity displacement power factor (cos φ = 1.0) as defined in IEEE Std 1459-2010 literature.',
     },
     {
       state: 'High-Load / Boundary Condition',
@@ -270,7 +270,7 @@ export function getWorkedScenarios(sim: SimulatorItem): WorkedEngineeringScenari
       ],
       physicalResponse: `System maintains stable, linear dynamic equilibrium governed by ${sim.physicalLaw}. First-principles conservation laws (${cleanLatexToPlainText(sim.governingEquation)}) are fully satisfied with steady-state response within target design tolerances.`,
       solvedMetrics: sim.keyMetrics.map((m) => `${m.label}: Nominal`).join(' | ') || 'All primary telemetry channels nominal',
-      industrialVerdict: `Compliant with ${sim.standardReference || `${sim.badge} international specifications`}. Normal continuous operating duty cycle.`,
+      industrialVerdict: `Nominal operating regime (referencing ${sim.standardReference || `${sim.badge} engineering criteria`}).`,
     },
     {
       state: 'High-Load / Boundary Condition',

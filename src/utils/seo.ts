@@ -180,7 +180,7 @@ export const CENTRAL_STATIC_ROUTES: Record<string, RouteConfig> = {
   '/comparison/': {
     path: '/comparison/',
     title: 'LiveSimulators vs PhET, Falstad & Simulink | Comparison',
-    description: 'Comprehensive engineering comparison of LiveSimulators vs. PhET, Falstad, and MATLAB Simulink. Compare 60 FPS RK4 solver fidelity, IEC/IEEE standards compliance, real-time industrial fault injection, dual-domain telemetry, and zero-install browser access.',
+    description: 'Comprehensive engineering comparison of LiveSimulators vs. PhET, Falstad, and MATLAB Simulink. Compare 60 FPS RK4 solver fidelity, IEC/IEEE standards reference models, real-time industrial fault injection, dual-domain telemetry, and zero-install browser access.',
     keywords: [
       'LiveSimulators vs PhET',
       'LiveSimulators vs Falstad',
@@ -199,7 +199,7 @@ export const CENTRAL_STATIC_ROUTES: Record<string, RouteConfig> = {
   '/comparison': {
     path: '/comparison/',
     title: 'LiveSimulators vs PhET, Falstad & Simulink | Comparison',
-    description: 'Comprehensive engineering comparison of LiveSimulators vs. PhET, Falstad, and MATLAB Simulink. Compare 60 FPS RK4 solver fidelity, IEC/IEEE standards compliance, real-time industrial fault injection, dual-domain telemetry, and zero-install browser access.',
+    description: 'Comprehensive engineering comparison of LiveSimulators vs. PhET, Falstad, and MATLAB Simulink. Compare 60 FPS RK4 solver fidelity, IEC/IEEE standards reference models, real-time industrial fault injection, dual-domain telemetry, and zero-install browser access.',
     keywords: [
       'LiveSimulators vs PhET',
       'LiveSimulators vs Falstad',

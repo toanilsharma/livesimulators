@@ -92,17 +92,17 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({
       },
     },
     {
-      dimension: 'International Standards Compliance',
+      dimension: 'Engineering Standards Context',
       category: 'Engineering Rigor',
       liveSimulators: {
         status: 'leading',
-        headline: 'Full Consensus Standards Citation',
+        headline: 'Standards-Referenced Formulations',
         detail:
-          'Every model is mathematically bounded and calibrated against IEEE, IEC, API, ASME, ISA, ISO, AISC, and ACI published consensus standards.',
+          'Models illustrate classical equations and boundary checks referenced in IEEE, IEC, API, ASME, ISA, ISO, AISC, and ACI literature (for educational use only).',
       },
       phet: {
         status: 'unsupported',
-        headline: 'Zero Standards Compliance',
+        headline: 'No Industrial Code References',
         detail:
           'Designed strictly for qualitative introductory science pedagogy; no engineering industry code references or industrial tolerance limits.',
       },
@@ -303,7 +303,7 @@ export const ComparisonPage: React.FC<ComparisonPageProps> = ({
             <span className="text-slate-500 font-normal">vs.</span> MATLAB Simulink
           </h1>
           <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto">
-            A technical evaluation of solver fidelity, consensus standards compliance (IEC / IEEE / API / ASME / ISA),
+            A technical evaluation of solver fidelity, engineering standards reference models (IEC / IEEE / API / ASME / ISA),
             real-time industrial failure modeling, and zero-install browser accessibility for engineering faculty and students.
           </p>
         </div>

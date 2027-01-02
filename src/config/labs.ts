@@ -158,7 +158,7 @@ export const LABS: LabItem[] = [
       { id: 'loto-protocol', name: 'Lockout / Tagout (OSHA 1910.147)', tag: 'Zero-Energy State Verification & Isolation Checklist' },
       { id: 'shock-first-aid', name: 'Electrical Shock First Aid & CPR', tag: 'Cardiac Arrest Response, AED & Emergency Protocol' }
     ],
-    sectors: ['High-Voltage Operations', 'Mine Sites & Heavy EPC', 'OSHA & EHS Compliance', 'Industrial Plants'],
+    sectors: ['High-Voltage Operations', 'Mine Sites & Heavy EPC', 'Industrial Electrical Safety Training', 'Industrial Plants'],
     capabilities: [
       'IEEE 1584-2018 arc-flash incident energy (cal/cm²) calculation',
       'NFPA 70E boundary distance & PPE Category 1–4 auto-selection',

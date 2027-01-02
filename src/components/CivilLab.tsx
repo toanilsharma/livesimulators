@@ -361,7 +361,7 @@ export const CivilLab: React.FC = () => {
               Civil Infrastructure & Mechanics Simulators
             </h2>
             <p className="text-slate-400 text-sm max-w-3xl leading-relaxed">
-              Real-time computational engines calibrated to AISC 360-16, AASHTO LRFD, ASCE 7-22, and ASTM geotechnical testing standards. 
+              Real-time educational solvers referencing equations from AISC 360-16, AASHTO LRFD, ASCE 7-22, and ASTM geotechnical testing literature. 
               Analyze elastic beam deflection, moving bridge truss loads, base-isolated earthquake dynamics, and Mohr-Coulomb soil failure.
             </p>
           </div>

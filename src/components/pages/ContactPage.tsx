@@ -268,7 +268,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBackToHome }) => {
                       <Mail className="w-4 h-4" />
                     </div>
                     <div className="overflow-hidden">
-                      <div className="text-[10px] font-mono uppercase text-slate-500">Official Email</div>
+                      <div className="text-[10px] font-mono uppercase text-slate-500">Direct Email</div>
                       <a 
                         href={`mailto:${contactEmail}`}
                         className="text-xs font-mono text-cyan-300 hover:underline truncate block"
