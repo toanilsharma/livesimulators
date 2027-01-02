@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { HomeDepartmentsHub } from './components/HomeDepartmentsHub';
@@ -50,6 +50,7 @@ export default function App() {
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchInitialQuery, setSearchInitialQuery] = useState('');
+  const isFirstRouteRef = useRef(true);
 
   // Handle browser back/forward (popstate) and custom app navigation events
   useEffect(() => {
@@ -79,11 +80,14 @@ export default function App() {
     const meta = applySeoMetadata(route);
     const path = routeToPath(route);
 
-    // Track page_view in Google Analytics
-    if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+    // Avoid duplicate page_view on initial mount when ga-consent-init.js already sent one
+    const skipInitial = isFirstRouteRef.current && Boolean((window as any).__lsGaInitialized);
+    isFirstRouteRef.current = false;
+
+    if (!skipInitial && typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
       (window as any).gtag('event', 'page_view', {
         page_title: meta.title,
-        page_location: meta.canonicalUrl,
+        page_location: window.location.href,
         page_path: path,
       });
     }
@@ -93,15 +97,12 @@ export default function App() {
   const handleLaunchSimulator = (simulator: SimulatorItem) => {
     trackSimulatorOpen(simulator.discipline, simulator.id);
     trackSimulatorLaunch(simulator.title);
-    if (typeof (window as any).gtag === 'function') {
-      (window as any).gtag('event', 'simulator_launch', { simulator: simulator.title });
-    }
     navigateTo(`/simulator/${simulator.id}/`);
   };
 
   // Navigate to a dedicated department page
   const handleSelectDepartment = (deptId: DisciplineId) => {
-    navigateTo(`/department/${deptId}/`);
+    navigateTo(`/departments/${deptId}/`);
   };
 
   // Navigate back to home

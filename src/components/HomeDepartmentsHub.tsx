@@ -412,7 +412,7 @@ export const HomeDepartmentsHub: React.FC<HomeDepartmentsHubProps> = ({
                       </div>
 
                       <a
-                        href={`/department/${dept.id}`}
+                        href={`/departments/${dept.id}/`}
                         onClick={(e) => {
                           if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
                             e.preventDefault();

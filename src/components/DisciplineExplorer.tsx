@@ -190,7 +190,7 @@ export const DisciplineExplorer: React.FC<DisciplineExplorerProps> = ({
                 </div>
 
                 <a
-                  href={`/department/${currentInfo.id}`}
+                  href={`/departments/${currentInfo.id}/`}
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
                       e.preventDefault();

@@ -9,14 +9,14 @@ Founder & Lead Computational Modeling Engineer: Anil Sharma (https://www.linkedi
 
 ## Citation & Academic Attribution
 To cite LiveSimulators in academic literature, university courseware, or research papers:
-Sharma, A. (2026). [Simulator Title]. LiveSimulators. Retrieved from https://livesimulators.com/simulator/[simulator-id]/
+Sharma, A. (2027). [Simulator Title]. LiveSimulators. Retrieved from https://livesimulators.com/simulator/[simulator-id]/
 
 BibTeX entry format:
 ```bibtex
-@misc{livesimulators_[simulator_id]_2026,
+@misc{livesimulators_[simulator_id]_2027,
   author = {Sharma, A.},
   title = {[Simulator Title]},
-  year = {2026},
+  year = {2027},
   howpublished = {LiveSimulators},
   url = {https://livesimulators.com/simulator/[simulator-id]/}
 }
@@ -36,7 +36,7 @@ BibTeX entry format:
 ### RLC Resonant Circuit & Damping Transient
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/rlc-resonance/
-- **Academic Citation**: Sharma, A. (2026). RLC Resonant Circuit & Damping Transient. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rlc-resonance/
+- **Academic Citation**: Sharma, A. (2027). RLC Resonant Circuit & Damping Transient. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rlc-resonance/
 - **Discipline**: Circuits & Signals (electrical) | **Difficulty Level**: Fundamentals | **Badge**: Core Fundamentals
 - **1-Sentence Engineering Summary**: Observe underdamped ringing, critical damping, and impedance resonance in real time.
 - **Full Description**: Sweeps an alternating source through a series R-L-C network. Visualize voltage across the inductor and capacitor exchanging energy, the collapse of phase lag at resonance, and transient decaying step responses.
@@ -113,7 +113,7 @@ Complete analytical calculation and parameter evaluation for RLC Resonant Circui
 ### 3-Phase AC Synchronous Motor & Rotating Field
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/three-phase-ac/
-- **Academic Citation**: Sharma, A. (2026). 3-Phase AC Synchronous Motor & Rotating Field. LiveSimulators. Retrieved from https://livesimulators.com/simulator/three-phase-ac/
+- **Academic Citation**: Sharma, A. (2027). 3-Phase AC Synchronous Motor & Rotating Field. LiveSimulators. Retrieved from https://livesimulators.com/simulator/three-phase-ac/
 - **Discipline**: Power Systems & Machinery (electrical) | **Difficulty Level**: Intermediate | **Badge**: Industrial Grid
 - **1-Sentence Engineering Summary**: Track how three balanced 120° sinusoidal currents generate a continuous rotating stator flux vector.
 - **Full Description**: Visualizes the spatial summation of magnetic fields produced by coils displaced by 120° in space energized by currents displaced 120° in time. Inspect rotor torque angle, slip velocity, and lagging/leading power factor.
@@ -190,7 +190,7 @@ Complete analytical calculation and parameter evaluation for 3-Phase AC Synchron
 ### Buck-Boost DC-DC Switching Regulator
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/buck-boost-converter/
-- **Academic Citation**: Sharma, A. (2026). Buck-Boost DC-DC Switching Regulator. LiveSimulators. Retrieved from https://livesimulators.com/simulator/buck-boost-converter/
+- **Academic Citation**: Sharma, A. (2027). Buck-Boost DC-DC Switching Regulator. LiveSimulators. Retrieved from https://livesimulators.com/simulator/buck-boost-converter/
 - **Discipline**: Power Electronics (electrical) | **Difficulty Level**: Intermediate | **Badge**: Switching Dynamics
 - **1-Sentence Engineering Summary**: Explore inductor energy storage, Continuous vs Discontinuous mode, and voltage inversion.
 - **Full Description**: Adjust duty cycle and load resistance in real time to observe the magnetic flux accumulation during MOSFET switch-on, and rapid diode freewheeling energy dump to output capacitor during switch-off.
@@ -268,7 +268,7 @@ Complete analytical calculation and parameter evaluation for Buck-Boost DC-DC Sw
 ### 2nd-Order Sallen-Key Active Low-Pass Filter
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/sallen-key-filter/
-- **Academic Citation**: Sharma, A. (2026). 2nd-Order Sallen-Key Active Low-Pass Filter. LiveSimulators. Retrieved from https://livesimulators.com/simulator/sallen-key-filter/
+- **Academic Citation**: Sharma, A. (2027). 2nd-Order Sallen-Key Active Low-Pass Filter. LiveSimulators. Retrieved from https://livesimulators.com/simulator/sallen-key-filter/
 - **Discipline**: Analog Signal Processing (electrical) | **Difficulty Level**: Fundamentals | **Badge**: Op-Amp Filter Design
 - **1-Sentence Engineering Summary**: Tweak component values to shape Butterworth, Chebyshev, or Bessel frequency responses.
 - **Full Description**: Demonstrates active op-amp filtering with -40 dB/decade roll-off. Watch how damping factor controls frequency peaking at the cutoff boundary and phase transition from 0° to -180°.
@@ -345,7 +345,7 @@ Complete analytical calculation and parameter evaluation for 2nd-Order Sallen-Ke
 ### RF Transmission Line & Reflection Coefficient
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/transmission-line/
-- **Academic Citation**: Sharma, A. (2026). RF Transmission Line & Reflection Coefficient. LiveSimulators. Retrieved from https://livesimulators.com/simulator/transmission-line/
+- **Academic Citation**: Sharma, A. (2027). RF Transmission Line & Reflection Coefficient. LiveSimulators. Retrieved from https://livesimulators.com/simulator/transmission-line/
 - **Discipline**: RF & High Frequency (electrical) | **Difficulty Level**: Advanced | **Badge**: Wave Mechanics
 - **1-Sentence Engineering Summary**: See incident and reflected TEM voltage waves collide to form standing wave envelopes.
 - **Full Description**: Solve the Telegrapher equations along a coaxial line. When the load impedance fails to match characteristic impedance Z₀, reflections create constructive/destructive interference along the spatial length.
@@ -422,7 +422,7 @@ Complete analytical calculation and parameter evaluation for RF Transmission Lin
 ### Fourier Series Harmonic Decomposition & THD
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/fourier-synthesis/
-- **Academic Citation**: Sharma, A. (2026). Fourier Series Harmonic Decomposition & THD. LiveSimulators. Retrieved from https://livesimulators.com/simulator/fourier-synthesis/
+- **Academic Citation**: Sharma, A. (2027). Fourier Series Harmonic Decomposition & THD. LiveSimulators. Retrieved from https://livesimulators.com/simulator/fourier-synthesis/
 - **Discipline**: Signal Theory & Harmonics (electrical) | **Difficulty Level**: Fundamentals | **Badge**: Spectral Analysis
 - **1-Sentence Engineering Summary**: Sum discrete sinusoidal harmonics to assemble square, triangle, and pulse waveforms.
 - **Full Description**: Direct mathematical demonstration of Fourier analysis. Adjust the count of odd harmonics, inspect Gibbs phenomenon overshoot at step discontinuities, and calculate real-time Total Harmonic Distortion (THD).
@@ -499,7 +499,7 @@ Complete analytical calculation and parameter evaluation for Fourier Series Harm
 ### Operational Amplifier (Op-Amp) Linear & Filter Topologies
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/op-amp-circuits/
-- **Academic Citation**: Sharma, A. (2026). Operational Amplifier (Op-Amp) Linear & Filter Topologies. LiveSimulators. Retrieved from https://livesimulators.com/simulator/op-amp-circuits/
+- **Academic Citation**: Sharma, A. (2027). Operational Amplifier (Op-Amp) Linear & Filter Topologies. LiveSimulators. Retrieved from https://livesimulators.com/simulator/op-amp-circuits/
 - **Discipline**: Analog Microelectronics (electrical) | **Difficulty Level**: Fundamentals | **Badge**: Golden Rules
 - **1-Sentence Engineering Summary**: Explore inverting, non-inverting, integrator, and differentiator op-amp circuits with supply rail saturation clipping.
 - **Full Description**: Interactive virtual analog laboratory for dual-rail op-amp circuits. Test virtual ground conditions, closed-loop gain stability, integrator slew, and output clipping when exceeding supply rails ±Vcc.
@@ -578,7 +578,7 @@ Complete analytical calculation and parameter evaluation for Operational Amplifi
 ### RC & RL Circuit Transients & Exponential Time Constants
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/rc-rl-transient/
-- **Academic Citation**: Sharma, A. (2026). RC & RL Circuit Transients & Exponential Time Constants. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rc-rl-transient/
+- **Academic Citation**: Sharma, A. (2027). RC & RL Circuit Transients & Exponential Time Constants. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rc-rl-transient/
 - **Discipline**: Circuits & Signals (electrical) | **Difficulty Level**: Fundamentals | **Badge**: 1st-Order Dynamics
 - **1-Sentence Engineering Summary**: Track charge accumulation, inductive kick, time constant τ, and 5τ settling response.
 - **Full Description**: Simulate first-order capacitive charge/discharge and inductive energizing switching transients. Measure rise time, exponential decay, energy storage (0.5*C*V² and 0.5*L*I²), and inductive flyback.
@@ -656,7 +656,7 @@ Complete analytical calculation and parameter evaluation for RC & RL Circuit Tra
 ### Single-Phase Transformer OC & SC Tests (Equivalent Circuit)
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/transformer-oc-sc-test/
-- **Academic Citation**: Sharma, A. (2026). Single-Phase Transformer OC & SC Tests (Equivalent Circuit). LiveSimulators. Retrieved from https://livesimulators.com/simulator/transformer-oc-sc-test/
+- **Academic Citation**: Sharma, A. (2027). Single-Phase Transformer OC & SC Tests (Equivalent Circuit). LiveSimulators. Retrieved from https://livesimulators.com/simulator/transformer-oc-sc-test/
 - **Discipline**: Electrical Machines & Transformers (electrical) | **Difficulty Level**: Intermediate | **Badge**: IEEE C57.12 / IEC 60076
 - **1-Sentence Engineering Summary**: Extract core losses (Rc, Xm) and winding impedance (Req, Xeq) to calculate full-load efficiency and regulation.
 - **Full Description**: Simulate open-circuit (no-load) and short-circuit laboratory tests on a power transformer. Extract magnetizing reactance X_m, core resistance R_c, series winding impedance Z_eq, and plot efficiency curves across varying power factors.
@@ -741,7 +741,7 @@ Calculate equivalent T-circuit parameters, full-load efficiency η, and voltage 
 ### DC Shunt & Separately Excited Motor Speed Control
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/dc-motor-speed-control/
-- **Academic Citation**: Sharma, A. (2026). DC Shunt & Separately Excited Motor Speed Control. LiveSimulators. Retrieved from https://livesimulators.com/simulator/dc-motor-speed-control/
+- **Academic Citation**: Sharma, A. (2027). DC Shunt & Separately Excited Motor Speed Control. LiveSimulators. Retrieved from https://livesimulators.com/simulator/dc-motor-speed-control/
 - **Discipline**: Electric Drives & Machines (electrical) | **Difficulty Level**: Intermediate | **Badge**: IEEE 113 / IEC 60034
 - **1-Sentence Engineering Summary**: Master armature voltage regulation, field flux weakening, Ward-Leonard control, and speed-torque droop.
 - **Full Description**: Simulate electromechanical speed control of a DC motor. Examine back-EMF equilibrium, armature current inrush, field weakening above base speed, and torque-speed droop characteristics under dynamic shaft loads.
@@ -820,7 +820,7 @@ Calculate operating shaft speed, armature current, back-EMF, and mechanical hors
 ### 3-Phase Induction Motor Torque-Slip & Breakdown Speed
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/induction-motor-torque-slip/
-- **Academic Citation**: Sharma, A. (2026). 3-Phase Induction Motor Torque-Slip & Breakdown Speed. LiveSimulators. Retrieved from https://livesimulators.com/simulator/induction-motor-torque-slip/
+- **Academic Citation**: Sharma, A. (2027). 3-Phase Induction Motor Torque-Slip & Breakdown Speed. LiveSimulators. Retrieved from https://livesimulators.com/simulator/induction-motor-torque-slip/
 - **Discipline**: AC Rotating Machines (electrical) | **Difficulty Level**: Intermediate | **Badge**: IEC 60034-12 / NEMA MG-1
 - **1-Sentence Engineering Summary**: Explore stator R-X parameters, starting torque, pull-out breakdown T_max, and rotor resistance effects.
 - **Full Description**: Solves the IEEE/IEC exact Steinmetz equivalent per-phase circuit of a 3-phase squirrel cage / wound-rotor induction motor. Plot torque across motoring, generating, and plugging braking regimes, calculating breakdown slip s_max and NEMA Design A/B/C/D envelopes.
@@ -900,7 +900,7 @@ Complete analytical calculation and parameter evaluation for 3-Phase Induction M
 ### Solar PV Cell Single-Diode Model & MPPT Tracking
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/solar-pv-mppt/
-- **Academic Citation**: Sharma, A. (2026). Solar PV Cell Single-Diode Model & MPPT Tracking. LiveSimulators. Retrieved from https://livesimulators.com/simulator/solar-pv-mppt/
+- **Academic Citation**: Sharma, A. (2027). Solar PV Cell Single-Diode Model & MPPT Tracking. LiveSimulators. Retrieved from https://livesimulators.com/simulator/solar-pv-mppt/
 - **Discipline**: Renewable Energy & Photovoltaics (electrical) | **Difficulty Level**: Intermediate | **Badge**: IEC 60904 / IEEE 1547
 - **1-Sentence Engineering Summary**: Simulate single-diode I-V & P-V curves, irradiance/temperature impacts, and P&O Maximum Power Point Tracking.
 - **Full Description**: Solves the implicit 1-diode 5-parameter photovoltaic equivalent circuit with series R_s and shunt R_sh resistances. Visualize solar cell curves under variable irradiance G and cell temperature T, tracking V_mp, I_mp, and P_max.
@@ -978,7 +978,7 @@ Complete analytical calculation and parameter evaluation for Solar PV Cell Singl
 ### 3-Phase Power Factor Correction & Capacitor Bank Sizing
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/power-factor-correction/
-- **Academic Citation**: Sharma, A. (2026). 3-Phase Power Factor Correction & Capacitor Bank Sizing. LiveSimulators. Retrieved from https://livesimulators.com/simulator/power-factor-correction/
+- **Academic Citation**: Sharma, A. (2027). 3-Phase Power Factor Correction & Capacitor Bank Sizing. LiveSimulators. Retrieved from https://livesimulators.com/simulator/power-factor-correction/
 - **Discipline**: Electrical & Electronic Systems (electrical) | **Difficulty Level**: Intermediate | **Badge**: Power Quality
 - **1-Sentence Engineering Summary**: Size shunt capacitor banks (kVAR), reduce apparent kVA demand, and visualize live phasor power triangles.
 - **Full Description**: Calculates required reactive compensation Q_C, delta-connected capacitance per phase, and line current reduction for 3-phase industrial loads under IEEE Std 18 and IEEE Std 519.
@@ -1054,7 +1054,7 @@ Complete analytical calculation and parameter evaluation for 3-Phase Power Facto
 ### Protection Relay Coordination & IDMT Time-Current Curves
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/protection-relay-tcc/
-- **Academic Citation**: Sharma, A. (2026). Protection Relay Coordination & IDMT Time-Current Curves. LiveSimulators. Retrieved from https://livesimulators.com/simulator/protection-relay-tcc/
+- **Academic Citation**: Sharma, A. (2027). Protection Relay Coordination & IDMT Time-Current Curves. LiveSimulators. Retrieved from https://livesimulators.com/simulator/protection-relay-tcc/
 - **Discipline**: Electrical & Electronic Systems (electrical) | **Difficulty Level**: Advanced | **Badge**: Power Protection
 - **1-Sentence Engineering Summary**: Coordinate upstream/downstream IEC 60255 inverse-time overcurrent relays and verify grading margins.
 - **Full Description**: Plots log-log Time-Current Characteristic (TCC) curves for IEC Standard Inverse (SI) overcurrent relays. Adjust pickup currents, Time Multiplier Settings (TMS), and fault current to maintain a ≥ 0.30 s selective coordination margin.
@@ -1130,7 +1130,7 @@ Complete analytical calculation and parameter evaluation for Protection Relay Co
 ### Lithium-Ion Battery Pack & BMS Thermal / SOC Simulator
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/lithium-battery-bms/
-- **Academic Citation**: Sharma, A. (2026). Lithium-Ion Battery Pack & BMS Thermal / SOC Simulator. LiveSimulators. Retrieved from https://livesimulators.com/simulator/lithium-battery-bms/
+- **Academic Citation**: Sharma, A. (2027). Lithium-Ion Battery Pack & BMS Thermal / SOC Simulator. LiveSimulators. Retrieved from https://livesimulators.com/simulator/lithium-battery-bms/
 - **Discipline**: Electrical & Electronic Systems (electrical) | **Difficulty Level**: Intermediate | **Badge**: EV & BESS
 - **1-Sentence Engineering Summary**: Model NMC open-circuit voltage, internal resistance sag, C-rate Joule heating, and BMS thermal limits.
 - **Full Description**: Simulates an N-series Lithium-Ion NMC battery pack under variable C-rate discharge. Computes cell OCV curve, terminal voltage sag (V_t = V_OCV - I R_int), Joule heating I²R, and steady-state cell temperature per IEC 62660-1 and UL 2580.
@@ -1215,7 +1215,7 @@ Complete analytical calculation and parameter evaluation for Lithium-Ion Battery
 ### Industrial Closed-Loop PID Tuning & Anti-Windup
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/pid-tuning/
-- **Academic Citation**: Sharma, A. (2026). Industrial Closed-Loop PID Tuning & Anti-Windup. LiveSimulators. Retrieved from https://livesimulators.com/simulator/pid-tuning/
+- **Academic Citation**: Sharma, A. (2027). Industrial Closed-Loop PID Tuning & Anti-Windup. LiveSimulators. Retrieved from https://livesimulators.com/simulator/pid-tuning/
 - **Discipline**: Process Automation & Control (control) | **Difficulty Level**: Intermediate | **Badge**: ISA S51.1
 - **1-Sentence Engineering Summary**: Tune proportional, integral, and derivative gains with integrator anti-windup clamping.
 - **Full Description**: Direct step-response testing of a first-order plus dead time (FOPDT) industrial process. Inspect rise time, overshoot percentage, settling time, and disturbance rejection.
@@ -1292,7 +1292,7 @@ Complete analytical calculation and parameter evaluation for Industrial Closed-L
 ### Pneumatic Control Valve Flow Cv & Cavitation
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/control-valve/
-- **Academic Citation**: Sharma, A. (2026). Pneumatic Control Valve Flow Cv & Cavitation. LiveSimulators. Retrieved from https://livesimulators.com/simulator/control-valve/
+- **Academic Citation**: Sharma, A. (2027). Pneumatic Control Valve Flow Cv & Cavitation. LiveSimulators. Retrieved from https://livesimulators.com/simulator/control-valve/
 - **Discipline**: Control Valves & Final Elements (control) | **Difficulty Level**: Intermediate | **Badge**: IEC 60534 / ISA-75.01
 - **1-Sentence Engineering Summary**: Compare Linear, Equal-Percentage, and Quick-Opening trims under varying differential pressures.
 - **Full Description**: Sizes and models control valve throughput according to IEC 60534. Detects choked flow flashing and incipient cavitation thresholds (sigma_c), evaluating actuator stiction.
@@ -1369,7 +1369,7 @@ Complete analytical calculation and parameter evaluation for Pneumatic Control V
 ### 4-20mA Current Loop Transmitter & Line Resistance
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/current-loop/
-- **Academic Citation**: Sharma, A. (2026). 4-20mA Current Loop Transmitter & Line Resistance. LiveSimulators. Retrieved from https://livesimulators.com/simulator/current-loop/
+- **Academic Citation**: Sharma, A. (2027). 4-20mA Current Loop Transmitter & Line Resistance. LiveSimulators. Retrieved from https://livesimulators.com/simulator/current-loop/
 - **Discipline**: Industrial Instrumentation (control) | **Difficulty Level**: Fundamentals | **Badge**: IEC 60381-1 / NAMUR NE 43
 - **1-Sentence Engineering Summary**: Simulate 2-wire smart transmitters, cable loop resistance drops, and NAMUR fault alarms.
 - **Full Description**: Calculates the 4-20mA linear current representation of process variables. Inspects transmitter terminal compliance voltage, total loop resistance load lines, and burnout trip levels (3.6mA / 21.0mA).
@@ -1446,7 +1446,7 @@ Complete analytical calculation and parameter evaluation for 4-20mA Current Loop
 ### Differential Pressure Orifice Plate Flowmeter
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/orifice-meter/
-- **Academic Citation**: Sharma, A. (2026). Differential Pressure Orifice Plate Flowmeter. LiveSimulators. Retrieved from https://livesimulators.com/simulator/orifice-meter/
+- **Academic Citation**: Sharma, A. (2027). Differential Pressure Orifice Plate Flowmeter. LiveSimulators. Retrieved from https://livesimulators.com/simulator/orifice-meter/
 - **Discipline**: Flow Measurement & Metering (control) | **Difficulty Level**: Intermediate | **Badge**: ISO 5167 / ASME MFC-3M
 - **1-Sentence Engineering Summary**: Calculate volumetric flow through concentric thin-plate square-edge orifices and tap dP.
 - **Full Description**: Solves Bernoulli continuity through orifice restrictions with discharge coefficient Cd calibration. Demonstrates dP square-root extraction, vena contracta expansion, and Reynolds number influences.
@@ -1523,7 +1523,7 @@ Complete analytical calculation and parameter evaluation for Differential Pressu
 ### Bode Plot & Nyquist Diagram Frequency Stability
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/bode-nyquist-stability/
-- **Academic Citation**: Sharma, A. (2026). Bode Plot & Nyquist Diagram Frequency Stability. LiveSimulators. Retrieved from https://livesimulators.com/simulator/bode-nyquist-stability/
+- **Academic Citation**: Sharma, A. (2027). Bode Plot & Nyquist Diagram Frequency Stability. LiveSimulators. Retrieved from https://livesimulators.com/simulator/bode-nyquist-stability/
 - **Discipline**: Feedback Control Systems (control) | **Difficulty Level**: Advanced | **Badge**: Frequency Response
 - **1-Sentence Engineering Summary**: Evaluate Gain Margin, Phase Margin, crossover frequencies, and Cauchy stability encirclements.
 - **Full Description**: Interactive classical frequency domain analysis suite. Sweep open-loop transfer functions G(s) across decades of frequency. Visualize dual logarithmic Bode magnitude/phase plots and polar Nyquist stability contours with critical point (-1, j0) tracking.
@@ -1601,7 +1601,7 @@ Complete analytical calculation and parameter evaluation for Bode Plot & Nyquist
 ### Root Locus Plotter & Closed-Loop Stability Analysis
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/root-locus-plotter/
-- **Academic Citation**: Sharma, A. (2026). Root Locus Plotter & Closed-Loop Stability Analysis. LiveSimulators. Retrieved from https://livesimulators.com/simulator/root-locus-plotter/
+- **Academic Citation**: Sharma, A. (2027). Root Locus Plotter & Closed-Loop Stability Analysis. LiveSimulators. Retrieved from https://livesimulators.com/simulator/root-locus-plotter/
 - **Discipline**: Classical Control & Stability (control) | **Difficulty Level**: Advanced | **Badge**: Evans 180° Rule / IEEE CS
 - **1-Sentence Engineering Summary**: Trace closed-loop pole trajectories across the complex s-plane as feedback gain K varies from 0 to ∞.
 - **Full Description**: Interactive Evans root locus synthesis for 3rd-order closed-loop control systems. Calculates real-axis segments, asymptote centroids σ_a, angles of departure/arrival, breakaway points, and Cauchy stability boundaries crossing the imaginary jω axis.
@@ -1679,7 +1679,7 @@ Complete analytical calculation and parameter evaluation for Root Locus Plotter 
 ### Wheatstone Bridge, Strain Gauge & INA Signal Conditioning
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/wheatstone-strain-bridge/
-- **Academic Citation**: Sharma, A. (2026). Wheatstone Bridge, Strain Gauge & INA Signal Conditioning. LiveSimulators. Retrieved from https://livesimulators.com/simulator/wheatstone-strain-bridge/
+- **Academic Citation**: Sharma, A. (2027). Wheatstone Bridge, Strain Gauge & INA Signal Conditioning. LiveSimulators. Retrieved from https://livesimulators.com/simulator/wheatstone-strain-bridge/
 - **Discipline**: Instrumentation & Control Systems (control) | **Difficulty Level**: Intermediate | **Badge**: Sensors & DAQ
 - **1-Sentence Engineering Summary**: Model quarter, half, and full-bridge 350 Ω strain gauges, nonlinearity error, and INA rail saturation.
 - **Full Description**: Model quarter, half, and full-bridge 350 Ω strain gauge transducers, exact bridge nonlinearity error, and high-CMRR instrumentation amplifier output scaling.
@@ -1764,7 +1764,7 @@ Complete analytical calculation and parameter evaluation for Wheatstone Bridge, 
 ### Planar 4-Bar Grashof Kinematics & Coupler Curves
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/four-bar-mechanism/
-- **Academic Citation**: Sharma, A. (2026). Planar 4-Bar Grashof Kinematics & Coupler Curves. LiveSimulators. Retrieved from https://livesimulators.com/simulator/four-bar-mechanism/
+- **Academic Citation**: Sharma, A. (2027). Planar 4-Bar Grashof Kinematics & Coupler Curves. LiveSimulators. Retrieved from https://livesimulators.com/simulator/four-bar-mechanism/
 - **Discipline**: Kinematics & Machine Dynamics (mechanical) | **Difficulty Level**: Intermediate | **Badge**: ISO Standards
 - **1-Sentence Engineering Summary**: Synthesize crank-rocker vs double-crank inversions and trace continuous coupler point trajectories.
 - **Full Description**: Calculates closed-loop loop equations using Freudenstein coordinates. Verifies the Grashof condition (s + l ≤ p + q), reveals transmission angles, and plots the kinematic path of an attached coupler point.
@@ -1842,7 +1842,7 @@ Complete analytical calculation and parameter evaluation for Planar 4-Bar Grasho
 ### Thermodynamic Rankine Steam Power Cycle
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/rankine-cycle/
-- **Academic Citation**: Sharma, A. (2026). Thermodynamic Rankine Steam Power Cycle. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rankine-cycle/
+- **Academic Citation**: Sharma, A. (2027). Thermodynamic Rankine Steam Power Cycle. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rankine-cycle/
 - **Discipline**: Thermodynamics & Power Systems (mechanical) | **Difficulty Level**: Advanced | **Badge**: ASME PTC 4.4
 - **1-Sentence Engineering Summary**: Track steam expansion through high-pressure boilers, turbines, condensers, and feed pumps on a T-s diagram.
 - **Full Description**: Evaluates isobaric boiler heat addition, non-isentropic turbine expansion, isobaric heat rejection, and liquid pump compression. Quantifies cycle thermal efficiency η_th, turbine work, and back work ratio.
@@ -1919,7 +1919,7 @@ Complete analytical calculation and parameter evaluation for Thermodynamic Ranki
 ### Damped Forced Harmonic Oscillator & Resonance Peak
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/harmonic-oscillator/
-- **Academic Citation**: Sharma, A. (2026). Damped Forced Harmonic Oscillator & Resonance Peak. LiveSimulators. Retrieved from https://livesimulators.com/simulator/harmonic-oscillator/
+- **Academic Citation**: Sharma, A. (2027). Damped Forced Harmonic Oscillator & Resonance Peak. LiveSimulators. Retrieved from https://livesimulators.com/simulator/harmonic-oscillator/
 - **Discipline**: Vibrations & Structural Dynamics (mechanical) | **Difficulty Level**: Fundamentals | **Badge**: ISO 10816
 - **1-Sentence Engineering Summary**: Visualize mass-spring-damper resonance, phase lag φ(ω), and displacement amplification M(ω).
 - **Full Description**: Solves the 2nd-order non-homogeneous differential equation of a forced mechanical oscillator. Witness the sharp amplitude spike at resonance frequency ω_n and the 90° phase shift between excitation force and displacement.
@@ -1996,7 +1996,7 @@ Complete analytical calculation and parameter evaluation for Damped Forced Harmo
 ### Involute Spur Gear Mesh Dynamics & Backlash
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/spur-gear-mesh/
-- **Academic Citation**: Sharma, A. (2026). Involute Spur Gear Mesh Dynamics & Backlash. LiveSimulators. Retrieved from https://livesimulators.com/simulator/spur-gear-mesh/
+- **Academic Citation**: Sharma, A. (2027). Involute Spur Gear Mesh Dynamics & Backlash. LiveSimulators. Retrieved from https://livesimulators.com/simulator/spur-gear-mesh/
 - **Discipline**: Machine Elements & Gearing (mechanical) | **Difficulty Level**: Intermediate | **Badge**: Involute Spur Gearing
 - **1-Sentence Engineering Summary**: Track tooth contact along the line of action, verify contact ratio CR ≥ 1.4, and check sliding velocity.
 - **Full Description**: Constructs exact involute gear profiles from base circles at standard pressure angles (20°). Computes pitch circle diameters, pitch line velocity, contact ratio, and tooth bending stress.
@@ -2074,7 +2074,7 @@ Complete analytical calculation and parameter evaluation for Involute Spur Gear 
 ### Otto & Diesel Internal Combustion Thermodynamic Cycles
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/otto-diesel-cycle/
-- **Academic Citation**: Sharma, A. (2026). Otto & Diesel Internal Combustion Thermodynamic Cycles. LiveSimulators. Retrieved from https://livesimulators.com/simulator/otto-diesel-cycle/
+- **Academic Citation**: Sharma, A. (2027). Otto & Diesel Internal Combustion Thermodynamic Cycles. LiveSimulators. Retrieved from https://livesimulators.com/simulator/otto-diesel-cycle/
 - **Discipline**: Thermal & Propulsion Systems (mechanical) | **Difficulty Level**: Intermediate | **Badge**: Thermodynamic Cycles
 - **1-Sentence Engineering Summary**: Analyze 4-stroke spark-ignition and compression-ignition P-V diagrams with moving piston kinematics.
 - **Full Description**: Complete air-standard thermodynamic cycle simulator for Otto and Diesel heat engines. Observe four strokes (Intake, Compression, Combustion, Exhaust), P-V state loops, indicated mean effective pressure (IMEP), and thermal efficiency.
@@ -2153,7 +2153,7 @@ Complete analytical calculation and parameter evaluation for Otto & Diesel Inter
 ### Projectile Motion & Ballistics with Aerodynamic Drag
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/projectile-motion-drag/
-- **Academic Citation**: Sharma, A. (2026). Projectile Motion & Ballistics with Aerodynamic Drag. LiveSimulators. Retrieved from https://livesimulators.com/simulator/projectile-motion-drag/
+- **Academic Citation**: Sharma, A. (2027). Projectile Motion & Ballistics with Aerodynamic Drag. LiveSimulators. Retrieved from https://livesimulators.com/simulator/projectile-motion-drag/
 - **Discipline**: Dynamics & Fluid Mechanics (mechanical) | **Difficulty Level**: Fundamentals | **Badge**: Newtonian Mechanics
 - **1-Sentence Engineering Summary**: Compare ideal vacuum parabolic trajectory against realistic quadratic atmospheric air drag.
 - **Full Description**: Numerical exterior ballistics flight trajectory solver. Visualize projectile velocity vectors, apogee reduction, hang time, energy dissipation, and trajectory asymmetry under quadratic aerodynamic drag force.
@@ -2232,7 +2232,7 @@ Complete analytical calculation and parameter evaluation for Projectile Motion &
 ### Centrifugal Pump & System Hydraulic Operating Point
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/centrifugal-pump-curves/
-- **Academic Citation**: Sharma, A. (2026). Centrifugal Pump & System Hydraulic Operating Point. LiveSimulators. Retrieved from https://livesimulators.com/simulator/centrifugal-pump-curves/
+- **Academic Citation**: Sharma, A. (2027). Centrifugal Pump & System Hydraulic Operating Point. LiveSimulators. Retrieved from https://livesimulators.com/simulator/centrifugal-pump-curves/
 - **Discipline**: Turbomachinery & Fluid Systems (mechanical) | **Difficulty Level**: Intermediate | **Badge**: HI 14.6 / ISO 9906
 - **1-Sentence Engineering Summary**: Find the duty point (Q_duty, H_duty), evaluate affinity laws, hydraulic efficiency, and NPSHr margin.
 - **Full Description**: Simulate centrifugal pump performance curves H(Q), efficiency η(Q), and brake horsepower BHP(Q) intersecting dynamic system friction resistance curves. Explore impeller trimming and variable-frequency drive (VFD) speed scaling via Euler affinity laws.
@@ -2309,7 +2309,7 @@ Complete analytical calculation and parameter evaluation for Centrifugal Pump & 
 ### Vapor-Compression Refrigeration & Heat Pump Cycle
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/refrigeration-heat-pump/
-- **Academic Citation**: Sharma, A. (2026). Vapor-Compression Refrigeration & Heat Pump Cycle. LiveSimulators. Retrieved from https://livesimulators.com/simulator/refrigeration-heat-pump/
+- **Academic Citation**: Sharma, A. (2027). Vapor-Compression Refrigeration & Heat Pump Cycle. LiveSimulators. Retrieved from https://livesimulators.com/simulator/refrigeration-heat-pump/
 - **Discipline**: HVAC & Applied Thermodynamics (mechanical) | **Difficulty Level**: Intermediate | **Badge**: ASHRAE 15 / ISO 5149
 - **1-Sentence Engineering Summary**: Plot the P-h diagram, evaluate evaporator subcooling/superheat, compressor isentropic efficiency, and COP.
 - **Full Description**: Simulate a closed-loop vapor-compression refrigeration / heat pump cycle on a Pressure-Enthalpy (P-h) thermodynamic diagram. Calculate compressor work, cooling capacity, heating COP_HP, Carnot second-law efficiency, and refrigerant mass flow rates.
@@ -2388,7 +2388,7 @@ Complete analytical calculation and parameter evaluation for Vapor-Compression R
 ### Pipe Flow, Moody Friction Factor & Darcy-Weisbach ΔP
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/pipe-flow-moody/
-- **Academic Citation**: Sharma, A. (2026). Pipe Flow, Moody Friction Factor & Darcy-Weisbach ΔP. LiveSimulators. Retrieved from https://livesimulators.com/simulator/pipe-flow-moody/
+- **Academic Citation**: Sharma, A. (2027). Pipe Flow, Moody Friction Factor & Darcy-Weisbach ΔP. LiveSimulators. Retrieved from https://livesimulators.com/simulator/pipe-flow-moody/
 - **Discipline**: Mechanical & Thermal Dynamics (mechanical) | **Difficulty Level**: Intermediate | **Badge**: Fluid Mechanics
 - **1-Sentence Engineering Summary**: Solve Colebrook-White friction factor, Reynolds flow regime, and Darcy-Weisbach head loss.
 - **Full Description**: Simulates incompressible pipe hydraulics across laminar, transitional, and turbulent regimes. Computes Reynolds number, Colebrook-White Darcy friction factor, velocity profile, and frictional pressure drop per Crane TP-410.
@@ -2464,7 +2464,7 @@ Complete analytical calculation and parameter evaluation for Pipe Flow, Moody Fr
 ### Brayton Gas Turbine & Jet Propulsion Power Cycle
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/brayton-gas-turbine/
-- **Academic Citation**: Sharma, A. (2026). Brayton Gas Turbine & Jet Propulsion Power Cycle. LiveSimulators. Retrieved from https://livesimulators.com/simulator/brayton-gas-turbine/
+- **Academic Citation**: Sharma, A. (2027). Brayton Gas Turbine & Jet Propulsion Power Cycle. LiveSimulators. Retrieved from https://livesimulators.com/simulator/brayton-gas-turbine/
 - **Discipline**: Mechanical & Thermal Dynamics (mechanical) | **Difficulty Level**: Intermediate | **Badge**: Thermodynamics
 - **1-Sentence Engineering Summary**: Analyze compressor pressure ratio, turbine inlet temperature, back-work ratio, and T-s cycle efficiency.
 - **Full Description**: Simulates an air-standard open Brayton gas turbine power cycle with non-isentropic compressor and turbine efficiencies. Visualizes the T-s cycle states and animated turbomachinery train per ASME PTC 22.
@@ -2549,7 +2549,7 @@ Complete analytical calculation and parameter evaluation for Brayton Gas Turbine
 ### Non-Isothermal CSTR & Thermal Runaway Dynamics
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/cstr-kinetics/
-- **Academic Citation**: Sharma, A. (2026). Non-Isothermal CSTR & Thermal Runaway Dynamics. LiveSimulators. Retrieved from https://livesimulators.com/simulator/cstr-kinetics/
+- **Academic Citation**: Sharma, A. (2027). Non-Isothermal CSTR & Thermal Runaway Dynamics. LiveSimulators. Retrieved from https://livesimulators.com/simulator/cstr-kinetics/
 - **Discipline**: Chemical Reaction Engineering (chemical) | **Difficulty Level**: Advanced | **Badge**: Arrhenius Kinetics / Van Heerden
 - **1-Sentence Engineering Summary**: Simulate continuous reaction kinetics, cooling jacket heat transfer, and thermal runaway thresholds.
 - **Full Description**: Models a jacketed Continuous Stirred Tank Reactor with 1st-order exothermic reaction A -> B. Balance reactant mass and thermal energy simultaneously to observe ignition, extinction, and multiple steady-state bifurcations.
@@ -2626,7 +2626,7 @@ Complete analytical calculation and parameter evaluation for Non-Isothermal CSTR
 ### Binary Distillation Column & McCabe-Thiele Stages
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/distillation-column/
-- **Academic Citation**: Sharma, A. (2026). Binary Distillation Column & McCabe-Thiele Stages. LiveSimulators. Retrieved from https://livesimulators.com/simulator/distillation-column/
+- **Academic Citation**: Sharma, A. (2027). Binary Distillation Column & McCabe-Thiele Stages. LiveSimulators. Retrieved from https://livesimulators.com/simulator/distillation-column/
 - **Discipline**: Separation Processes & Thermodynamics (chemical) | **Difficulty Level**: Advanced | **Badge**: AIChE / ASTM D86
 - **1-Sentence Engineering Summary**: Step through McCabe-Thiele theoretical equilibrium trays, adjust reflux ratio, and evaluate minimum reflux R_min.
 - **Full Description**: Solves binary vapor-liquid equilibrium (VLE) with relative volatility α. Calculates rectifying and stripping operating lines, feed q-line intersection, minimum reflux R_min, and stepped theoretical tray stages with Murphree efficiency.
@@ -2703,7 +2703,7 @@ Complete analytical calculation and parameter evaluation for Binary Distillation
 ### Shell-and-Tube Heat Exchanger & ε-NTU Rating
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/heat-exchanger/
-- **Academic Citation**: Sharma, A. (2026). Shell-and-Tube Heat Exchanger & ε-NTU Rating. LiveSimulators. Retrieved from https://livesimulators.com/simulator/heat-exchanger/
+- **Academic Citation**: Sharma, A. (2027). Shell-and-Tube Heat Exchanger & ε-NTU Rating. LiveSimulators. Retrieved from https://livesimulators.com/simulator/heat-exchanger/
 - **Discipline**: Thermal Engineering & Heat Transfer (chemical) | **Difficulty Level**: Intermediate | **Badge**: TEMA Class R / ASME VIII
 - **1-Sentence Engineering Summary**: Evaluate countercurrent thermal gradients, logarithmic mean temperature difference (LMTD), and ε-NTU effectiveness.
 - **Full Description**: Models a 1-2 TEMA E shell-and-tube heat exchanger with segmented baffles. Calculates overall heat transfer coefficient U, thermal effectiveness ε, Number of Transfer Units (NTU), and shell/tube fluid temperature distributions.
@@ -2780,7 +2780,7 @@ Complete analytical calculation and parameter evaluation for Shell-and-Tube Heat
 ### Packed Gas Absorption Tower & Flooding Hydraulics
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/gas-absorption/
-- **Academic Citation**: Sharma, A. (2026). Packed Gas Absorption Tower & Flooding Hydraulics. LiveSimulators. Retrieved from https://livesimulators.com/simulator/gas-absorption/
+- **Academic Citation**: Sharma, A. (2027). Packed Gas Absorption Tower & Flooding Hydraulics. LiveSimulators. Retrieved from https://livesimulators.com/simulator/gas-absorption/
 - **Discipline**: Mass Transfer & Separation Technology (chemical) | **Difficulty Level**: Advanced | **Badge**: AIChE / EPA MACT
 - **1-Sentence Engineering Summary**: Simulate countercurrent solvent scrubbing, calculate packing height Z via HTU-NTU, and detect Sherwood flooding limits.
 - **Full Description**: Models continuous gas scrubbing in a random/structured packed bed absorption column (e.g. acid gas CO2/H2S removal with chemical solvent). Solves Whitman two-film interphase mass transfer, computes packing depth Z = HTU x NTU, and monitors hydraulic flooding limits.
@@ -2857,7 +2857,7 @@ Complete analytical calculation and parameter evaluation for Packed Gas Absorpti
 ### Batch Reactor & Plug Flow Reactor (PFR) Kinetics
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/batch-pfr-kinetics/
-- **Academic Citation**: Sharma, A. (2026). Batch Reactor & Plug Flow Reactor (PFR) Kinetics. LiveSimulators. Retrieved from https://livesimulators.com/simulator/batch-pfr-kinetics/
+- **Academic Citation**: Sharma, A. (2027). Batch Reactor & Plug Flow Reactor (PFR) Kinetics. LiveSimulators. Retrieved from https://livesimulators.com/simulator/batch-pfr-kinetics/
 - **Discipline**: Chemical Reaction Engineering (chemical) | **Difficulty Level**: Intermediate | **Badge**: Levenspiel / Fogler
 - **1-Sentence Engineering Summary**: Compare 1st vs 2nd order kinetics, Arrhenius temperature sensitivity, Damköhler number Da, and conversion X_A.
 - **Full Description**: Simulate batch liquid reaction kinetics and continuous tubular Plug Flow Reactors (PFR). Compare concentration trajectories C_A(t) and C_B(t), evaluate Arrhenius rate constant scaling k(T), and assess reactor volume sizing for target fractional conversion X_A.
@@ -2937,7 +2937,7 @@ Complete analytical calculation and parameter evaluation for Batch Reactor & Plu
 ### Liquid-Liquid Extraction (LLE) & Ternary Phase Equilibrium
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/liquid-extraction/
-- **Academic Citation**: Sharma, A. (2026). Liquid-Liquid Extraction (LLE) & Ternary Phase Equilibrium. LiveSimulators. Retrieved from https://livesimulators.com/simulator/liquid-extraction/
+- **Academic Citation**: Sharma, A. (2027). Liquid-Liquid Extraction (LLE) & Ternary Phase Equilibrium. LiveSimulators. Retrieved from https://livesimulators.com/simulator/liquid-extraction/
 - **Discipline**: Chemical & Process Engineering (chemical) | **Difficulty Level**: Intermediate | **Badge**: Core Separations
 - **1-Sentence Engineering Summary**: Simulate countercurrent solvent extraction, binodal phase envelopes, and Hunter-Nash equilibrium stages.
 - **Full Description**: Models multi-stage countercurrent liquid-liquid extraction (LLE) for immiscible solvent-feed systems. Trace the triangular Gibbs ternary phase diagram, calculate the binodal miscibility boundary, conjugate tie lines, solvent-to-feed ratio S/F, and determine theoretical stage counts via the Hunter-Nash method and Kremser analytical equation.
@@ -3024,7 +3024,7 @@ Complete analytical calculation and parameter evaluation for Liquid-Liquid Extra
 ### Euler-Bernoulli Beam Deflection, Shear & Moment
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/beam-bending/
-- **Academic Citation**: Sharma, A. (2026). Euler-Bernoulli Beam Deflection, Shear & Moment. LiveSimulators. Retrieved from https://livesimulators.com/simulator/beam-bending/
+- **Academic Citation**: Sharma, A. (2027). Euler-Bernoulli Beam Deflection, Shear & Moment. LiveSimulators. Retrieved from https://livesimulators.com/simulator/beam-bending/
 - **Discipline**: Structural Mechanics (civil) | **Difficulty Level**: Fundamentals | **Badge**: AISC 360 / Eurocode 3
 - **1-Sentence Engineering Summary**: Calculate Shear Force Diagrams (SFD), Bending Moments (BMD), and elastic deflection profiles.
 - **Full Description**: Solve differential beam equilibrium under combined concentrated point loads and uniformly distributed loads (UDL). Inspect elastic deformed shapes, maximum fiber stresses, and verify AISC L/360 deflection serviceability.
@@ -3101,7 +3101,7 @@ Complete analytical calculation and parameter evaluation for Euler-Bernoulli Bea
 ### Warren & Pratt Truss Bridge Analysis
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/truss-bridge/
-- **Academic Citation**: Sharma, A. (2026). Warren & Pratt Truss Bridge Analysis. LiveSimulators. Retrieved from https://livesimulators.com/simulator/truss-bridge/
+- **Academic Citation**: Sharma, A. (2027). Warren & Pratt Truss Bridge Analysis. LiveSimulators. Retrieved from https://livesimulators.com/simulator/truss-bridge/
 - **Discipline**: Bridge & Framed Structures (civil) | **Difficulty Level**: Intermediate | **Badge**: AASHTO LRFD
 - **1-Sentence Engineering Summary**: Solve Method of Joints 2D nodal equilibrium under moving deck truck live loads and check Euler buckling.
 - **Full Description**: Calculates all internal axial forces (tension vs compression) across a 6-bay steel truss bridge as live vehicular traffic traverses the lower deck chord. Verifies compression members against Euler critical column buckling.
@@ -3178,7 +3178,7 @@ Complete analytical calculation and parameter evaluation for Warren & Pratt Trus
 ### Seismic Base Isolation & Dynamic Multi-Story Response
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/seismic-base-isolation/
-- **Academic Citation**: Sharma, A. (2026). Seismic Base Isolation & Dynamic Multi-Story Response. LiveSimulators. Retrieved from https://livesimulators.com/simulator/seismic-base-isolation/
+- **Academic Citation**: Sharma, A. (2027). Seismic Base Isolation & Dynamic Multi-Story Response. LiveSimulators. Retrieved from https://livesimulators.com/simulator/seismic-base-isolation/
 - **Discipline**: Earthquake Engineering (civil) | **Difficulty Level**: Advanced | **Badge**: ASCE 7-22 / Eurocode 8
 - **1-Sentence Engineering Summary**: Compare conventional fixed-base vs elastomeric Lead-Rubber Bearing (LRB) building lateral drift.
 - **Full Description**: Simulates horizontal earthquake ground motion shaking a 4-story building frame. Demonstrates how elastomeric base isolators absorb 80%+ of seismic energy through shear strain, elongating natural periods and mitigating inter-story drift.
@@ -3255,7 +3255,7 @@ Complete analytical calculation and parameter evaluation for Seismic Base Isolat
 ### Mohr’s Circle of Stress & Soil Shear Slip Failure
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/mohr-circle-soil/
-- **Academic Citation**: Sharma, A. (2026). Mohr’s Circle of Stress & Soil Shear Slip Failure. LiveSimulators. Retrieved from https://livesimulators.com/simulator/mohr-circle-soil/
+- **Academic Citation**: Sharma, A. (2027). Mohr’s Circle of Stress & Soil Shear Slip Failure. LiveSimulators. Retrieved from https://livesimulators.com/simulator/mohr-circle-soil/
 - **Discipline**: Geotechnical Engineering (civil) | **Difficulty Level**: Intermediate | **Badge**: ASTM D3080 / Eurocode 7
 - **1-Sentence Engineering Summary**: Transform 2D normal and shear stresses to principal axes (σ₁, σ₂) and evaluate Coulomb failure envelopes.
 - **Full Description**: Visualizes 2D plane stress transformation on representative material and soil elements. Plot Mohr’s stress circle, compute principal stresses, and check against the Mohr-Coulomb shear slip rupture envelope.
@@ -3332,7 +3332,7 @@ Complete analytical calculation and parameter evaluation for Mohr’s Circle of 
 ### Reinforced Concrete Beam Flexural Design & Whitney Stress Block
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/rc-beam-design/
-- **Academic Citation**: Sharma, A. (2026). Reinforced Concrete Beam Flexural Design & Whitney Stress Block. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rc-beam-design/
+- **Academic Citation**: Sharma, A. (2027). Reinforced Concrete Beam Flexural Design & Whitney Stress Block. LiveSimulators. Retrieved from https://livesimulators.com/simulator/rc-beam-design/
 - **Discipline**: Structural Concrete Engineering (civil) | **Difficulty Level**: Intermediate | **Badge**: ACI 318-19 / Eurocode 2
 - **1-Sentence Engineering Summary**: Calculate nominal moment capacity Mn, Whitney block depth a, rebar strain εt, and tension-controlled safety.
 - **Full Description**: Design and verify singly reinforced concrete rectangular beams according to ACI 318-19 and Eurocode 2 (EN 1992-1-1). Inspect strain equilibrium, neutral axis depth c, steel strain ε_t, strength reduction factor φ, and design flexural capacity φM_n against ultimate demand M_u.
@@ -3416,7 +3416,7 @@ Calculate depth of Whitney stress block a, nominal moment Mn, steel strain εt, 
 ### Euler Column Buckling & P-Delta Instability
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/column-buckling/
-- **Academic Citation**: Sharma, A. (2026). Euler Column Buckling & P-Delta Instability. LiveSimulators. Retrieved from https://livesimulators.com/simulator/column-buckling/
+- **Academic Citation**: Sharma, A. (2027). Euler Column Buckling & P-Delta Instability. LiveSimulators. Retrieved from https://livesimulators.com/simulator/column-buckling/
 - **Discipline**: Structural Mechanics & Geotechnical (civil) | **Difficulty Level**: Intermediate | **Badge**: Core Fundamentals
 - **1-Sentence Engineering Summary**: Calculate elastic critical bifurcation loads, effective length K factors, and non-linear P-Δ amplification.
 - **Full Description**: Simulates compressive instability in slender columns under axial loading. Toggle between pinned, fixed, and cantilever boundary conditions, analyze the Euler bifurcation threshold, inelastic column curves (AISC 360-16 / Eurocode 3), and observe P-Delta lateral deflection escalation with initial imperfections.
@@ -3495,7 +3495,7 @@ Complete analytical calculation and parameter evaluation for Euler Column Buckli
 ### Open-Channel Hydraulics, Specific Energy & Hydraulic Jump
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/open-channel-hydraulics/
-- **Academic Citation**: Sharma, A. (2026). Open-Channel Hydraulics, Specific Energy & Hydraulic Jump. LiveSimulators. Retrieved from https://livesimulators.com/simulator/open-channel-hydraulics/
+- **Academic Citation**: Sharma, A. (2027). Open-Channel Hydraulics, Specific Energy & Hydraulic Jump. LiveSimulators. Retrieved from https://livesimulators.com/simulator/open-channel-hydraulics/
 - **Discipline**: Civil & Structural Engineering (civil) | **Difficulty Level**: Intermediate | **Badge**: Hydraulics
 - **1-Sentence Engineering Summary**: Analyze Manning’s uniform flow, Froude number regimes, Specific Energy E(y), and Belanger hydraulic jumps.
 - **Full Description**: Analyze rectangular open-channel flow regimes using Manning’s equation, Froude number, Specific Energy E(y) curve, critical depth y_c, and Belanger hydraulic jump sequent depth y₂.
@@ -3580,7 +3580,7 @@ Complete analytical calculation and parameter evaluation for Open-Channel Hydrau
 ### P-N Junction Diode Band Bending & Carrier Transport
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/pn-junction/
-- **Academic Citation**: Sharma, A. (2026). P-N Junction Diode Band Bending & Carrier Transport. LiveSimulators. Retrieved from https://livesimulators.com/simulator/pn-junction/
+- **Academic Citation**: Sharma, A. (2027). P-N Junction Diode Band Bending & Carrier Transport. LiveSimulators. Retrieved from https://livesimulators.com/simulator/pn-junction/
 - **Discipline**: Quantum & Semiconductor Physics (physics) | **Difficulty Level**: Intermediate | **Badge**: Poisson-Boltzmann / Shockley
 - **1-Sentence Engineering Summary**: Visualize energy band bending (Ec, Ev, Ef), space-charge depletion width, and carrier drift-diffusion.
 - **Full Description**: Solve the 1D Poisson-Boltzmann equation across an abrupt metallurgical junction. Watch the electrostatic potential barrier collapse under forward bias and widen under reverse bias, driving exponential minority carrier injection.
@@ -3657,7 +3657,7 @@ Complete analytical calculation and parameter evaluation for P-N Junction Diode 
 ### Silicon Carbide (SiC) MOSFET Double-Pulse Switching & Slew Rates
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/sic-switching/
-- **Academic Citation**: Sharma, A. (2026). Silicon Carbide (SiC) MOSFET Double-Pulse Switching & Slew Rates. LiveSimulators. Retrieved from https://livesimulators.com/simulator/sic-switching/
+- **Academic Citation**: Sharma, A. (2027). Silicon Carbide (SiC) MOSFET Double-Pulse Switching & Slew Rates. LiveSimulators. Retrieved from https://livesimulators.com/simulator/sic-switching/
 - **Discipline**: Wide-Bandgap Power Semiconductors (physics) | **Difficulty Level**: Advanced | **Badge**: JEDEC JESD24-11 / IEC 60747
 - **1-Sentence Engineering Summary**: Capture ultra-fast dv/dt (up to 100 V/ns), Miller plateau dynamics, inductive ringing, and switching energy losses E_on / E_off.
 - **Full Description**: Simulates the industry-standard Double-Pulse Test (DPT) for wide-bandgap SiC power MOSFETs. Evaluates gate drive loop damping, parasitic stray inductance ringing, Miller charge displacement current, and high-frequency switching energy loss integrals.
@@ -3734,7 +3734,7 @@ Complete analytical calculation and parameter evaluation for Silicon Carbide (Si
 ### IGBT Module Multi-Layer Thermal Foster Network & SOA
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/igbt-thermal/
-- **Academic Citation**: Sharma, A. (2026). IGBT Module Multi-Layer Thermal Foster Network & SOA. LiveSimulators. Retrieved from https://livesimulators.com/simulator/igbt-thermal/
+- **Academic Citation**: Sharma, A. (2027). IGBT Module Multi-Layer Thermal Foster Network & SOA. LiveSimulators. Retrieved from https://livesimulators.com/simulator/igbt-thermal/
 - **Discipline**: Power Semiconductor Reliability & Packaging (physics) | **Difficulty Level**: Intermediate | **Badge**: IEC 60747-15 / JEDEC
 - **1-Sentence Engineering Summary**: Model multi-layer conduction from Silicon Die through DBC ceramic and baseplate to heatsink, tracking T_j ripple.
 - **Full Description**: Solves the 4-stage Foster and Cauer thermal impedance network (Z_th(j-c), Z_th(c-s), Z_th(s-a)) of an industrial IGBT power module. Calculates conduction and switching dissipation, junction temperature ripple ΔT_j, and Safe Operating Area (SOA) thermal limits.
@@ -3811,7 +3811,7 @@ Complete analytical calculation and parameter evaluation for IGBT Module Multi-L
 ### MOSFET Inversion Channel, Band Bending & 2D Electron Gas
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/mosfet-channel/
-- **Academic Citation**: Sharma, A. (2026). MOSFET Inversion Channel, Band Bending & 2D Electron Gas. LiveSimulators. Retrieved from https://livesimulators.com/simulator/mosfet-channel/
+- **Academic Citation**: Sharma, A. (2027). MOSFET Inversion Channel, Band Bending & 2D Electron Gas. LiveSimulators. Retrieved from https://livesimulators.com/simulator/mosfet-channel/
 - **Discipline**: Solid-State Physics & Nanoscale Devices (physics) | **Difficulty Level**: Intermediate | **Badge**: IEEE EDS / BSIM4
 - **1-Sentence Engineering Summary**: Solve surface potential band bending, visualize 2D electron sheet accumulation, and observe channel pinch-off.
 - **Full Description**: Calculates the 1D electrostatics across a MOS capacitor and MOSFET inversion channel based on BSIM4 physics. Watch the conduction band bend below Fermi level under positive gate bias, accumulating a mobile 2D electron inversion layer with gradual channel pinch-off towards the drain.
@@ -3888,7 +3888,7 @@ Complete analytical calculation and parameter evaluation for MOSFET Inversion Ch
 ### Photoelectric Effect & Einstein Quantum Work Function
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/photoelectric-effect/
-- **Academic Citation**: Sharma, A. (2026). Photoelectric Effect & Einstein Quantum Work Function. LiveSimulators. Retrieved from https://livesimulators.com/simulator/photoelectric-effect/
+- **Academic Citation**: Sharma, A. (2027). Photoelectric Effect & Einstein Quantum Work Function. LiveSimulators. Retrieved from https://livesimulators.com/simulator/photoelectric-effect/
 - **Discipline**: Quantum & Semiconductor Physics (physics) | **Difficulty Level**: Intermediate | **Badge**: Nobel Prize 1921
 - **1-Sentence Engineering Summary**: Verify quantum photon particle theory, metal work functions Φ, and stopping potential V_stop.
 - **Full Description**: Virtual phototube quantum mechanics apparatus. Illuminate Cesium, Potassium, Sodium, Zinc, or Platinum cathodes with variable wavelength monochromatic light to demonstrate Einstein’s photoelectric equation and Planck’s constant.
@@ -3965,7 +3965,7 @@ Complete analytical calculation and parameter evaluation for Photoelectric Effec
 ### Quantum Barrier Tunneling & Resonant Diode (RTD) NDR
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/quantum-tunneling/
-- **Academic Citation**: Sharma, A. (2026). Quantum Barrier Tunneling & Resonant Diode (RTD) NDR. LiveSimulators. Retrieved from https://livesimulators.com/simulator/quantum-tunneling/
+- **Academic Citation**: Sharma, A. (2027). Quantum Barrier Tunneling & Resonant Diode (RTD) NDR. LiveSimulators. Retrieved from https://livesimulators.com/simulator/quantum-tunneling/
 - **Discipline**: Quantum & Semiconductor Physics (physics) | **Difficulty Level**: Advanced | **Badge**: Core Fundamentals
 - **1-Sentence Engineering Summary**: Simulate WKB barrier tunneling, resonant double-barrier transmission, and negative differential resistance.
 - **Full Description**: Simulates analytical single-barrier rectangular tunneling transmission T_single(E) and symmetric finite-well ground-state energy E1, paired with a conceptual Lorentzian double-barrier resonance and illustrative piecewise NDR I-V curve for GaAs/AlGaAs heterostructures.
@@ -4043,7 +4043,7 @@ Complete analytical calculation and parameter evaluation for Quantum Barrier Tun
 ### CMOS Inverter VTC, Noise Margins & Switching Power
 - **Entity**: LiveSimulators — Interactive First-Principles Engineering Simulators
 - **Direct Canonical URL**: https://livesimulators.com/simulator/cmos-inverter-vtc/
-- **Academic Citation**: Sharma, A. (2026). CMOS Inverter VTC, Noise Margins & Switching Power. LiveSimulators. Retrieved from https://livesimulators.com/simulator/cmos-inverter-vtc/
+- **Academic Citation**: Sharma, A. (2027). CMOS Inverter VTC, Noise Margins & Switching Power. LiveSimulators. Retrieved from https://livesimulators.com/simulator/cmos-inverter-vtc/
 - **Discipline**: Quantum & Semiconductor Physics (physics) | **Difficulty Level**: Intermediate | **Badge**: VLSI Logic
 - **1-Sentence Engineering Summary**: Explore Voltage Transfer Characteristics, noise margins (NM_H, NM_L), crowbar current, and dynamic power.
 - **Full Description**: Simulates a complementary PMOS/NMOS logic inverter. Sweep input gate voltage V_in, supply rail V_DD, β_n/β_p sizing ratio, and clock frequency to observe VTC switching threshold V_M, noise margins, and C_L V_DD² f dynamic power per JEDEC JESD8.

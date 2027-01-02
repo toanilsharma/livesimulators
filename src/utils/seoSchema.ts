@@ -208,7 +208,7 @@ export function getSimulatorAboutThings(sim: SimulatorItem): Array<{ '@type': st
 export function getSimulatorSchema(sim: SimulatorItem): { '@context': string; '@graph': Record<string, any>[] } {
   const canonicalUrl = `${SITE_URL}/simulator/${sim.id}/`;
   const dept = DISCIPLINES.find((d) => d.id === sim.discipline);
-  const deptUrl = dept ? `${SITE_URL}/department/${dept.id}/` : `${SITE_URL}/`;
+  const deptUrl = dept ? `${SITE_URL}/departments/${dept.id}/` : `${SITE_URL}/`;
   const deptName = dept ? dept.name : sim.disciplineName;
 
   // 1. BreadcrumbList
@@ -334,7 +334,7 @@ export function getSimulatorSchema(sim: SimulatorItem): { '@context': string; '@
  * Constructs schema for Engineering Department routes (https://livesimulators.com/department/[id]/)
  */
 export function getDepartmentSchema(dept: DisciplineInfo): { '@context': string; '@graph': Record<string, any>[] } {
-  const canonicalUrl = `${SITE_URL}/department/${dept.id}/`;
+  const canonicalUrl = `${SITE_URL}/departments/${dept.id}/`;
   const deptSimulators = ALL_AVAILABLE_SIMULATORS.filter((s) => s.discipline === dept.id);
   const deptFaqs = DEPARTMENT_FAQ_DATA[dept.id] || [];
 

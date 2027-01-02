@@ -896,13 +896,36 @@ export const SimulatorEngineeringSections: React.FC<SimulatorEngineeringSections
               Related {simulator.disciplineName} Laboratories &amp; Simulators
             </h3>
           </div>
-          <a
-            href={`/department/${simulator.discipline}/`}
-            className="text-xs font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
-          >
-            <span>Explore Department Hub</span>
-            <ArrowRight className="w-3 h-3" />
-          </a>
+          <div className="flex items-center gap-4">
+            {({
+              'rlc-resonance': '/guides/rlc-resonance-explained.html',
+              'pid-tuning': '/guides/pid-tuning-step-by-step.html',
+              'beam-bending': '/guides/beam-deflection-euler-bernoulli.html',
+              'rankine-cycle': '/guides/rankine-cycle-ts-diagram.html',
+              'four-bar-mechanism': '/guides/four-bar-mechanism-kinematics.html',
+            } as Record<string, string>)[simulator.id] && (
+              <a
+                href={({
+                  'rlc-resonance': '/guides/rlc-resonance-explained.html',
+                  'pid-tuning': '/guides/pid-tuning-step-by-step.html',
+                  'beam-bending': '/guides/beam-deflection-euler-bernoulli.html',
+                  'rankine-cycle': '/guides/rankine-cycle-ts-diagram.html',
+                  'four-bar-mechanism': '/guides/four-bar-mechanism-kinematics.html',
+                } as Record<string, string>)[simulator.id]}
+                className="text-xs font-mono text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+              >
+                <span>Study Guide</span>
+                <ArrowRight className="w-3 h-3" />
+              </a>
+            )}
+            <a
+              href={`/departments/${simulator.discipline}/`}
+              className="text-xs font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
+            >
+              <span>Explore Department Hub</span>
+              <ArrowRight className="w-3 h-3" />
+            </a>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

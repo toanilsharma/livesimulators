@@ -210,7 +210,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
 
           {/* Secondary Action Button */}
           <a
-            href="/department/electrical"
+            href="/departments/electrical/"
             onClick={(e) => {
               if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
                 e.preventDefault();

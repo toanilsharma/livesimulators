@@ -13,6 +13,7 @@ export interface RouteSeoMetadata {
   ogType: string;
   ogImage: string;
   keywords: string[];
+  robots?: string;
   jsonLd: Record<string, any>[];
 }
 
@@ -31,7 +32,7 @@ export interface RouteConfig {
  */
 export function formatSeoTitle(mainText: string, suffix = 'LiveSimulators'): string {
   const brandSuffix = ` | ${suffix}`;
-  const maxLen = 60;
+  const maxLen = 65;
   const targetMainLen = maxLen - brandSuffix.length;
 
   if (mainText.length <= targetMainLen) {
@@ -628,7 +629,7 @@ export function getSeoMetadata(route: AppRoute): RouteSeoMetadata {
             '@type': 'ListItem', 
             position: 2, 
             name: dept ? dept.name : sim.disciplineName, 
-            item: dept ? `${SITE_URL}/department/${dept.id}/` : `${SITE_URL}/` 
+            item: dept ? `${SITE_URL}/departments/${dept.id}/` : `${SITE_URL}/` 
           },
           { '@type': 'ListItem', position: 3, name: sim.title, item: canonicalUrl },
         ],
@@ -710,6 +711,7 @@ export function getSeoMetadata(route: AppRoute): RouteSeoMetadata {
         ogType: 'website',
         ogImage: defaultOgImage,
         keywords: [sim.title, 'interactive embed', 'virtual lab embed', 'engineering simulator'],
+        robots: 'noindex, follow',
         jsonLd: routeJsonLd,
       };
     }
@@ -814,6 +816,7 @@ export function getSeoMetadata(route: AppRoute): RouteSeoMetadata {
         ogType: 'website',
         ogImage: defaultOgImage,
         keywords: ['404 not found', 'engineering simulations'],
+        robots: 'noindex, nofollow',
         jsonLd: [
           ORGANIZATION_SCHEMA,
           WEBSITE_SCHEMA,
@@ -868,7 +871,7 @@ export function applySeoMetadata(route: AppRoute): RouteSeoMetadata {
   // Standard Meta Tags
   setMeta('description', meta.description);
   setMeta('keywords', meta.keywords.join(', '));
-  setMeta('robots', 'index, follow, max-snippet:-1, max-image-preview:large');
+  setMeta('robots', meta.robots || 'index, follow, max-snippet:-1, max-image-preview:large');
 
   // OpenGraph Tags
   setMeta('og:title', meta.title, true);

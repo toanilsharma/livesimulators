@@ -24,11 +24,27 @@
   to = "/sitemap.xml"
   status = 200
 
-# Client-side Single Page Application fallback rule
+# Canonical department 301 redirects (singular/alias -> canonical /departments/:id/)
+[[redirects]]
+  from = "/department/instrumentation/*"
+  to = "/departments/control/"
+  status = 301
+
+[[redirects]]
+  from = "/department/*"
+  to = "/departments/:splat"
+  status = 301
+
+[[redirects]]
+  from = "/departments/instrumentation/*"
+  to = "/departments/control/"
+  status = 301
+
+# Fallback for unknown routes -> branded 404 page with HTTP 404 (valid routes are pre-rendered in dist/)
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "/404.html"
+  status = 404
 
 # Sitewide Security & Policy Headers (Enforced CSP Stage B)
 [[headers]]

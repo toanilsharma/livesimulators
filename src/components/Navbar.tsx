@@ -230,7 +230,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     setActiveDropdown(null);
     setMobileMenuOpen(false);
     soundEngine.playRelayClick();
-    setCurrentPath(`/department/${disciplineId}/`);
+    setCurrentPath(`/departments/${disciplineId}/`);
     onSelectDiscipline(disciplineId);
   };
 
@@ -391,7 +391,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       return (
                         <a
                           key={dept.id}
-                          href={`/department/${dept.id}/`}
+                          href={`/departments/${dept.id}/`}
                           id={`nav-${dept.id}`}
                           onMouseEnter={() => setHoveredDeptId(dept.id)}
                           onClick={(e) => {
@@ -449,7 +449,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           </span>
                         </div>
                         <a
-                          href={`/department/${activeDept.id}/`}
+                          href={`/departments/${activeDept.id}/`}
                           onClick={(e) => {
                             e.preventDefault();
                             handleDisciplineNav(activeDept.id);

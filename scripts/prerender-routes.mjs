@@ -205,10 +205,10 @@ function renderSimulatorStaticContent(sim) {
   return `
   <article id="seo-static-content" style="max-width: 68rem; margin: 0 auto; padding: 2.5rem 1.5rem; color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6;">
     
-    <!-- Semantic Article Header: <h1> Title, Discipline Badge & Technical Summary -->
+    <!-- Semantic Article Header: Title, Discipline Badge & Technical Summary -->
     <header style="margin-bottom: 2rem; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 1.5rem;">
       <div style="font-size: 0.85rem; font-family: monospace; text-transform: uppercase; letter-spacing: 0.08em; color: #06b6d4; margin-bottom: 0.6rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
-        <a href="/department/${dept ? dept.id : sim.discipline}/" style="color: #06b6d4; text-decoration: none; font-weight: bold;">
+        <a href="/departments/${dept ? dept.id : sim.discipline}/" style="color: #06b6d4; text-decoration: none; font-weight: bold;">
           ${escapeHtml(sim.disciplineName)}
         </a>
         <span>&bull;</span>
@@ -478,9 +478,22 @@ ${escapeHtml(cleanEq)}
         ${relatedLinks}
       </ul>
       <div>
-        <a href="/department/${dept ? dept.id : sim.discipline}/" style="display: inline-block; padding: 0.6rem 1.25rem; background: rgba(6,182,212,0.15); border: 1px solid rgba(6,182,212,0.4); border-radius: 0.5rem; color: #38bdf8; text-decoration: none; font-weight: 600; font-size: 0.9rem;">
+        <a href="/departments/${dept ? dept.id : sim.discipline}/" style="display: inline-block; padding: 0.6rem 1.25rem; background: rgba(6,182,212,0.15); border: 1px solid rgba(6,182,212,0.4); border-radius: 0.5rem; color: #38bdf8; text-decoration: none; font-weight: 600; font-size: 0.9rem;">
           Explore Complete ${escapeHtml(dept ? dept.name : sim.disciplineName)} Hub &rarr;
         </a>
+        ${({
+          'rlc-resonance': '/guides/rlc-resonance-explained.html',
+          'pid-tuning': '/guides/pid-tuning-step-by-step.html',
+          'beam-bending': '/guides/beam-deflection-euler-bernoulli.html',
+          'rankine-cycle': '/guides/rankine-cycle-ts-diagram.html',
+          'four-bar-mechanism': '/guides/four-bar-mechanism-kinematics.html',
+        })[sim.id] ? `<a href="${({
+          'rlc-resonance': '/guides/rlc-resonance-explained.html',
+          'pid-tuning': '/guides/pid-tuning-step-by-step.html',
+          'beam-bending': '/guides/beam-deflection-euler-bernoulli.html',
+          'rankine-cycle': '/guides/rankine-cycle-ts-diagram.html',
+          'four-bar-mechanism': '/guides/four-bar-mechanism-kinematics.html',
+        })[sim.id]}" style="display: inline-block; margin-left: 0.75rem; padding: 0.6rem 1.25rem; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); border-radius: 0.5rem; color: #34d399; text-decoration: none; font-weight: 600; font-size: 0.9rem;">Read Engineering Study Guide &rarr;</a>` : ''}
       </div>
     </section>
 
@@ -632,7 +645,7 @@ function renderHomeStaticContent() {
   const deptList = DISCIPLINES.map(
     (d) => `
     <li style="margin-bottom: 1rem; background: rgba(30,41,59,0.4); padding: 1.25rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.08);">
-      <h3 style="margin: 0 0 0.5rem 0;"><a href="/department/${d.id}/" style="color: #38bdf8; text-decoration: underline; font-weight: bold;">${escapeHtml(d.name)} (${escapeHtml(d.code)}) &rarr;</a></h3>
+      <h3 style="margin: 0 0 0.5rem 0;"><a href="/departments/${d.id}/" style="color: #38bdf8; text-decoration: underline; font-weight: bold;">${escapeHtml(d.name)} (${escapeHtml(d.code)}) &rarr;</a></h3>
       <p style="color: #cbd5e1; font-size: 0.95rem; margin: 0 0 0.5rem 0;">${escapeHtml(d.description)}</p>
       <div style="font-family: monospace; font-size: 0.85rem; color: #94a3b8;">Core Equation: \`${escapeHtml(cleanLatexToPlainText(d.coreEquation))}\`</div>
     </li>`
@@ -854,7 +867,7 @@ async function runPrerenderRoutes() {
 
     // 2b. Set Description & Robots meta tags
     html = setMetaTag(html, 'name', 'description', meta.description);
-    html = setMetaTag(html, 'name', 'robots', 'index, follow, max-snippet:-1, max-image-preview:large');
+    html = setMetaTag(html, 'name', 'robots', meta.robots || 'index, follow, max-snippet:-1, max-image-preview:large');
 
     // 2c. Set Strict Canonical Link Tag with trailing slash
     const cleanCanonicalUrl = meta.canonicalUrl.split('?')[0].split('#')[0];
@@ -939,7 +952,8 @@ async function runPrerenderRoutes() {
   let notFoundHtml = templateHtml;
   notFoundHtml = notFoundHtml.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(notFoundMeta.title)}</title>`);
   notFoundHtml = setMetaTag(notFoundHtml, 'name', 'description', notFoundMeta.description);
-  notFoundHtml = setMetaTag(notFoundHtml, 'name', 'robots', 'noindex, follow');
+  notFoundHtml = setMetaTag(notFoundHtml, 'name', 'robots', 'noindex, nofollow');
+  notFoundHtml = notFoundHtml.replace(/<link[^>]*rel=["']canonical["'][^>]*>\s*/i, '');
   notFoundHtml = setMetaTag(notFoundHtml, 'property', 'og:title', notFoundMeta.title);
   notFoundHtml = setMetaTag(notFoundHtml, 'property', 'og:description', notFoundMeta.description);
   notFoundHtml = setMetaTag(notFoundHtml, 'property', 'og:image', notFoundMeta.ogImage);
@@ -965,6 +979,7 @@ async function runPrerenderRoutes() {
   for (const r of routesToPrerender) {
     if (r.view === 'embed') continue;
     const p = r.customPath || routeToPath(r);
+    if (p.startsWith('/department/') || p.includes('/instrumentation/')) continue;
     const locPath = p === '/' ? '/' : (p.endsWith('/') ? p : `${p}/`);
     const fullUrl = `${SITE_URL}${locPath}`;
     

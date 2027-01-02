@@ -15,14 +15,14 @@
 ## Citation & Academic Attribution
 To cite LiveSimulators or any individual simulator in academic literature, research papers, course syllabi, or lab manuals, use the following plain-text citation format:
 
-Sharma, A. (2026). [Simulator Title]. LiveSimulators. Retrieved from https://livesimulators.com/simulator/[simulator-id]/
+Sharma, A. (2027). [Simulator Title]. LiveSimulators. Retrieved from https://livesimulators.com/simulator/[simulator-id]/
 
 BibTeX entry format:
 ```bibtex
-@misc{livesimulators_[simulator_id]_2026,
+@misc{livesimulators_[simulator_id]_2027,
   author = {Sharma, A.},
   title = {[Simulator Title]},
-  year = {2026},
+  year = {2027},
   howpublished = {LiveSimulators},
   url = {https://livesimulators.com/simulator/[simulator-id]/}
 }
